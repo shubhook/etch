@@ -1,0 +1,57 @@
+import type { BadgeState, CodeState, DiffState, ToolId, ToolStateMap } from './types.ts'
+
+export const DEFAULT_CODE: CodeState = {
+  schemaVersion: 1,
+  code: `export function debounce<T extends (...args: never[]) => void>(fn: T, ms = 200) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return (...args: Parameters<T>) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => fn(...args), ms)
+  }
+}
+`,
+  lang: 'typescript',
+  theme: 'nord',
+  windowChrome: true,
+  title: 'debounce.ts',
+  padding: 48,
+  background: '#d8dee9',
+  showLineNumbers: false,
+}
+
+export const DEFAULT_DIFF: DiffState = {
+  schemaVersion: 1,
+  left: `{
+  "name": "etch",
+  "version": "0.1.0",
+  "private": true,
+  "tools": ["code", "diff"]
+}`,
+  right: `{
+  "name": "etch",
+  "version": "0.2.0",
+  "private": true,
+  "tools": ["code", "diff", "badge"],
+  "license": "MIT"
+}`,
+  mode: 'json',
+}
+
+export const DEFAULT_BADGE: BadgeState = {
+  schemaVersion: 1,
+  label: 'build',
+  message: 'passing',
+  color: 'brightgreen',
+  labelColor: '#555',
+  style: 'flat',
+}
+
+export const DEFAULTS: ToolStateMap = {
+  code: DEFAULT_CODE,
+  diff: DEFAULT_DIFF,
+  badge: DEFAULT_BADGE,
+}
+
+export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {
+  return structuredClone(DEFAULTS[tool])
+}
