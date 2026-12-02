@@ -171,12 +171,6 @@ export function buildBadgeSvg(input: BadgeInput): string {
   ].join('')
 }
 
-/** Markdown snippet for embedding a badge stored at `url`. */
-export function badgeMarkdown(input: BadgeInput, url: string): string {
-  const alt = input.label ? `${input.label}: ${input.message}` : input.message
-  return `![${alt.replace(/[[\]]/g, '')}](${url})`
-}
-
 function hash(value: string): string {
   let h = 5381
   for (let i = 0; i < value.length; i++) h = ((h << 5) + h + value.charCodeAt(i)) | 0

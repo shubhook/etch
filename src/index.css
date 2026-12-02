@@ -1,1 +1,30 @@
 @import 'tailwindcss';
+
+body {
+  @apply bg-zinc-50 text-zinc-900 antialiased;
+}
+
+/* Shiki output inside the code-to-image card. The card owns the background. */
+.code-body pre.shiki {
+  margin: 0;
+  background: transparent !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code-body.with-line-numbers pre.shiki code {
+  counter-reset: line;
+}
+
+.code-body.with-line-numbers pre.shiki .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: var(--ln-width, 2ch);
+  margin-right: 1.5ch;
+  text-align: right;
+  opacity: 0.35;
+}
