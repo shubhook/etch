@@ -1,0 +1,49 @@
+// The ordered tool list. Adding a tool means adding one entry here; the nav,
+// shortcuts (Mod+1..9), history and permalinks all read from this array.
+
+import type { ComponentType } from 'react'
+import type { ToolId, ToolStateMap } from '../../core/types.ts'
+import { BadgeIcon, CodeIcon, DiffIcon } from '../components/icons.tsx'
+import { BadgeGen } from './BadgeGen.tsx'
+import { CodeToImage } from './CodeToImage.tsx'
+import { DiffJson } from './DiffJson.tsx'
+import type { ToolProps } from './types.ts'
+
+export type ToolDef = {
+  [K in ToolId]: {
+    id: K
+    name: string
+    Icon: ComponentType<{ size?: number }>
+    View: ComponentType<ToolProps<K>>
+    /** One-line summary of a saved state, for the history list. */
+    describe: (state: ToolStateMap[K]) => string
+  }
+}[ToolId]
+
+export const TOOLS: ToolDef[] = [
+  {
+    id: 'code',
+    name: 'Code to image',
+    Icon: CodeIcon,
+    View: CodeToImage,
+    describe: (s) => `${s.lang}, ${s.code.split('\n').length} lines`,
+  },
+  {
+    id: 'diff',
+    name: 'Diff',
+    Icon: DiffIcon,
+    View: DiffJson,
+    describe: (s) => `${s.mode}, ${s.left.length + s.right.length} chars`,
+  },
+  {
+    id: 'badge',
+    name: 'Badge',
+    Icon: BadgeIcon,
+    View: BadgeGen,
+    describe: (s) => [s.label, s.message].filter(Boolean).join(' · ') || s.style,
+  },
+]
+
+export function getTool<T extends ToolId>(id: T): Extract<ToolDef, { id: T }> {
+  return TOOLS.find((t) => t.id === id) as Extract<ToolDef, { id: T }>
+}

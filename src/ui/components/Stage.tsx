@@ -1,0 +1,138 @@
+import clsx from 'clsx'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { FitIcon, MinusIcon, PlusIcon } from './icons.tsx'
+import { IconButton } from './controls.tsx'
+
+const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
+/** Space kept clear around the frame inside the canvas. */
+const MARGIN = 48
+/** Extra clearance at the bottom for the zoom toolbar. */
+const TOOLBAR_CLEARANCE = 56
+
+export interface Zoom {
+  mode: 'fit' | number
+  scale: number
+  /** Natural (unscaled) size of the frame, in CSS pixels. */
+  size: { width: number; height: number }
+  zoomIn: () => void
+  zoomOut: () => void
+  fit: () => void
+  actual: () => void
+  /** Internal: Stage reports measurements through these. */
+  _setFitScale: (s: number) => void
+  _setSize: (s: { width: number; height: number }) => void
+  maxFit: number
+}
+
+/** `maxFit` caps how far "fit" may enlarge a small frame (1 = never upscale). */
+export function useZoom(maxFit: number): Zoom {
+  const [mode, setMode] = useState<'fit' | number>('fit')
+  const [fitScale, setFitScale] = useState(1)
+  const [size, setSize] = useState({ width: 0, height: 0 })
+  const scale = mode === 'fit' ? fitScale : mode
+
+  return {
+    mode,
+    scale,
+    size,
+    maxFit,
+    zoomIn: () => setMode(ZOOM_STEPS.find((s) => s > scale + 0.001) ?? ZOOM_STEPS.at(-1)!),
+    zoomOut: () => setMode([...ZOOM_STEPS].reverse().find((s) => s < scale - 0.001) ?? ZOOM_STEPS[0]),
+    fit: () => setMode('fit'),
+    actual: () => setMode(1),
+    _setFitScale: setFitScale,
+    _setSize: setSize,
+  }
+}
+
+/**
+ * Centers its child on the canvas and scales it. The child keeps its natural
+ * size for export. `frameClassName` styles an unscaled wrapper (border, shadow,
+ * padding) so frame chrome stays the same at every zoom level.
+ */
+export function Stage({
+  zoom,
+  children,
+  frameClassName,
+}: {
+  zoom: Zoom
+  children: ReactNode
+  frameClassName?: string
+}) {
+  const stageRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const { _setFitScale, _setSize, maxFit } = zoom
+
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    const inner = innerRef.current
+    const scroller = stage?.parentElement
+    if (!stage || !inner || !scroller) return
+
+    const measure = () => {
+      const width = inner.offsetWidth
+      const height = inner.offsetHeight
+      _setSize({ width, height })
+      const cs = getComputedStyle(scroller)
+      const availW =
+        scroller.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - MARGIN * 2
+      const availH = scroller.clientHeight - MARGIN * 2 - TOOLBAR_CLEARANCE
+      if (width > 0 && height > 0) {
+        _setFitScale(Math.max(0.1, Math.min(maxFit, availW / width, availH / height)))
+      }
+    }
+
+    const ro = new ResizeObserver(measure)
+    ro.observe(inner)
+    ro.observe(scroller)
+    return () => ro.disconnect()
+  }, [_setFitScale, _setSize, maxFit])
+
+  const { width, height } = zoom.size
+  return (
+    <div
+      ref={stageRef}
+      className="flex min-h-full min-w-full"
+      style={{ padding: MARGIN, paddingBottom: MARGIN + TOOLBAR_CLEARANCE }}
+    >
+      <div className={clsx('m-auto shrink-0', frameClassName)}>
+        <div style={{ width: width * zoom.scale, height: height * zoom.scale }}>
+          <div ref={innerRef} className="w-max origin-top-left" style={{ transform: `scale(${zoom.scale})` }}>
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Canvas-wide actions only: zoom and fit. */
+export function ZoomToolbar({ zoom }: { zoom: Zoom }) {
+  const pct = `${Math.round(zoom.scale * 100)}%`
+  return (
+    <div className="flex h-11 items-center gap-0.5 rounded-full border border-line bg-panel px-1 shadow-hard">
+      <IconButton label="Zoom out" onClick={zoom.zoomOut} className="rounded-full">
+        <MinusIcon />
+      </IconButton>
+      <button
+        type="button"
+        onClick={zoom.actual}
+        title="Actual size"
+        className="h-9 min-w-16 rounded-full px-2 font-mono text-xs tabular-nums text-mute hover:bg-sunken hover:text-ink"
+      >
+        {pct}
+      </button>
+      <IconButton label="Zoom in" onClick={zoom.zoomIn} className="rounded-full">
+        <PlusIcon />
+      </IconButton>
+      <IconButton
+        label="Fit to screen"
+        onClick={zoom.fit}
+        aria-pressed={zoom.mode === 'fit'}
+        className={zoom.mode === 'fit' ? 'rounded-full text-ink' : 'rounded-full'}
+      >
+        <FitIcon />
+      </IconButton>
+    </div>
+  )
+}

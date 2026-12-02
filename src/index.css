@@ -1,25 +1,180 @@
 @import 'tailwindcss';
 
-body {
-  @apply bg-zinc-50 text-zinc-900 antialiased;
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* ---- tokens ---- */
+
+:root {
+  color-scheme: light;
+  --canvas: #e7e7e4;
+  --panel: #ffffff;
+  --sunken: #f3f3f1;
+  --line: #d6d6d1;
+  --ink: #18181a;
+  --mute: #6a6a66;
+  --accent: #ff5a1f;
+  --on-ink: #ffffff;
+  --shadow-color: rgb(24 24 26 / 0.16);
+  --add-bg: #e6f4ea;
+  --add-ink: #146c2e;
+  --del-bg: #fbe9e7;
+  --del-ink: #b3261e;
+  --warn: #9a5b00;
 }
 
-/* Shiki output inside the code-to-image card. The card owns the background. */
-.code-body pre.shiki {
-  margin: 0;
-  background: transparent !important;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #111113;
+  --panel: #1b1b1e;
+  --sunken: #141416;
+  --line: #2e2e33;
+  --ink: #ececee;
+  --mute: #8f8f96;
+  --accent: #ff6a33;
+  --on-ink: #111113;
+  --shadow-color: rgb(0 0 0 / 0.55);
+  --add-bg: #12301c;
+  --add-ink: #7ddc96;
+  --del-bg: #3a1714;
+  --del-ink: #ff9a8f;
+  --warn: #e8b04b;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-accent: var(--accent);
+  --color-on-ink: var(--on-ink);
+  --color-add-bg: var(--add-bg);
+  --color-add-ink: var(--add-ink);
+  --color-del-bg: var(--del-bg);
+  --color-del-ink: var(--del-ink);
+  --color-warn: var(--warn);
+  /* One radius shared by floating panels and canvas frames. */
+  --radius-frame: 8px;
+  /* Crisp drop shadow: offset, no blur. */
+  --shadow-hard: 3px 3px 0 0 var(--shadow-color);
+}
+
+/* ---- base ---- */
+
+/* In a layer so Tailwind utilities (text-*, font-*) can override these. */
+@layer base {
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  input[type='range'],
+  input[type='checkbox'] {
+    accent-color: var(--accent);
+  }
+}
+
+/* ---- keycap: the one bevelled element in the app ---- */
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #2a2a2f;
+  color: #ececee;
+  font: 500 11px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 -2px 0 rgb(0 0 0 / 0.45);
+}
+
+/* ---- code-to-image card ---- */
+
+.code-editor {
+  display: grid;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 14px;
   line-height: 1.6;
-  white-space: pre;
   tab-size: 2;
 }
 
-.code-body.with-line-numbers pre.shiki code {
+/* The highlighted <pre> and the transparent <textarea> share one grid cell,
+   so typing happens directly on the image. */
+.code-editor > * {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.code-editor pre,
+.code-editor code {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.code-editor pre.shiki {
+  background: transparent !important;
+}
+
+.code-editor textarea::placeholder {
+  color: var(--code-fg);
+  -webkit-text-fill-color: var(--code-fg);
+  opacity: 0.4;
+}
+
+.code-editor textarea {
+  resize: none;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  outline: none;
+}
+
+.code-editor.with-line-numbers textarea {
+  padding-left: calc(var(--ln-width, 2ch) + 1.5ch);
+}
+
+.code-editor.with-line-numbers pre.shiki code {
   counter-reset: line;
 }
 
-.code-body.with-line-numbers pre.shiki .line::before {
+.code-editor.with-line-numbers pre.shiki .line::before {
   counter-increment: line;
   content: counter(line);
   display: inline-block;
@@ -27,4 +182,10 @@ body {
   margin-right: 1.5ch;
   text-align: right;
   opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

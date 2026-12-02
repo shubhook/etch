@@ -8,8 +8,7 @@ export const DEFAULT_CODE: CodeState = {
     clearTimeout(timer)
     timer = setTimeout(() => fn(...args), ms)
   }
-}
-`,
+}`,
   lang: 'typescript',
   theme: 'nord',
   windowChrome: true,

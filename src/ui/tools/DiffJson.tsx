@@ -1,12 +1,20 @@
 import clsx from 'clsx'
 import { useDeferredValue, useMemo } from 'react'
-import { computeDiff, diffToHtml, diffToText, formatJson, validateJson, type JsonError } from '../../core/diff.ts'
+import {
+  computeDiff,
+  diffToHtml,
+  diffToText,
+  formatJson,
+  validateJson,
+  type DiffRow,
+  type JsonError,
+} from '../../core/diff.ts'
 import { copyTextToClipboard, downloadText } from '../../core/export.ts'
 import type { DiffMode, DiffState } from '../../core/types.ts'
-import { CodeArea } from '../components/CodeArea.tsx'
-import { ExportBar } from '../components/ExportBar.tsx'
-import { Segmented } from '../components/Field.tsx'
-import { HistoryPanel } from '../components/HistoryPanel.tsx'
+import { Button, Segmented } from '../components/controls.tsx'
+import type { ExportAction } from '../components/ExportMenu.tsx'
+import { SwapIcon } from '../components/icons.tsx'
+import { ToolLayout } from '../components/ToolLayout.tsx'
 import type { ToolProps } from './types.ts'
 
 const MODES: { value: DiffMode; label: string }[] = [
@@ -14,9 +22,9 @@ const MODES: { value: DiffMode; label: string }[] = [
   { value: 'json', label: 'JSON' },
 ]
 
+/** Diff has no settings panel: its few controls live on the frame, and the canvas takes the full width. */
 export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
-  const set = <K extends keyof DiffState>(key: K, value: DiffState[K]) =>
-    onChange({ ...state, [key]: value })
+  const set = <K extends keyof DiffState>(key: K, value: DiffState[K]) => onChange({ ...state, [key]: value })
 
   // Typing stays responsive on large inputs; the diff catches up.
   const left = useDeferredValue(state.left)
@@ -32,24 +40,53 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
     if (!error) set(side, output)
   }
 
-  return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <Segmented value={state.mode} options={MODES} onChange={(v) => set('mode', v)} />
-          <button
-            type="button"
-            onClick={() => onChange({ ...state, left: state.right, right: state.left })}
-            className="rounded-md border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100"
-          >
-            Swap sides
-          </button>
-          {isJson && (
-            <span className="text-xs text-zinc-500">Key order is ignored in JSON mode.</span>
-          )}
+  const exports: ExportAction[] = [
+    { id: 'text', label: 'Copy as text', done: 'Diff copied as text', run: () => copyTextToClipboard(diffToText(result.rows)) },
+    {
+      id: 'html',
+      label: 'Copy as HTML',
+      done: 'Diff copied as HTML',
+      run: () => copyTextToClipboard(diffToText(result.rows), diffToHtml(result.rows)),
+    },
+    {
+      id: 'download',
+      label: 'Download .diff',
+      done: 'Downloaded changes.diff',
+      run: () => downloadText(diffToText(result.rows), 'changes.diff', 'text/x-diff'),
+    },
+  ]
+
+  const canvas = (
+    <div className="px-12 pt-12 pb-16">
+      <div className="mx-auto max-w-[1280px] overflow-hidden rounded-frame border border-line bg-panel shadow-hard">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+          <div className="w-40">
+            <Segmented label="Compare as" value={state.mode} options={MODES} onChange={(v) => set('mode', v)} />
+          </div>
+          <Button variant="ghost" onClick={() => onChange({ ...state, left: state.right, right: state.left })}>
+            <SwapIcon /> Swap sides
+          </Button>
+          <span className="text-[13px] text-mute">
+            {isJson && result.effectiveMode === 'text' ? (
+              <span className="text-warn">Invalid JSON, showing a plain text diff.</span>
+            ) : isJson ? (
+              'Key order is ignored.'
+            ) : null}
+          </span>
+          <span className="ml-auto font-mono text-[13px] tabular-nums">
+            {result.identical ? (
+              <span className="text-mute">No differences</span>
+            ) : (
+              <>
+                <span className="text-add-ink">+{result.stats.added}</span>{' '}
+                <span className="text-del-ink">−{result.stats.removed}</span>{' '}
+                <span className="text-mute">{result.stats.unchanged} unchanged</span>
+              </>
+            )}
+          </span>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-2 border-b border-line">
           <Side
             title="Original"
             value={state.left}
@@ -63,60 +100,16 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
             onChange={(v) => set('right', v)}
             error={rightError}
             onFormat={isJson ? () => format('right') : undefined}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-zinc-600">
-            {result.identical ? (
-              'No differences.'
-            ) : (
-              <>
-                <span className="text-green-700">+{result.stats.added}</span>{' '}
-                <span className="text-red-700">−{result.stats.removed}</span>{' '}
-                <span>{result.stats.unchanged} unchanged</span>
-              </>
-            )}
-            {isJson && result.effectiveMode === 'text' && (
-              <span className="ml-2 text-amber-700">Invalid JSON, showing a plain text diff.</span>
-            )}
-          </p>
-          <ExportBar
-            actions={[
-              {
-                id: 'text',
-                label: 'Copy as text',
-                doneLabel: 'Copied',
-                run: () => copyTextToClipboard(diffToText(result.rows)),
-              },
-              {
-                id: 'html',
-                label: 'Copy as HTML',
-                doneLabel: 'Copied',
-                run: () => copyTextToClipboard(diffToText(result.rows), diffToHtml(result.rows)),
-              },
-              {
-                id: 'download',
-                label: 'Download .diff',
-                run: () => downloadText(diffToText(result.rows), 'changes.diff', 'text/x-diff'),
-              },
-            ]}
+            divider
           />
         </div>
 
         <DiffTable rows={result.rows} />
       </div>
-
-      <aside>
-        <HistoryPanel
-          tool="diff"
-          current={state}
-          onRestore={onChange}
-          describe={(s) => `${s.mode}, ${s.left.length + s.right.length} chars`}
-        />
-      </aside>
     </div>
   )
+
+  return <ToolLayout toolId="diff" canvas={canvas} sections={[]} exports={exports} />
 }
 
 function jsonErrorOf(text: string): JsonError | undefined {
@@ -130,31 +123,53 @@ function Side({
   onChange,
   error,
   onFormat,
+  divider,
 }: {
   title: string
   value: string
   onChange: (value: string) => void
   error?: JsonError
   onFormat?: () => void
+  divider?: boolean
 }) {
+  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
+    e.preventDefault()
+    const el = e.currentTarget
+    el.setRangeText('  ', el.selectionStart, el.selectionEnd, 'end')
+    onChange(el.value)
+  }
+
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-zinc-600">{title}</span>
+    <div className={clsx('flex min-w-0 flex-col', divider && 'border-l border-line')}>
+      <div className="flex h-10 items-center justify-between pr-1 pl-3">
+        <span className="text-[13px] font-semibold">{title}</span>
         {onFormat && (
-          <button
-            type="button"
-            onClick={onFormat}
-            disabled={!!error}
-            className="text-xs text-zinc-700 underline disabled:opacity-40"
-          >
+          <Button variant="ghost" onClick={onFormat} disabled={!!error}>
             Format
-          </button>
+          </Button>
         )}
       </div>
-      <CodeArea value={value} onChange={onChange} invalid={!!error} ariaLabel={title} />
+      <textarea
+        aria-label={title}
+        aria-invalid={error ? true : undefined}
+        value={value}
+        rows={12}
+        wrap="off"
+        spellCheck={false}
+        autoCorrect="off"
+        autoCapitalize="off"
+        autoComplete="off"
+        data-gramm="false"
+        onKeyDown={onKeyDown}
+        onChange={(e) => onChange(e.target.value)}
+        className={clsx(
+          'min-h-40 w-full resize-y bg-sunken px-3 py-2 font-mono text-[13px] leading-relaxed outline-none',
+          error ? 'shadow-[inset_2px_0_0_var(--del-ink)]' : 'focus:shadow-[inset_2px_0_0_var(--accent)]',
+        )}
+      />
       {error && (
-        <p className="text-xs text-red-700">
+        <p className="m-0 px-3 py-2 text-xs text-del-ink">
           {error.line !== undefined && `Line ${error.line}, col ${error.column}: `}
           {error.message}
         </p>
@@ -164,27 +179,27 @@ function Side({
 }
 
 const ROW_STYLE = {
-  added: 'bg-green-50 text-green-900',
-  removed: 'bg-red-50 text-red-900',
-  unchanged: 'text-zinc-700',
+  added: 'bg-add-bg text-add-ink',
+  removed: 'bg-del-bg text-del-ink',
+  unchanged: '',
 } as const
 
 const ROW_PREFIX = { added: '+', removed: '−', unchanged: ' ' } as const
 
-function DiffTable({ rows }: { rows: ReturnType<typeof computeDiff>['rows'] }) {
+function DiffTable({ rows }: { rows: DiffRow[] }) {
   if (rows.length === 0) {
-    return <p className="text-sm text-zinc-500">Both sides are empty.</p>
+    return <p className="m-0 px-4 py-6 text-[13px] text-mute">Both sides are empty.</p>
   }
   return (
-    <div className="overflow-auto rounded-md border border-zinc-200">
+    <div className="overflow-x-auto">
       <table className="w-full border-collapse font-mono text-[13px] leading-relaxed">
         <tbody>
           {rows.map((row, i) => (
             <tr key={i} className={ROW_STYLE[row.type]}>
-              <td className="w-10 select-none px-2 text-right text-zinc-400">{row.leftLine ?? ''}</td>
-              <td className="w-10 select-none px-2 text-right text-zinc-400">{row.rightLine ?? ''}</td>
-              <td className={clsx('w-5 select-none text-center')}>{ROW_PREFIX[row.type]}</td>
-              <td className="whitespace-pre pr-4">{row.text}</td>
+              <td className="w-10 px-2 text-right text-mute opacity-70 select-none">{row.leftLine ?? ''}</td>
+              <td className="w-10 px-2 text-right text-mute opacity-70 select-none">{row.rightLine ?? ''}</td>
+              <td className="w-5 text-center select-none">{ROW_PREFIX[row.type]}</td>
+              <td className="pr-4 whitespace-pre">{row.text}</td>
             </tr>
           ))}
         </tbody>
