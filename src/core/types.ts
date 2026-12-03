@@ -1,6 +1,24 @@
+import { CASES } from './text/case.ts'
+import { CODECS } from './text/encode.ts'
+
 // Shared types for every tool. Framework-free so a CLI can import them unchanged.
 
-export const TOOL_IDS = ['code', 'diff', 'badge', 'shot'] as const
+export const TOOL_IDS = [
+  'code',
+  'diff',
+  'badge',
+  'shot',
+  // Developer catalog, group A (text in/out)
+  'json',
+  'html',
+  'css',
+  'sql',
+  'encode',
+  'case',
+  'unicode',
+  'whitespace',
+  'lorem',
+] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
 export function isToolId(value: unknown): value is ToolId {
@@ -178,6 +196,80 @@ export interface ShotState {
   scale: number
 }
 
+// ---- catalog: text tools (group A) ----
+
+export const INDENTS = ['2', '4', 'tab'] as const
+export type Indent = (typeof INDENTS)[number]
+
+export const JSON_MODES = ['format', 'minify', 'tree'] as const
+export const FORMAT_MODES = ['format', 'minify'] as const
+export const CODEC_IDS = CODECS
+export const DIRECTIONS = ['encode', 'decode'] as const
+export const CASE_IDS = CASES
+export const LOREM_UNITS = ['paragraphs', 'sentences', 'words'] as const
+
+export interface JsonToolState {
+  schemaVersion: 1
+  name: string
+  input: string
+  mode: (typeof JSON_MODES)[number]
+  indent: Indent
+  sortKeys: boolean
+}
+
+/** Shared by the HTML, CSS and SQL formatters. */
+export interface FormatterState {
+  schemaVersion: 1
+  name: string
+  input: string
+  mode: (typeof FORMAT_MODES)[number]
+  indent: Indent
+  keepComments: boolean
+  /** SQL only: upper-case keywords. */
+  uppercase: boolean
+}
+
+export interface EncodeState {
+  schemaVersion: 1
+  name: string
+  input: string
+  codec: (typeof CODEC_IDS)[number]
+  direction: (typeof DIRECTIONS)[number]
+}
+
+export interface CaseState {
+  schemaVersion: 1
+  name: string
+  input: string
+  style: (typeof CASE_IDS)[number]
+}
+
+export interface TextInputState {
+  schemaVersion: 1
+  name: string
+  input: string
+}
+
+export interface WhitespaceState {
+  schemaVersion: 1
+  name: string
+  input: string
+  trimTrailing: boolean
+  tabsToSpaces: boolean
+  removeInvisible: boolean
+  normalizeEol: boolean
+  collapseSpaces: boolean
+}
+
+export interface LoremState {
+  schemaVersion: 1
+  name: string
+  unit: (typeof LOREM_UNITS)[number]
+  count: number
+  classicStart: boolean
+  seed: number
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -185,6 +277,15 @@ export interface ToolStateMap {
   diff: DiffState
   badge: BadgeState
   shot: ShotState
+  json: JsonToolState
+  html: FormatterState
+  css: FormatterState
+  sql: FormatterState
+  encode: EncodeState
+  case: CaseState
+  unicode: TextInputState
+  whitespace: WhitespaceState
+  lorem: LoremState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

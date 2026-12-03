@@ -12,6 +12,13 @@ import {
   CODE_ASPECTS,
   CODE_LANGS,
   CODE_THEMES,
+  CASE_IDS,
+  CODEC_IDS,
+  DIRECTIONS,
+  FORMAT_MODES,
+  INDENTS,
+  JSON_MODES,
+  LOREM_UNITS,
   SHOT_BORDERS,
   SHOT_CHROMES,
   SHOT_TILTS,
@@ -34,6 +41,15 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   diff: {},
   badge: {},
   shot: {},
+  json: {},
+  html: {},
+  css: {},
+  sql: {},
+  encode: {},
+  case: {},
+  unicode: {},
+  whitespace: {},
+  lorem: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -42,6 +58,15 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   diff: { mode: ['text', 'json'] },
   badge: { style: BADGE_STYLES },
   shot: { aspect: CODE_ASPECTS, chrome: SHOT_CHROMES, tilt: SHOT_TILTS, border: SHOT_BORDERS },
+  json: { mode: JSON_MODES, indent: INDENTS },
+  html: { mode: FORMAT_MODES, indent: INDENTS },
+  css: { mode: FORMAT_MODES, indent: INDENTS },
+  sql: { mode: FORMAT_MODES, indent: INDENTS },
+  encode: { codec: CODEC_IDS, direction: DIRECTIONS },
+  case: { style: CASE_IDS },
+  unicode: {},
+  whitespace: {},
+  lorem: { unit: LOREM_UNITS },
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -69,6 +94,15 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
     shadowOffset: [0, 48],
     scale: [1, 4],
   },
+  json: {},
+  html: {},
+  css: {},
+  sql: {},
+  encode: {},
+  case: {},
+  unicode: {},
+  whitespace: {},
+  lorem: { count: [1, 200], seed: [0, 2 ** 31] },
 }
 
 export function encodePermalink(link: Permalink): string {

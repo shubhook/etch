@@ -4,6 +4,7 @@ import type { ComponentType } from 'react'
 import { HISTORY_LIMIT } from '../core/history.ts'
 import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
 import { TrashIcon } from './components/icons.tsx'
+import { Catalog } from './Catalog.tsx'
 import { getTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
 import { ENTER, EXIT, LIFT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
@@ -31,7 +32,7 @@ export function Home({
 }) {
   // Mounted each time the tools page shows, so the list includes recent exports.
   const history = useAllHistory()
-  const used = TOOLS.reduce((n, t) => n + CELLS[t.size], 0)
+  const used = TOOLS.reduce((n, t) => n + CELLS[t.size ?? 'sm'], 0)
   const hasGap = used % COLUMNS !== 0
 
   return (
@@ -39,7 +40,7 @@ export function Home({
       <div className="mx-auto flex max-w-[1120px] flex-col gap-8 px-3 pt-2 pb-12">
         <section aria-label="Tools" className="grid auto-rows-[200px] grid-cols-2 gap-3 min-[960px]:grid-cols-4">
           {TOOLS.map((tool) => {
-            const Preview = tool.Preview as ComponentType<{ state: unknown }>
+            const Preview = tool.Preview as ComponentType<{ state: unknown }> | undefined
             return (
               <motion.button
                 // Hover lifts the card 4px (and its shadow deepens) so it reads as clickable;
@@ -52,11 +53,11 @@ export function Home({
                 onClick={() => onOpen(tool.id)}
                 className={clsx(
                   'group flex min-w-0 cursor-pointer flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel transition-[box-shadow,border-color] duration-200 ease-out hover:border-mute/40 hover:shadow-lift',
-                  CARD_SPAN[tool.size],
+                  CARD_SPAN[tool.size ?? 'sm'],
                 )}
               >
                 <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-pill bg-sunken" aria-hidden="true">
-                  <Preview state={states[tool.id]} />
+                  {Preview && <Preview state={states[tool.id]} />}
                 </div>
                 <div className="flex items-start gap-2 px-2 pt-2 pb-1">
                   <tool.Icon size={18} />
@@ -74,6 +75,8 @@ export function Home({
             </div>
           )}
         </section>
+
+        <Catalog states={states} onOpen={onOpen} />
 
         <HistoryList history={history} onOpen={onOpen} />
       </div>

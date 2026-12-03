@@ -1,5 +1,6 @@
-// The ordered tool list. Adding a tool means adding one entry here; the tools
-// page, history and permalinks all read from this array.
+// The tool registry. TOOLS are the flagship tools in the bento grid; CATALOG
+// holds the Developer and Design tools listed below it. Adding a tool means
+// adding one entry; the tools page, search, history and links read from here.
 
 import type { ComponentType } from 'react'
 import type { ToolId, ToolStateMap } from '../../core/types.ts'
@@ -9,7 +10,27 @@ import { BadgePreview, CodePreview, DiffPreview, ShotPreview } from './previews.
 import { Screenshot } from './Screenshot.tsx'
 import { CodeToImage, LANG_NAMES } from './CodeToImage.tsx'
 import { DiffJson } from './DiffJson.tsx'
+import { CaseTool } from './text/CaseTool.tsx'
+import { EncodeTool } from './text/EncodeTool.tsx'
+import { CssTool, HtmlTool, SqlTool } from './text/FormatterTool.tsx'
+import { JsonTool } from './text/JsonTool.tsx'
+import { glyphIcon } from './text/kit.tsx'
+import { LoremTool } from './text/LoremTool.tsx'
+import { UnicodeTool } from './text/UnicodeTool.tsx'
+import { WhitespaceTool } from './text/WhitespaceTool.tsx'
 import type { ToolProps } from './types.ts'
+
+/** Where a catalog tool lives on the tools page, and the names it is found by. */
+export interface CatalogInfo<K extends ToolId = ToolId> {
+  category: 'developer' | 'design'
+  /** Subsection heading, e.g. "Text & encoding". */
+  section: string
+  /**
+   * Other names this tool answers to in search (the jellykit tool names it
+   * covers). `preset` opens the tool in the matching mode.
+   */
+  aliases?: { name: string; preset?: Partial<ToolStateMap[K]> }[]
+}
 
 export type ToolDef = {
   [K in ToolId]: {
@@ -17,9 +38,11 @@ export type ToolDef = {
     name: string
     /** One line for the tools page card. */
     description: string
-    /** Bento card size: lg is 2×2, wide is 2×1, sm is 1×1. */
-    size: 'lg' | 'wide' | 'sm'
-    Preview: ComponentType<{ state: ToolStateMap[K] }>
+    /** Bento card size (lg 2×2, wide 2×1, sm 1×1). Flagship tools only. */
+    size?: 'lg' | 'wide' | 'sm'
+    Preview?: ComponentType<{ state: ToolStateMap[K] }>
+    /** Catalog tools only. */
+    catalog?: CatalogInfo<K>
     Icon: ComponentType<{ size?: number }>
     View: ComponentType<ToolProps<K>>
     /** One-line summary of a saved state, for the history list. */
@@ -70,6 +93,165 @@ export const TOOLS: ToolDef[] = [
   },
 ]
 
-export function getTool<T extends ToolId>(id: T): Extract<ToolDef, { id: T }> {
-  return TOOLS.find((t) => t.id === id) as Extract<ToolDef, { id: T }>
+const glyphs = {
+  json: glyphIcon('{}'),
+  html: glyphIcon('</>'),
+  css: glyphIcon('#'),
+  sql: glyphIcon('SQL'),
+  encode: glyphIcon('%'),
+  case: glyphIcon('Aa'),
+  unicode: glyphIcon('U+'),
+  whitespace: glyphIcon('¶'),
+  lorem: glyphIcon('Lo'),
 }
+const chars = (n: number) => `${n.toLocaleString()} chars`
+const TEXT = 'Text & encoding'
+const FORMAT = 'Formatters'
+
+/** Developer and Design tools listed below the bento grid, grouped by section. */
+export const CATALOG: ToolDef[] = [
+  {
+    id: 'json',
+    name: 'JSON',
+    description: 'Format, minify, validate and browse JSON.',
+    Icon: glyphs.json,
+    View: JsonTool,
+    describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'developer',
+      section: FORMAT,
+      aliases: [
+        { name: 'JSON Formatter', preset: { mode: 'format' } },
+        { name: 'JSON Validator', preset: { mode: 'format' } },
+        { name: 'JSON Minifier', preset: { mode: 'minify' } },
+        { name: 'JSON Viewer', preset: { mode: 'tree' } },
+      ],
+    },
+  },
+  {
+    id: 'html',
+    name: 'HTML formatter',
+    description: 'Pretty-print or minify HTML.',
+    Icon: glyphs.html,
+    View: HtmlTool,
+    describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'developer',
+      section: FORMAT,
+      aliases: [
+        { name: 'HTML Formatter', preset: { mode: 'format' } },
+        { name: 'HTML Minifier', preset: { mode: 'minify' } },
+      ],
+    },
+  },
+  {
+    id: 'css',
+    name: 'CSS formatter',
+    description: 'Pretty-print or minify stylesheets.',
+    Icon: glyphs.css,
+    View: CssTool,
+    describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'developer',
+      section: FORMAT,
+      aliases: [
+        { name: 'CSS Formatter', preset: { mode: 'format' } },
+        { name: 'CSS Minifier', preset: { mode: 'minify' } },
+      ],
+    },
+  },
+  {
+    id: 'sql',
+    name: 'SQL formatter',
+    description: 'Lay out queries clause by clause, or minify them.',
+    Icon: glyphs.sql,
+    View: SqlTool,
+    describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'developer',
+      section: FORMAT,
+      aliases: [
+        { name: 'SQL Formatter', preset: { mode: 'format' } },
+        { name: 'SQL Minifier', preset: { mode: 'minify' } },
+      ],
+    },
+  },
+  {
+    id: 'encode',
+    name: 'Encode / decode',
+    description: 'Base64, URL, HTML, hex, binary, Base32, Morse and more.',
+    Icon: glyphs.encode,
+    View: EncodeTool,
+    describe: (s) => `${s.codec} ${s.direction}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'developer',
+      section: TEXT,
+      aliases: [
+        { name: 'Base64 Encode / Decode', preset: { codec: 'base64' } },
+        { name: 'URL Encoder / Decoder', preset: { codec: 'url' } },
+        { name: 'HTML Encoder / Decoder', preset: { codec: 'html' } },
+        { name: 'Hex Converter', preset: { codec: 'hex' } },
+        { name: 'Binary Converter', preset: { codec: 'binary' } },
+        { name: 'ASCII Converter', preset: { codec: 'decimal' } },
+        { name: 'Octal Converter', preset: { codec: 'octal' } },
+        { name: 'Unicode Converter', preset: { codec: 'unicode' } },
+        { name: 'Base32 Encode / Decode', preset: { codec: 'base32' } },
+        { name: 'ROT13', preset: { codec: 'rot13' } },
+        { name: 'Morse Code Converter', preset: { codec: 'morse' } },
+      ],
+    },
+  },
+  {
+    id: 'case',
+    name: 'Case converter',
+    description: 'camelCase, snake_case, kebab-case, PascalCase and more.',
+    Icon: glyphs.case,
+    View: CaseTool,
+    describe: (s) => `${s.style}, ${s.input.split('\n').length} lines`,
+    catalog: {
+      category: 'developer',
+      section: TEXT,
+      aliases: [
+        { name: 'camelCase Converter', preset: { style: 'camel' } },
+        { name: 'snake_case Converter', preset: { style: 'snake' } },
+        { name: 'kebab-case Converter', preset: { style: 'kebab' } },
+        { name: 'PascalCase Converter', preset: { style: 'pascal' } },
+        { name: 'CONSTANT_CASE Converter', preset: { style: 'constant' } },
+      ],
+    },
+  },
+  {
+    id: 'unicode',
+    name: 'Unicode inspector',
+    description: 'See every character, code point and byte.',
+    Icon: glyphs.unicode,
+    View: UnicodeTool,
+    describe: (s) => chars([...s.input].length),
+    catalog: { category: 'developer', section: TEXT, aliases: [{ name: 'Unicode Inspector' }] },
+  },
+  {
+    id: 'whitespace',
+    name: 'Whitespace visualizer',
+    description: 'Reveal tabs, line endings and invisible characters.',
+    Icon: glyphs.whitespace,
+    View: WhitespaceTool,
+    describe: (s) => chars(s.input.length),
+    catalog: { category: 'developer', section: TEXT, aliases: [{ name: 'Whitespace Visualizer' }] },
+  },
+  {
+    id: 'lorem',
+    name: 'Lorem ipsum',
+    description: 'Placeholder paragraphs, sentences or words.',
+    Icon: glyphs.lorem,
+    View: LoremTool,
+    describe: (s) => `${s.count} ${s.unit}`,
+    catalog: { category: 'developer', section: TEXT, aliases: [{ name: 'Lorem Ipsum Generator' }] },
+  },
+]
+
+const ALL_TOOLS: ToolDef[] = [...TOOLS, ...CATALOG]
+
+export function getTool<T extends ToolId>(id: T): Extract<ToolDef, { id: T }> {
+  return ALL_TOOLS.find((t) => t.id === id) as Extract<ToolDef, { id: T }>
+}
+
