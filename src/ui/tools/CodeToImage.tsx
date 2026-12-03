@@ -6,16 +6,17 @@ import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '.
 import { CODE_LANGS, CODE_THEMES, type CodeLang, type CodeState, type CodeTheme } from '../../core/types.ts'
 import {
   Button,
-  presetChipClass,
   PresetGrid,
   Readout,
   Row,
   Select,
   Slider,
+  SwatchList,
   Toggle,
   TextInput,
 } from '../components/controls.tsx'
 import { useRunAction, type ExportAction } from '../components/ExportMenu.tsx'
+import { PlusIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
@@ -95,6 +96,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const palettes = useThemePalettes()
   const isPreset = BACKGROUNDS.some((bg) => bg.value === state.background)
   const customValue = /^#[0-9a-f]{6}$/i.test(state.background) ? state.background : '#000000'
+  const customInput = useRef<HTMLInputElement>(null)
 
   const left: PanelSection[] = [
     {
@@ -114,34 +116,39 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       id: 'background',
       title: 'Background',
       controls: 1,
+      action: (
+        <button
+          type="button"
+          aria-label="Add custom background"
+          title="Custom color"
+          onClick={() => customInput.current?.click()}
+          className="press flex size-8 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink"
+        >
+          <PlusIcon />
+        </button>
+      ),
       content: (
-        <PresetGrid
-          label="Background"
-          value={isPreset ? state.background : null}
-          onChange={(v) => set('background', v)}
-          options={BACKGROUNDS.map((bg) => ({
-            value: bg.value,
-            name: bg.name,
-            preview: <span className="size-full border border-black/10" style={{ background: bg.value }} />,
-          }))}
-          extra={
-            <label className={clsx(presetChipClass(!isPreset), 'cursor-pointer')} title="Custom color">
-              <span
-                className={clsx('relative flex h-6 overflow-hidden rounded-control border border-black/10', isPreset && 'bg-fill')}
-                style={isPreset ? undefined : { background: customValue }}
-              >
-                <input
-                  type="color"
-                  aria-label="Custom background"
-                  value={customValue}
-                  onChange={(e) => set('background', e.target.value)}
-                  className="absolute inset-0 size-full cursor-pointer opacity-0"
-                />
-              </span>
-              <span className="text-[12px] leading-4">Custom</span>
-            </label>
-          }
-        />
+        <>
+          <SwatchList
+            label="Background"
+            value={state.background}
+            onChange={(v) => set('background', v)}
+            options={[
+              ...BACKGROUNDS,
+              ...(isPreset ? [] : [{ value: state.background, name: customValue.toUpperCase() }]),
+            ]}
+          />
+          {/* Opened by the "+" in the section header; kept in the layout (not display:none) so Safari opens it. */}
+          <input
+            ref={customInput}
+            type="color"
+            tabIndex={-1}
+            aria-hidden="true"
+            value={customValue}
+            onChange={(e) => set('background', e.target.value)}
+            className="pointer-events-none absolute size-0 opacity-0"
+          />
+        </>
       ),
     },
   ]

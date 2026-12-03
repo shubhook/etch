@@ -12,6 +12,8 @@ export interface PanelSection {
   controls: number
   /** Sub-tab this section belongs to when the panel switches to tabs. */
   tab?: string
+  /** Optional header button next to the chevron, e.g. a "+" that adds an item. */
+  action?: ReactNode
   content: ReactNode
 }
 
@@ -94,19 +96,31 @@ export function SettingsPanel({
           const bodyId = `section-${section.id}`
           return (
             <section key={section.id}>
-              <h3 className="m-0">
+              <h3 className="m-0 flex h-8 items-center gap-1">
                 <button
                   type="button"
                   aria-expanded={open}
                   aria-controls={bodyId}
                   onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
-                  className="group flex h-8 w-full items-center justify-between text-left text-[13px] font-semibold"
+                  className="group flex h-8 min-w-0 flex-1 items-center justify-between gap-2 text-left text-[13px] font-semibold"
                 >
                   {section.title}
-                  <motion.span className="flex text-mute/60 group-hover:text-mute" initial={false} animate={{ rotate: open ? 90 : 0 }} transition={MOVE}>
-                    <ChevronIcon />
-                  </motion.span>
+                  {!section.action && <Chevron open={open} />}
                 </button>
+                {section.action && (
+                  <>
+                    {section.action}
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
+                      className="group flex h-8 items-center"
+                    >
+                      <Chevron open={open} />
+                    </button>
+                  </>
+                )}
               </h3>
               {open && (
                 <div id={bodyId} className="flex flex-col gap-2 pt-1">
@@ -118,5 +132,18 @@ export function SettingsPanel({
         })}
       </div>
     </aside>
+  )
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <motion.span
+      className="flex text-mute/60 group-hover:text-mute"
+      initial={false}
+      animate={{ rotate: open ? 90 : 0 }}
+      transition={MOVE}
+    >
+      <ChevronIcon />
+    </motion.span>
   )
 }

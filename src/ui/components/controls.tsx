@@ -283,3 +283,43 @@ export function presetChipClass(selected: boolean): string {
     selected ? 'border-accent shadow-[inset_0_0_0_1px_var(--primary)]' : 'border-line',
   )
 }
+
+/**
+ * Single-choice color list, after sombra.design's layer list: 32px rows with a
+ * 16px swatch and the name. The selected row gets a soft fill.
+ */
+export function SwatchList<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: { value: T; name: string }[]
+  onChange: (value: T) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="-mx-2 flex flex-col">
+      {options.map((o) => {
+        const selected = o.value === value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(o.value)}
+            className={clsx(
+              'press flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium',
+              selected ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
+            )}
+          >
+            <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />
+            <span className="truncate">{o.name}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
