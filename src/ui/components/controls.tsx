@@ -71,26 +71,43 @@ export function TextInput({
   )
 }
 
-/** Checkbox and its text together fill the control column. */
-export function Checkbox({
+/**
+ * On/off switch, after sombra.design: one full-width row with the label on the
+ * left and the switch on the right. The whole row is the click target.
+ */
+export function Toggle({
+  label,
   checked,
   onChange,
-  children,
 }: {
+  label: string
   checked: boolean
   onChange: (checked: boolean) => void
-  children: ReactNode
 }) {
   return (
-    <label className="flex h-9 cursor-pointer items-center gap-2 text-[13px]">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="size-4"
-      />
-      {children}
-    </label>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="group flex h-9 w-full items-center justify-between rounded-control text-left text-[13px] text-mute hover:text-ink"
+    >
+      {label}
+      <span
+        aria-hidden="true"
+        className={clsx(
+          'flex h-6 w-10 shrink-0 items-center rounded-full p-1 transition-colors duration-150 ease-out',
+          checked ? 'raised-primary bg-primary' : 'bg-fill',
+        )}
+      >
+        <span
+          className={clsx(
+            'size-4 rounded-full bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none',
+            checked && 'translate-x-4',
+          )}
+        />
+      </span>
+    </button>
   )
 }
 

@@ -2,7 +2,8 @@ import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { ENTER } from '../motion.ts'
-import { ChevronIcon } from './icons.tsx'
+import { IconButton } from './controls.tsx'
+import { ChevronIcon, SidebarIcon } from './icons.tsx'
 
 export interface PanelSection {
   id: string
@@ -28,12 +29,17 @@ const DEFAULT_TAB = 'Settings'
  */
 export function SettingsPanel({
   label,
-  header,
+  title,
+  side,
+  onCollapse,
   sections,
   className,
 }: {
   label: string
-  header?: ReactNode
+  /** Heading in the panel header, e.g. "Presets". */
+  title: string
+  side: 'left' | 'right'
+  onCollapse: () => void
   sections: PanelSection[]
   className?: string
 }) {
@@ -51,11 +57,16 @@ export function SettingsPanel({
     <aside
       aria-label={label}
       className={clsx(
-        'flex max-h-full min-h-0 flex-col overflow-hidden rounded-shell border border-line bg-panel shadow-panel',
+        'flex h-full min-h-0 flex-col overflow-hidden rounded-shell border border-line bg-panel shadow-panel',
         className,
       )}
     >
-      {header}
+      <div className="flex shrink-0 items-center justify-between pt-2 pr-2 pl-4">
+        <h2 className="m-0 text-[14px] font-semibold">{title}</h2>
+        <IconButton label={`Hide ${title.toLowerCase()} panel`} onClick={onCollapse} className="rounded-full">
+          <SidebarIcon side={side} />
+        </IconButton>
+      </div>
 
       {useTabs && (
         <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-control bg-sunken p-1">
@@ -77,7 +88,7 @@ export function SettingsPanel({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-4">
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
         {visible.map((section, i) => {
           const open = openState[section.id] ?? (!collapseMost || i < OPEN_BY_DEFAULT)
           const bodyId = `section-${section.id}`

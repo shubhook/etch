@@ -97,6 +97,14 @@ export const CloseIcon = (p: IconProps) => (
   </Stroke>
 )
 
+/** Sidebar toggle: a window with the panel drawn on the given side. */
+export const SidebarIcon = ({ side, ...p }: IconProps & { side: 'left' | 'right' }) => (
+  <Stroke size={18} {...p}>
+    <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" />
+    <path d={side === 'left' ? 'M7.25 3.75v12.5' : 'M12.75 3.75v12.5'} />
+  </Stroke>
+)
+
 export const ArrowLeftIcon = (p: IconProps) => (
   <Stroke size={18} {...p}>
     <path d="M16 10H4.5M9 5.5 4.5 10 9 14.5" />

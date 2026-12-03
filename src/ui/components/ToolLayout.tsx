@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { BACK_BUTTON, INSET, TOP_STRIP, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
+import { IconButton } from './controls.tsx'
+import { SidebarIcon } from './icons.tsx'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
 
 type Side = 'left' | 'right'
@@ -16,8 +18,10 @@ const SIDE_LABEL: Record<Side, string> = { left: 'Presets', right: 'Properties' 
  * sections for each side, and export actions. A side with no sections mounts
  * no panel, and the canvas takes that width.
  *
- * Wide viewports show both panels. Narrow ones show one at a time, picked with
- * tabs in the top bar, over a scrim.
+ * Wide viewports show both panels at full height. Each collapses to a small
+ * pill in its corner, and the canvas takes the space (instant, as on
+ * sombra.design). Narrow viewports show one panel at a time, picked with tabs
+ * in the top bar, over a scrim.
  */
 export function ToolLayout({
   toolId,
@@ -37,16 +41,21 @@ export function ToolLayout({
   const { exportSlot, panelTabsSlot, toolName } = useShell()
   const narrow = useNarrow()
   const [openSide, setOpenSide] = useState<Side | null>(null)
+  const [collapsed, setCollapsed] = useCollapsed()
 
   const hasLeft = left.length > 0
   const hasRight = right.length > 0
   const sides = [hasLeft && 'left', hasRight && 'right'].filter(Boolean) as Side[]
 
-  const showLeft = hasLeft && (!narrow || openSide === 'left')
-  const showRight = hasRight && (!narrow || openSide === 'right')
+  const showLeft = hasLeft && (narrow ? openSide === 'left' : !collapsed.left)
+  const showRight = hasRight && (narrow ? openSide === 'right' : !collapsed.right)
 
-  const canvasLeft = narrow || !hasLeft ? INSET : INSET + LEFT_PANEL_WIDTH + INSET
-  const canvasRight = narrow || !hasRight ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+  const canvasLeft = narrow || !showLeft ? INSET : INSET + LEFT_PANEL_WIDTH + INSET
+  const canvasRight = narrow || !showRight ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+
+  // Narrow: the header button closes the overlay. Wide: it collapses the panel.
+  const hide = (side: Side) => (narrow ? setOpenSide(null) : setCollapsed({ ...collapsed, [side]: true }))
+  const show = (side: Side) => setCollapsed({ ...collapsed, [side]: false })
 
   useEffect(() => {
     if (!narrow || !openSide) return
@@ -103,15 +112,43 @@ export function ToolLayout({
       <AnimatePresence initial={false}>
         {showLeft && (
           <PanelSlot key={`${toolId}-left`} side="left" animate={narrow}>
-            <SettingsPanel label={`${toolName} presets`} sections={left} />
+            <SettingsPanel
+              label={`${toolName} presets`}
+              title={SIDE_LABEL.left}
+              side="left"
+              onCollapse={() => hide('left')}
+              sections={left}
+            />
           </PanelSlot>
         )}
         {showRight && (
           <PanelSlot key={`${toolId}-right`} side="right" animate={narrow}>
-            <SettingsPanel label={`${toolName} properties`} sections={right} />
+            <SettingsPanel
+              label={`${toolName} properties`}
+              title={SIDE_LABEL.right}
+              side="right"
+              onCollapse={() => hide('right')}
+              sections={right}
+            />
           </PanelSlot>
         )}
       </AnimatePresence>
+
+      {!narrow &&
+        sides
+          .filter((side) => collapsed[side])
+          .map((side) => (
+            <div
+              key={side}
+              className="absolute top-3 z-20 flex h-11 items-center gap-1 rounded-full border border-line bg-panel py-1 pr-1 pl-4 shadow-panel"
+              style={{ [side]: INSET + 12 }}
+            >
+              <span className="text-[14px] font-semibold">{SIDE_LABEL[side]}</span>
+              <IconButton label={`Show ${SIDE_LABEL[side].toLowerCase()} panel`} onClick={() => show(side)} className="rounded-full">
+                <SidebarIcon side={side} />
+              </IconButton>
+            </div>
+          ))}
 
       {narrow && sides.length > 0 && panelTabsSlot &&
         createPortal(
@@ -139,7 +176,7 @@ export function ToolLayout({
   )
 }
 
-/** Positions a panel on its side; the panel hugs its content up to the bottom inset. */
+/** Positions a panel on its side, full height from the top of the canvas to the bottom inset. */
 function PanelSlot({ side, animate, children }: { side: Side; animate: boolean; children: ReactNode }) {
   const dx = side === 'left' ? -8 : 8
   return (
@@ -155,7 +192,30 @@ function PanelSlot({ side, animate, children }: { side: Side; animate: boolean; 
       animate={{ opacity: 1, x: 0, transition: ENTER }}
       exit={animate ? { opacity: 0, x: dx, transition: EXIT } : { opacity: 0, transition: { duration: 0 } }}
     >
-      <div className="pointer-events-auto flex max-h-full min-h-0 flex-col">{children}</div>
+      <div className="pointer-events-auto flex h-full min-h-0 flex-col">{children}</div>
     </motion.div>
   )
+}
+
+const COLLAPSED_KEY = 'etch-collapsed-panels'
+
+/** Which wide-layout panels are collapsed. Remembered per browser; works without storage. */
+function useCollapsed(): [Record<Side, boolean>, (next: Record<Side, boolean>) => void] {
+  const [collapsed, setState] = useState<Record<Side, boolean>>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '{}')
+      return { left: v.left === true, right: v.right === true }
+    } catch {
+      return { left: false, right: false }
+    }
+  })
+  const set = (next: Record<Side, boolean>) => {
+    setState(next)
+    try {
+      localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next))
+    } catch {
+      // Blocked storage: collapse still works for this session.
+    }
+  }
+  return [collapsed, set]
 }

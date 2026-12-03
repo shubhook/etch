@@ -5,13 +5,13 @@ import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '.
 import { CODE_LANGS, CODE_THEMES, type CodeState, type CodeTheme } from '../../core/types.ts'
 import {
   Button,
-  Checkbox,
   presetChipClass,
   PresetGrid,
   Readout,
   Row,
   Select,
   Slider,
+  Toggle,
   TextInput,
 } from '../components/controls.tsx'
 import { useRunAction, type ExportAction } from '../components/ExportMenu.tsx'
@@ -135,11 +135,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
           <Row label="Language" htmlFor="code-lang">
             <Select id="code-lang" value={state.lang} options={CODE_LANGS} onChange={(v) => set('lang', v)} />
           </Row>
-          <Row label="Gutter">
-            <Checkbox checked={state.showLineNumbers} onChange={(v) => set('showLineNumbers', v)}>
-              Line numbers
-            </Checkbox>
-          </Row>
+          <Toggle label="Line numbers" checked={state.showLineNumbers} onChange={(v) => set('showLineNumbers', v)} />
         </>
       ),
     },
@@ -149,11 +145,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       controls: 2,
       content: (
         <>
-          <Row label="Chrome">
-            <Checkbox checked={state.windowChrome} onChange={(v) => set('windowChrome', v)}>
-              Title bar
-            </Checkbox>
-          </Row>
+          <Toggle label="Title bar" checked={state.windowChrome} onChange={(v) => set('windowChrome', v)} />
           <Row label="Title" htmlFor="code-title">
             <TextInput id="code-title" value={state.title} onChange={(v) => set('title', v)} placeholder="file.ts" />
           </Row>
