@@ -1,4 +1,6 @@
+import { MotionConfig } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { toast, Toaster } from 'sonner'
 import { DEFAULTS } from '../core/defaults.ts'
 import { copyTextToClipboard } from '../core/export.ts'
 import { saveHistoryIfChanged } from '../core/history.ts'
@@ -6,13 +8,16 @@ import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } fro
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
 import { IconButton } from './components/controls.tsx'
 import { ArrowLeftIcon, LinkIcon, Mark, MoonIcon, SunIcon } from './components/icons.tsx'
-import { ToastProvider, useToast } from './components/Toast.tsx'
 import { Home } from './Home.tsx'
 import { MIN_APP_WIDTH, ShellContext } from './shell.ts'
 import { useTheme } from './theme.ts'
 import { getTool } from './tools/registry.ts'
 
 const HASH_WRITE_DELAY = 250
+
+/** Floating control group, the same surface as the panels. */
+export const PILL =
+  'flex h-12 min-w-0 items-center gap-0.5 rounded-shell border border-line bg-panel px-1.5 shadow-panel'
 
 /** No hash means the tools page; a permalink hash means that tool, with that state. */
 type View = 'home' | ToolId
@@ -30,9 +35,10 @@ function fromLocation(states: ToolStateMap): AppState {
 
 export default function App() {
   return (
-    <ToastProvider>
+    // Honor the OS reduce-motion setting for every motion component.
+    <MotionConfig reducedMotion="user">
       <Shell />
-    </ToastProvider>
+    </MotionConfig>
   )
 }
 
@@ -41,7 +47,6 @@ function Shell() {
   const [theme, toggleTheme] = useTheme()
   const [exportSlot, setExportSlot] = useState<HTMLElement | null>(null)
   const [panelTabsSlot, setPanelTabsSlot] = useState<HTMLElement | null>(null)
-  const toast = useToast()
 
   const current: Permalink | null = view === 'home' ? null : ({ tool: view, state: states[view] } as Permalink)
 
@@ -70,9 +75,9 @@ function Shell() {
     const link = latest.current
     if (!link) return
     saveHistoryIfChanged(link.tool, link.state).catch((err: unknown) =>
-      toast(`Not saved to history: ${err instanceof Error ? err.message : String(err)}`, 'error'),
+      toast.error(`Not saved to history: ${err instanceof Error ? err.message : String(err)}`),
     )
-  }, [toast])
+  }, [])
 
   function copyLink() {
     if (!current) return
@@ -81,7 +86,7 @@ function Shell() {
         toast('Link copied')
         onExported()
       },
-      (err: unknown) => toast(err instanceof Error ? err.message : String(err), 'error'),
+      (err: unknown) => toast.error(err instanceof Error ? err.message : String(err)),
     )
   }
 
@@ -111,45 +116,50 @@ function Shell() {
     <ShellContext.Provider
       value={{ exportSlot, panelTabsSlot, onExported, toolName: tool?.name ?? '', goHome }}
     >
-      <div className="grid h-full grid-rows-[48px_minmax(0,1fr)]" style={{ minWidth: MIN_APP_WIDTH }}>
-        <header className="z-30 grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-3">
-          <div className="flex min-w-0 items-center gap-1 text-[14px]">
-            {tool ? (
-              <>
-                <button
-                  type="button"
-                  onClick={goHome}
-                  aria-label="Back to tools"
-                  className="press flex h-9 shrink-0 items-center gap-1.5 rounded-control pr-2 pl-1.5 text-mute hover:bg-sunken hover:text-ink"
-                >
-                  <ArrowLeftIcon />
+      <div className="grid h-full grid-rows-[72px_minmax(0,1fr)]" style={{ minWidth: MIN_APP_WIDTH }}>
+        {/* No bar: floating pills on the app background, like sombra.design's toolbars. */}
+        <header className="z-30 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-3">
+          <div className="flex min-w-0">
+            <div className={PILL}>
+              {tool ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={goHome}
+                    aria-label="Back to tools"
+                    className="press flex h-9 shrink-0 items-center gap-1.5 rounded-control pr-2 pl-1.5 text-mute hover:bg-sunken hover:text-ink"
+                  >
+                    <ArrowLeftIcon />
+                    <Wordmark />
+                  </button>
+                  <span className="text-mute" aria-hidden="true">
+                    ·
+                  </span>
+                  <h1 className="m-0 truncate pr-3 pl-1 text-[14px] font-normal">{tool.name}</h1>
+                </>
+              ) : (
+                <h1 className="m-0 flex h-9 items-center gap-2 pr-2.5 pl-2 text-[14px] font-normal">
+                  <Mark size={16} />
                   <Wordmark />
-                </button>
-                <span className="text-mute" aria-hidden="true">
-                  ·
-                </span>
-                <h1 className="m-0 truncate pl-1 text-[14px] font-normal">{tool.name}</h1>
-              </>
-            ) : (
-              <h1 className="m-0 flex h-9 items-center gap-2 pl-1.5 text-[14px] font-normal">
-                <Mark size={16} />
-                <Wordmark />
-              </h1>
-            )}
+                </h1>
+              )}
+            </div>
           </div>
 
           <div ref={setPanelTabsSlot} />
 
-          <div className="flex items-center justify-end gap-1">
-            {tool && (
-              <IconButton label="Copy share link" onClick={copyLink}>
-                <LinkIcon />
+          <div className="flex justify-end">
+            <div className={PILL}>
+              {tool && (
+                <IconButton label="Copy share link" onClick={copyLink}>
+                  <LinkIcon />
+                </IconButton>
+              )}
+              <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
+                {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
               </IconButton>
-            )}
-            <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
-              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-            </IconButton>
-            {tool && <div ref={setExportSlot} className="ml-2" />}
+              {tool && <div ref={setExportSlot} className="ml-1" />}
+            </div>
           </div>
         </header>
 
@@ -161,6 +171,21 @@ function Shell() {
           )}
         </div>
       </div>
+      <Toaster
+        theme={theme}
+        position="bottom-right"
+        offset={16}
+        toastOptions={{
+          style: {
+            background: 'var(--panel)',
+            color: 'var(--ink)',
+            border: '1px solid var(--line)',
+            borderRadius: 12,
+            boxShadow: 'var(--frame-shadow)',
+            fontSize: 13,
+          },
+        }}
+      />
     </ShellContext.Provider>
   )
 }

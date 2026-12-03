@@ -185,7 +185,7 @@
   opacity: 0.35;
 }
 
-/* ---- motion: short ease-out only, matched to what sombra.design uses ---- */
+/* ---- motion: CSS handles hover and press; enter/exit animations use motion (src/ui/motion.ts) ---- */
 
 /* Press feedback on small controls (sombra: scale .97, 100ms ease-out). */
 .press {
@@ -211,38 +211,6 @@
   transform: scale(0.99);
 }
 
-@keyframes panel-in-left {
-  from {
-    opacity: 0;
-    transform: translateX(-8px);
-  }
-}
-
-@keyframes panel-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(8px);
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.enter-left {
-  animation: panel-in-left 150ms var(--ease-out);
-}
-
-.enter-right {
-  animation: panel-in-right 150ms var(--ease-out);
-}
-
-.enter-fade {
-  animation: fade-in 150ms ease-out;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -252,17 +220,6 @@
   }
 }
 
-@keyframes menu-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
-/* Menus grow from the button that opened them. */
-.enter-menu {
-  animation: menu-in 140ms var(--ease-out);
-}
 
 /* Highlighted code inside the small bento preview. */
 .code-preview pre,

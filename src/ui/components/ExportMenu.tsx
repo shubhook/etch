@@ -1,8 +1,9 @@
-import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { useShell } from '../shell.ts'
 import { ChevronIcon } from './icons.tsx'
-import { useToast } from './Toast.tsx'
+import { AnimatePresence, motion } from 'motion/react'
+import { toast } from 'sonner'
+import { EASE_OUT } from '../motion.ts'
 
 export interface ExportAction {
   id: string
@@ -18,7 +19,6 @@ export interface ExportAction {
 
 /** Runs an export, toasts the result, and on success lets the shell save the state to history. */
 export function useRunAction() {
-  const toast = useToast()
   const { onExported } = useShell()
   return (action: ExportAction) => {
     let result: void | Promise<void>
@@ -32,7 +32,7 @@ export function useRunAction() {
         toast(action.done)
         onExported()
       },
-      (err: unknown) => toast(err instanceof Error ? err.message : String(err), 'error'),
+      (err: unknown) => toast.error(err instanceof Error ? err.message : String(err)),
     )
   }
 }
@@ -67,13 +67,25 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
         className="press inline-flex h-9 items-center gap-1.5 rounded-control bg-ink pr-2.5 pl-3.5 text-[13px] font-medium text-on-ink hover:opacity-90"
       >
         Export
-        <ChevronIcon className={clsx('transition-transform duration-150 ease-out', open ? '-rotate-90' : 'rotate-90')} />
+        <motion.span
+          className="flex"
+          initial={false}
+          animate={{ rotate: open ? -90 : 90 }}
+          transition={{ duration: 0.15, ease: EASE_OUT }}
+        >
+          <ChevronIcon />
+        </motion.span>
       </button>
 
+      <AnimatePresence>
       {open && (
-        <div
+        <motion.div
           role="menu"
-          className="enter-menu absolute top-[calc(100%+6px)] right-0 z-40 w-56 origin-top-right rounded-[12px] border border-line bg-panel p-1 shadow-frame"
+          // Grows from the button's corner; leaves faster than it arrives.
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1, transition: { duration: 0.14, ease: EASE_OUT } }}
+          exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1, ease: 'easeOut' } }}
+          className="absolute top-[calc(100%+12px)] right-0 z-40 w-56 origin-top-right rounded-[12px] border border-line bg-panel p-1 shadow-frame"
         >
           {actions.map((action) => (
             <button
@@ -90,8 +102,9 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
               {action.label}
             </button>
           ))}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   )
 }

@@ -1,5 +1,7 @@
 import clsx from 'clsx'
+import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
+import { ENTER } from '../motion.ts'
 import { ChevronIcon } from './icons.tsx'
 
 export interface PanelSection {
@@ -29,13 +31,11 @@ export function SettingsPanel({
   header,
   sections,
   className,
-  style,
 }: {
   label: string
   header?: ReactNode
   sections: PanelSection[]
   className?: string
-  style?: React.CSSProperties
 }) {
   const total = sections.reduce((n, s) => n + s.controls, 0)
   const tabs = [...new Set(sections.map((s) => s.tab ?? DEFAULT_TAB))]
@@ -50,9 +50,8 @@ export function SettingsPanel({
   return (
     <aside
       aria-label={label}
-      style={style}
       className={clsx(
-        'flex flex-col overflow-hidden rounded-shell border border-line bg-panel shadow-panel',
+        'flex max-h-full min-h-0 flex-col overflow-hidden rounded-shell border border-line bg-panel shadow-panel',
         className,
       )}
     >
@@ -93,12 +92,9 @@ export function SettingsPanel({
                   className="flex h-9 w-full items-center justify-between text-left text-[14px] font-semibold"
                 >
                   {section.title}
-                  <ChevronIcon
-                    className={clsx(
-                      'text-mute transition-transform duration-150 ease-out',
-                      open ? 'rotate-90' : 'rotate-0',
-                    )}
-                  />
+                  <motion.span className="flex text-mute" initial={false} animate={{ rotate: open ? 90 : 0 }} transition={ENTER}>
+                    <ChevronIcon />
+                  </motion.span>
                 </button>
               </h3>
               {open && (

@@ -1,8 +1,10 @@
 import clsx from 'clsx'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { INSET, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
+import { ENTER, EXIT } from '../motion.ts'
 import { ArrowLeftIcon } from './icons.tsx'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
 
@@ -88,34 +90,37 @@ export function ToolLayout({
         </div>
       )}
 
-      {narrow && openSide && (
-        <div className="enter-fade absolute inset-0 z-10 bg-scrim" aria-hidden="true" onClick={() => setOpenSide(null)} />
-      )}
+      <AnimatePresence>
+        {narrow && openSide && (
+          <motion.div
+            key="scrim"
+            className="absolute inset-0 z-10 bg-scrim"
+            aria-hidden="true"
+            onClick={() => setOpenSide(null)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: ENTER }}
+            exit={{ opacity: 0, transition: EXIT }}
+          />
+        )}
+      </AnimatePresence>
 
-      {showLeft && (
-        <SettingsPanel
-          key={`${toolId}-left`}
-          label={`${toolName} presets`}
-          header={panelHeader}
-          sections={left}
-          className={clsx('absolute top-0 z-20 max-h-[calc(100%-12px)]', narrow && 'enter-left')}
-          style={{ left: INSET, width: LEFT_PANEL_WIDTH }}
-        />
-      )}
-
-      {showRight && (
-        <SettingsPanel
-          key={`${toolId}-right`}
-          label={`${toolName} properties`}
-          sections={right}
-          className={clsx('absolute top-0 z-20 max-h-[calc(100%-12px)]', narrow && 'enter-right')}
-          style={{ right: INSET, width: RIGHT_PANEL_WIDTH }}
-        />
-      )}
+      {/* Wide: both panels sit still. Narrow: the open one slides in 8px from its own edge. */}
+      <AnimatePresence initial={false}>
+        {showLeft && (
+          <PanelSlot key={`${toolId}-left`} side="left" animate={narrow}>
+            <SettingsPanel label={`${toolName} presets`} header={panelHeader} sections={left} />
+          </PanelSlot>
+        )}
+        {showRight && (
+          <PanelSlot key={`${toolId}-right`} side="right" animate={narrow}>
+            <SettingsPanel label={`${toolName} properties`} sections={right} />
+          </PanelSlot>
+        )}
+      </AnimatePresence>
 
       {narrow && sides.length > 0 && panelTabsSlot &&
         createPortal(
-          <div role="group" aria-label="Settings panels" className="flex h-9 rounded-control bg-sunken p-[3px]">
+          <div role="group" aria-label="Settings panels" className="flex h-12 items-center gap-0.5 rounded-shell border border-line bg-panel px-1.5 shadow-panel">
             {sides.map((side) => (
               <button
                 key={side}
@@ -123,8 +128,8 @@ export function ToolLayout({
                 aria-pressed={openSide === side}
                 onClick={() => setOpenSide((s) => (s === side ? null : side))}
                 className={clsx(
-                  'press rounded-[6px] px-3 text-[13px]',
-                  openSide === side ? 'bg-panel font-medium text-ink shadow-panel' : 'text-mute hover:text-ink',
+                  'press h-9 rounded-control px-3 text-[13px]',
+                  openSide === side ? 'bg-ink font-medium text-on-ink' : 'text-mute hover:bg-sunken hover:text-ink',
                 )}
               >
                 {SIDE_LABEL[side]}
@@ -136,5 +141,26 @@ export function ToolLayout({
 
       {exportSlot && createPortal(<ExportMenu actions={exports} />, exportSlot)}
     </>
+  )
+}
+
+/** Positions a panel on its side; the panel hugs its content up to the bottom inset. */
+function PanelSlot({ side, animate, children }: { side: Side; animate: boolean; children: ReactNode }) {
+  const dx = side === 'left' ? -8 : 8
+  return (
+    <motion.div
+      className="absolute top-0 z-20 flex flex-col"
+      style={{
+        [side]: INSET,
+        bottom: INSET,
+        width: side === 'left' ? LEFT_PANEL_WIDTH : RIGHT_PANEL_WIDTH,
+        pointerEvents: 'none',
+      }}
+      initial={animate ? { opacity: 0, x: dx } : false}
+      animate={{ opacity: 1, x: 0, transition: ENTER }}
+      exit={animate ? { opacity: 0, x: dx, transition: EXIT } : { opacity: 0, transition: { duration: 0 } }}
+    >
+      <div className="pointer-events-auto flex max-h-full min-h-0 flex-col">{children}</div>
+    </motion.div>
   )
 }
