@@ -70,7 +70,7 @@ const HTML_NAMED: Record<string, string> = {
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
-function base32Encode(bytes: Uint8Array): string {
+export function base32Encode(bytes: Uint8Array): string {
   let bits = 0
   let value = 0
   let out = ''
@@ -86,7 +86,7 @@ function base32Encode(bytes: Uint8Array): string {
   return out + '='.repeat((8 - (out.length % 8)) % 8)
 }
 
-function base32Decode(input: string): Uint8Array {
+export function base32Decode(input: string): Uint8Array {
   const clean = input.replace(/[\s=]/g, '').toUpperCase()
   const out: number[] = []
   let bits = 0

@@ -18,6 +18,12 @@ export const TOOL_IDS = [
   'unicode',
   'whitespace',
   'lorem',
+  // Developer catalog, group C (Web Crypto)
+  'hash',
+  'ids',
+  'keys',
+  'jwt',
+  'totp',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -270,6 +276,77 @@ export interface LoremState {
   seed: number
 }
 
+// ---- catalog: crypto tools (group C) ----
+
+export const HASH_SOURCES = ['text', 'file'] as const
+export const DIGEST_ENCODINGS = ['hex', 'base64'] as const
+export const ID_KINDS = ['uuid4', 'uuid7', 'nanoid', 'random'] as const
+export const KEY_KINDS = ['secret', 'ed25519', 'ecdsa-p256', 'ecdsa-p384', 'rsa'] as const
+export const SECRET_ENCODINGS = ['hex', 'base64', 'base64url'] as const
+export const OTP_ALGORITHMS = ['SHA1', 'SHA256', 'SHA512'] as const
+
+export interface HashToolState {
+  schemaVersion: 1
+  name: string
+  source: (typeof HASH_SOURCES)[number]
+  /** Never saved to links or history (may be a password). */
+  input: string
+  encoding: (typeof DIGEST_ENCODINGS)[number]
+  uppercase: boolean
+  useHmac: boolean
+  /** Never saved to links or history. */
+  hmacKey: string
+  /** A checksum to compare against. */
+  expected: string
+}
+
+export interface IdsState {
+  schemaVersion: 1
+  name: string
+  kind: (typeof ID_KINDS)[number]
+  count: number
+  uppercase: boolean
+  hyphens: boolean
+  nanoSize: number
+  nanoAlphabet: string
+  length: number
+  lower: boolean
+  upper: boolean
+  digits: boolean
+  symbols: boolean
+  excludeAmbiguous: boolean
+}
+
+/** Settings only: generated keys stay in memory and are never saved. */
+export interface KeysState {
+  schemaVersion: 1
+  name: string
+  type: (typeof KEY_KINDS)[number]
+  rsaBits: number
+  secretBits: number
+  secretEncoding: (typeof SECRET_ENCODINGS)[number]
+  comment: string
+}
+
+export interface JwtState {
+  schemaVersion: 1
+  name: string
+  /** Never saved to links or history. */
+  token: string
+}
+
+export interface TotpState {
+  schemaVersion: 1
+  name: string
+  /** Never saved to links or history. */
+  secret: string
+  issuer: string
+  account: string
+  digits: number
+  period: number
+  algorithm: (typeof OTP_ALGORITHMS)[number]
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -286,6 +363,11 @@ export interface ToolStateMap {
   unicode: TextInputState
   whitespace: WhitespaceState
   lorem: LoremState
+  hash: HashToolState
+  ids: IdsState
+  keys: KeysState
+  jwt: JwtState
+  totp: TotpState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

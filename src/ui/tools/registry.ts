@@ -3,6 +3,7 @@
 // adding one entry; the tools page, search, history and links read from here.
 
 import { lazy, type ComponentType } from 'react'
+import { DEFAULTS } from '../../core/defaults.ts'
 import type { ToolId, ToolStateMap } from '../../core/types.ts'
 import { BadgeIcon, CodeIcon, DiffIcon, ImageIcon } from '../components/icons.tsx'
 import { LANG_NAMES } from './langNames.ts'
@@ -23,6 +24,15 @@ function lazyView<K extends ToolId>(id: K, load: () => Promise<ComponentType<Too
   const once = () => (pending ??= load())
   loaders.set(id, once as unknown as Loader)
   return lazy(() => once().then((c) => ({ default: c }))) as unknown as ComponentType<ToolProps<K>>
+}
+
+/** The state with its transient (secret) fields reset, safe for links and history. */
+export function shareableState<T extends ToolId>(id: T, state: ToolStateMap[T]): ToolStateMap[T] {
+  const fields = (getTool(id).transient ?? []) as readonly (keyof ToolStateMap[T])[]
+  if (!fields.length) return state
+  const out = { ...state }
+  for (const f of fields) out[f] = DEFAULTS[id][f]
+  return out
 }
 
 export function preloadTool(id: ToolId) {
@@ -52,6 +62,12 @@ export type ToolDef = {
     Preview?: ComponentType<{ state: ToolStateMap[K] }>
     /** Catalog tools only. */
     catalog?: CatalogInfo<K>
+    /**
+     * Fields that may hold secrets (tokens, keys, passwords). They stay in
+     * memory while you work but are reset to their defaults before the state
+     * goes into a share link, the URL or local history.
+     */
+    transient?: readonly (keyof ToolStateMap[K])[]
     Icon: ComponentType<{ size?: number }>
     View: ComponentType<ToolProps<K>>
     /** One-line summary of a saved state, for the history list. */
@@ -116,6 +132,7 @@ const glyphs = {
 const chars = (n: number) => `${n.toLocaleString()} chars`
 const TEXT = 'Text & encoding'
 const FORMAT = 'Formatters'
+const CRYPTO = 'Crypto & IDs'
 
 /** Developer and Design tools listed below the bento grid, grouped by section. */
 export const CATALOG: ToolDef[] = [
@@ -255,6 +272,86 @@ export const CATALOG: ToolDef[] = [
     View: lazyView('lorem', () => import('./text/LoremTool.tsx').then((m) => m.LoremTool)),
     describe: (s) => `${s.count} ${s.unit}`,
     catalog: { category: 'developer', section: TEXT, aliases: [{ name: 'Lorem Ipsum Generator' }] },
+  },
+  {
+    id: 'hash',
+    name: 'Hash',
+    description: 'SHA-1, SHA-256, SHA-384, SHA-512 and HMAC of text or files.',
+    Icon: glyphIcon('#!'),
+    View: lazyView('hash', () => import('./crypto/HashTool.tsx').then((m) => m.HashTool)),
+    describe: (s) => `${s.source}${s.useHmac ? ', HMAC' : ''}`,
+    transient: ['input', 'hmacKey'],
+    catalog: {
+      category: 'developer',
+      section: CRYPTO,
+      aliases: [
+        { name: 'Hash Generator', preset: { source: 'text', useHmac: false } },
+        { name: 'SHA-256 Hash', preset: { source: 'text' } },
+        { name: 'HMAC Generator', preset: { useHmac: true } },
+        { name: 'File Hash / Checksum', preset: { source: 'file' } },
+      ],
+    },
+  },
+  {
+    id: 'ids',
+    name: 'ID generator',
+    description: 'UUID v4 and v7, Nano ID and random strings.',
+    Icon: glyphIcon('ID'),
+    View: lazyView('ids', () => import('./crypto/IdsTool.tsx').then((m) => m.IdsTool)),
+    describe: (s) => `${s.count} × ${s.kind}`,
+    catalog: {
+      category: 'developer',
+      section: CRYPTO,
+      aliases: [
+        { name: 'UUID Generator', preset: { kind: 'uuid4' } },
+        { name: 'UUID v7 Generator', preset: { kind: 'uuid7' } },
+        { name: 'Nano ID Generator', preset: { kind: 'nanoid' } },
+        { name: 'Random String Generator', preset: { kind: 'random' } },
+      ],
+    },
+  },
+  {
+    id: 'keys',
+    name: 'Key generator',
+    description: 'SSH and PEM key pairs (Ed25519, ECDSA, RSA) and secrets.',
+    Icon: glyphIcon('KEY'),
+    View: lazyView('keys', () => import('./crypto/KeysTool.tsx').then((m) => m.KeysTool)),
+    describe: (s) => (s.type === 'rsa' ? `RSA ${s.rsaBits}` : s.type),
+    catalog: {
+      category: 'developer',
+      section: CRYPTO,
+      aliases: [
+        { name: 'SSH Key Generator', preset: { type: 'ed25519' } },
+        { name: 'RSA Key Generator', preset: { type: 'rsa' } },
+        { name: 'Key Pair Generator', preset: { type: 'ed25519' } },
+        { name: 'ECDSA Key Generator', preset: { type: 'ecdsa-p256' } },
+        { name: 'Secret Key Generator', preset: { type: 'secret' } },
+      ],
+    },
+  },
+  {
+    id: 'jwt',
+    name: 'JWT decoder',
+    description: "Read a token's header, payload and expiry.",
+    Icon: glyphIcon('JWT'),
+    View: lazyView('jwt', () => import('./crypto/JwtTool.tsx').then((m) => m.JwtTool)),
+    describe: () => 'token',
+    transient: ['token'],
+    catalog: { category: 'developer', section: CRYPTO, aliases: [{ name: 'JWT Decoder' }] },
+  },
+  {
+    id: 'totp',
+    name: '2FA codes',
+    description: 'Live TOTP codes from a secret, like an authenticator app.',
+    Icon: glyphIcon('2FA'),
+    View: lazyView('totp', () => import('./crypto/TotpTool.tsx').then((m) => m.TotpTool)),
+    describe: (s) => [s.issuer, s.account].filter(Boolean).join(' · ') || 'TOTP',
+    transient: ['secret'],
+    catalog: {
+      category: 'developer',
+      section: CRYPTO,
+      aliases: [{ name: '2FA Code Generator' }, { name: 'TOTP Generator' }],
+    },
   },
 ]
 

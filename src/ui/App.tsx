@@ -16,9 +16,12 @@ import { Home } from './Home.tsx'
 import { EASE_OUT, TAP, TAP_TRANSITION } from './motion.ts'
 import { ShellContext, useNarrow } from './shell.ts'
 import { useTheme } from './theme.ts'
-import { getTool } from './tools/registry.ts'
+import { getTool, shareableState } from './tools/registry.ts'
 
 const HASH_WRITE_DELAY = 250
+
+/** A permalink with the tool's secret fields reset (see ToolDef.transient). */
+const shareable = (link: Permalink) => ({ tool: link.tool, state: shareableState(link.tool, link.state) }) as Permalink
 
 /** Floating control group, the same surface as the panels. */
 export const PILL =
@@ -67,7 +70,7 @@ function Shell() {
     // Restoring a history entry brings its image back with it.
     if (tool === 'shot' && state) setShotImage(asset ?? null)
     setApp((prev) => ({ view: tool, states: { ...prev.states, [tool]: next } }))
-    window.history.pushState(null, '', permalinkUrl({ tool, state: next } as Permalink))
+    window.history.pushState(null, '', permalinkUrl({ tool, state: shareableState(tool, next) } as Permalink))
   }
 
   const goHome = useCallback(() => {
@@ -87,14 +90,14 @@ function Shell() {
   const onExported = useCallback(() => {
     const { link, shotImage: image } = latest.current
     if (!link) return
-    saveHistoryIfChanged(link.tool, link.state, link.tool === 'shot' ? (image ?? undefined) : undefined).catch((err: unknown) =>
+    saveHistoryIfChanged(link.tool, shareableState(link.tool, link.state), link.tool === 'shot' ? (image ?? undefined) : undefined).catch((err: unknown) =>
       toast.error(`Not saved to history: ${err instanceof Error ? err.message : String(err)}`),
     )
   }, [])
 
   function copyLink() {
     if (!current) return
-    copyTextToClipboard(permalinkUrl(current)).then(
+    copyTextToClipboard(permalinkUrl(shareable(current))).then(
       () => {
         toast.success('Link copied')
         onExported()
@@ -106,7 +109,7 @@ function Shell() {
   // Keep the hash in sync with the open tool's state (debounced; replaceState, no history spam).
   useEffect(() => {
     if (!current) return
-    const t = setTimeout(() => writePermalinkToLocation(current), HASH_WRITE_DELAY)
+    const t = setTimeout(() => writePermalinkToLocation(shareable(current)), HASH_WRITE_DELAY)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, view === 'home' ? null : states[view]])

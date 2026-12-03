@@ -14,6 +14,12 @@ import {
   CODE_THEMES,
   CASE_IDS,
   CODEC_IDS,
+  DIGEST_ENCODINGS,
+  HASH_SOURCES,
+  ID_KINDS,
+  KEY_KINDS,
+  OTP_ALGORITHMS,
+  SECRET_ENCODINGS,
   DIRECTIONS,
   FORMAT_MODES,
   INDENTS,
@@ -50,6 +56,11 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   unicode: {},
   whitespace: {},
   lorem: {},
+  hash: {},
+  ids: {},
+  keys: {},
+  jwt: {},
+  totp: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -67,6 +78,11 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   unicode: {},
   whitespace: {},
   lorem: { unit: LOREM_UNITS },
+  hash: { source: HASH_SOURCES, encoding: DIGEST_ENCODINGS },
+  ids: { kind: ID_KINDS },
+  keys: { type: KEY_KINDS, secretEncoding: SECRET_ENCODINGS },
+  jwt: {},
+  totp: { algorithm: OTP_ALGORITHMS },
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -103,6 +119,11 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   unicode: {},
   whitespace: {},
   lorem: { count: [1, 200], seed: [0, 2 ** 31] },
+  hash: {},
+  ids: { count: [1, 500], nanoSize: [2, 128], length: [4, 256] },
+  keys: { rsaBits: [2048, 4096], secretBits: [64, 1024] },
+  jwt: {},
+  totp: { digits: [6, 8], period: [15, 120] },
 }
 
 export function encodePermalink(link: Permalink): string {

@@ -39,6 +39,9 @@ export function TextTool({
   left = [],
   right = [],
   extraExports = [],
+  exports: exportsOverride,
+  inputView,
+  wrapInput = false,
 }: {
   toolId: string
   /** The document name from the title pill; names downloads. */
@@ -64,10 +67,16 @@ export function TextTool({
   left?: PanelSection[]
   right?: PanelSection[]
   extraExports?: ExportAction[]
+  /** Replaces the default Copy output / Download actions entirely. */
+  exports?: ExportAction[]
+  /** Replaces the input textarea (e.g. a file drop area); the pane header stays. */
+  inputView?: ReactNode
+  /** Soft-wrap the input (long single-line values like tokens). */
+  wrapInput?: boolean
 }) {
   const filename = `${exportBaseName(docName, fallbackName)}.${extension}`
   const empty = !outputText || !!error
-  const exports: ExportAction[] = [
+  const exports: ExportAction[] = exportsOverride ?? [
     { id: 'copy', label: 'Copy output', done: 'Output copied', disabled: empty, run: () => copyTextToClipboard(outputText) },
     {
       id: 'download',
@@ -79,7 +88,7 @@ export function TextTool({
     ...extraExports,
   ]
 
-  const hasInput = input !== undefined && onInput !== undefined
+  const hasInput = (input !== undefined && onInput !== undefined) || inputView !== undefined
 
   const canvas = (
     <div className="@container h-full">
@@ -93,11 +102,12 @@ export function TextTool({
       >
         {hasInput && (
           <Pane title={inputLabel} meta={inputMeta ?? <Count text={input} />} divider={false}>
+            {inputView ?? (
             <textarea
               aria-label={inputLabel}
               value={input}
               placeholder={inputPlaceholder}
-              wrap="off"
+              wrap={wrapInput ? 'soft' : 'off'}
               spellCheck={false}
               autoCorrect="off"
               autoCapitalize="off"
@@ -107,11 +117,15 @@ export function TextTool({
                 if (e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
                 e.preventDefault()
                 e.currentTarget.setRangeText('  ', e.currentTarget.selectionStart, e.currentTarget.selectionEnd, 'end')
-                onInput(e.currentTarget.value)
+                onInput?.(e.currentTarget.value)
               }}
-              onChange={(e) => onInput(e.target.value)}
-              className="min-h-64 w-full flex-1 resize-none bg-sunken px-4 py-3 font-mono text-[13px] leading-relaxed outline-none placeholder:text-mute focus:shadow-[inset_2px_0_0_var(--primary)]"
+              onChange={(e) => onInput?.(e.target.value)}
+              className={clsx(
+                'min-h-64 w-full flex-1 resize-none bg-sunken px-4 py-3 font-mono text-[13px] leading-relaxed outline-none placeholder:text-mute focus:shadow-[inset_2px_0_0_var(--primary)]',
+                wrapInput && 'break-all',
+              )}
             />
+            )}
           </Pane>
         )}
         <Pane

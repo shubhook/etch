@@ -5,6 +5,11 @@ import type {
   DiffState,
   EncodeState,
   FormatterState,
+  HashToolState,
+  IdsState,
+  JwtState,
+  KeysState,
+  TotpState,
   JsonToolState,
   LoremState,
   ShotState,
@@ -148,6 +153,65 @@ export const DEFAULT_LOREM: LoremState = {
   seed: 1,
 }
 
+export const DEFAULT_HASH: HashToolState = {
+  schemaVersion: 1,
+  name: '',
+  source: 'text',
+  input: 'hello world',
+  encoding: 'hex',
+  uppercase: false,
+  useHmac: false,
+  hmacKey: '',
+  expected: '',
+}
+
+export const DEFAULT_IDS: IdsState = {
+  schemaVersion: 1,
+  name: '',
+  kind: 'uuid4',
+  count: 5,
+  uppercase: false,
+  hyphens: true,
+  nanoSize: 21,
+  nanoAlphabet: '',
+  length: 24,
+  lower: true,
+  upper: true,
+  digits: true,
+  symbols: false,
+  excludeAmbiguous: false,
+}
+
+export const DEFAULT_KEYS: KeysState = {
+  schemaVersion: 1,
+  name: '',
+  type: 'ed25519',
+  rsaBits: 3072,
+  secretBits: 256,
+  secretEncoding: 'hex',
+  comment: '',
+}
+
+export const DEFAULT_JWT: JwtState = {
+  schemaVersion: 1,
+  name: '',
+  // The public example token from jwt.io.
+  token:
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+}
+
+export const DEFAULT_TOTP: TotpState = {
+  schemaVersion: 1,
+  name: '',
+  // The widely published example secret, for trying the tool out.
+  secret: 'JBSWY3DPEHPK3PXP',
+  issuer: 'etch',
+  account: 'you@example.com',
+  digits: 6,
+  period: 30,
+  algorithm: 'SHA1',
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -162,6 +226,11 @@ export const DEFAULTS: ToolStateMap = {
   unicode: DEFAULT_UNICODE,
   whitespace: DEFAULT_WHITESPACE,
   lorem: DEFAULT_LOREM,
+  hash: DEFAULT_HASH,
+  ids: DEFAULT_IDS,
+  keys: DEFAULT_KEYS,
+  jwt: DEFAULT_JWT,
+  totp: DEFAULT_TOTP,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {
