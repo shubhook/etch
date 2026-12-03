@@ -3,9 +3,10 @@
 
 import type { ComponentType } from 'react'
 import type { ToolId, ToolStateMap } from '../../core/types.ts'
-import { BadgeIcon, CodeIcon, DiffIcon } from '../components/icons.tsx'
+import { BadgeIcon, CodeIcon, DiffIcon, ImageIcon } from '../components/icons.tsx'
 import { BadgeGen } from './BadgeGen.tsx'
-import { BadgePreview, CodePreview, DiffPreview } from './previews.tsx'
+import { BadgePreview, CodePreview, DiffPreview, ShotPreview } from './previews.tsx'
+import { Screenshot } from './Screenshot.tsx'
 import { CodeToImage, LANG_NAMES } from './CodeToImage.tsx'
 import { DiffJson } from './DiffJson.tsx'
 import type { ToolProps } from './types.ts'
@@ -56,6 +57,16 @@ export const TOOLS: ToolDef[] = [
     Icon: BadgeIcon,
     View: BadgeGen,
     describe: (s) => [s.label, s.message].filter(Boolean).join(' · ') || s.style,
+  },
+  {
+    id: 'shot',
+    name: 'Screenshot',
+    description: 'Frame screenshots for posts.',
+    size: 'sm',
+    Preview: ShotPreview,
+    Icon: ImageIcon,
+    View: Screenshot,
+    describe: (s) => `${{ none: 'No frame', mac: 'macOS window', browser: 'Browser' }[s.chrome]}, ${s.aspect === 'auto' ? 'fit' : s.aspect}`,
   },
 ]
 

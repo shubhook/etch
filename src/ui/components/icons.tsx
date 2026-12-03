@@ -1,3 +1,5 @@
+import { motion } from 'motion/react'
+import { MOVE } from '../motion.ts'
 import type { ReactNode, SVGProps } from 'react'
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number }
@@ -111,20 +113,92 @@ export const SidebarIcon = ({ side, ...p }: IconProps & { side: 'left' | 'right'
   </Stroke>
 )
 
+// Section icons for the collapsed left rail.
+export const AspectIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="2.75" y="5.75" width="14.5" height="8.5" rx="1.5" />
+    <path d="M5.75 8.75v2.5h2.5M14.25 11.25v-2.5h-2.5" />
+  </Stroke>
+)
+
+export const ThemeIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <path d="m7.5 6.5-3.75 3.5 3.75 3.5M12.5 6.5l3.75 3.5-3.75 3.5" />
+  </Stroke>
+)
+
+export const FillIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="3.25" y="3.25" width="13.5" height="13.5" rx="2.5" />
+    <rect x="6.25" y="6.25" width="7.5" height="7.5" rx="1" fill="currentColor" stroke="none" />
+  </Stroke>
+)
+
+export const GradientIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="3.25" y="3.25" width="13.5" height="13.5" rx="2.5" />
+    <path d="M3.5 13.5 13.5 3.5M7 16.5l9.5-9.5" />
+  </Stroke>
+)
+
+export const ShapeIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="1.75" y="6.25" width="16.5" height="7.5" rx="2" />
+    <path d="M8.5 6.25v7.5" />
+  </Stroke>
+)
+
+export const DropIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <path d="M10 2.75s5 5.25 5 8.75a5 5 0 0 1-10 0c0-3.5 5-8.75 5-8.75Z" />
+  </Stroke>
+)
+
+export const ImageIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2" />
+    <circle cx="7.25" cy="8" r="1.25" />
+    <path d="m3.5 14.5 4.25-4 3 2.75 2.5-2.25 3.75 3.5" />
+  </Stroke>
+)
+
+export const WindowIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2" />
+    <path d="M2.75 7.75h14.5" />
+  </Stroke>
+)
+
+export const TiltIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <path d="M5.5 4.25 16 6v8L5.5 15.75Z" />
+  </Stroke>
+)
+
+/**
+ * Trash can whose lid tips open when its motion parent is hovered or focused
+ * (variants "rest" / "hover"), so delete buttons hint at what they do.
+ */
+export function TrashIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" overflow="visible">
+      <motion.g
+        variants={{ rest: { rotate: 0, y: 0 }, hover: { rotate: -18, y: -1.5 } }}
+        transition={MOVE}
+        style={{ originX: '3px', originY: '6px' }}
+      >
+        <path d="M3.5 6h13" />
+        <path d="M8 6V4.25h4V6" />
+      </motion.g>
+      <path d="M5 6.5 5.75 16a1 1 0 0 0 1 .9h6.5a1 1 0 0 0 1-.9L15 6.5" />
+      <path d="M8.5 9.5v4.5M11.5 9.5v4.5" />
+    </svg>
+  )
+}
+
 export const ArrowLeftIcon = (p: IconProps) => (
   <Stroke size={18} {...p}>
     <path d="M16 10H4.5M9 5.5 4.5 10 9 14.5" />
   </Stroke>
 )
 
-/**
- * The etch mark: a flat block with one corner cut away. Placeholder until the
- * corner-cut versus groove-cut variant is locked.
- */
-export function Mark({ size = 18, className }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 18 18" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M0 0h11l7 7v11H0Z" />
-    </svg>
-  )
-}

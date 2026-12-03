@@ -37,6 +37,8 @@ export function useTheme(): [Theme, () => void] {
   const toggle = useCallback(() => {
     setTheme((t) => {
       const next = t === 'dark' ? 'light' : 'dark'
+      // Applied right away (not in an effect) so a view transition captures it.
+      document.documentElement.dataset.theme = next
       try {
         localStorage.setItem(KEY, next)
       } catch {

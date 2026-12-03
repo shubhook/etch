@@ -11,6 +11,12 @@ export const BADGE_COLOR_PRESETS = {
   red: '#e05d44',
   blue: '#007ec6',
   lightgrey: '#9f9f9f',
+  yellowgreen: '#a4a61d',
+  blueviolet: '#8a2be2',
+  grey: '#555',
+  pink: '#e5679b',
+  teal: '#0f9d9a',
+  black: '#111111',
 } as const
 
 export type BadgeColorPreset = keyof typeof BADGE_COLOR_PRESETS
@@ -18,7 +24,9 @@ export type BadgeColorPreset = keyof typeof BADGE_COLOR_PRESETS
 export type BadgeInput = Omit<BadgeState, 'schemaVersion'>
 
 const FONT_FAMILY = 'Verdana,Geneva,DejaVu Sans,sans-serif'
-const HORIZONTAL_PADDING = 5
+/** shields.io metrics: 11px text, 5px side padding. Size and padding scale from these. */
+const BASE_FONT_SIZE = 11
+const DEFAULT_PADDING = 5
 
 /** Overlay gradient opacity per style. */
 const GRADIENT_OPACITY: Record<BadgeStyle, number> = {
@@ -111,28 +119,35 @@ function textLayer(
   centerX: number,
   textWidth: number,
   height: number,
+  k: number,
   colors: { fill: string; shadow: string },
 ): string {
   const x = Math.round(centerX * 10)
-  const baseline = Math.round((height / 2 + 4) * 10)
+  const baseline = Math.round((height / 2 + 4 * k) * 10)
   const length = textWidth * 10
   const content = escapeXml(text)
   return (
-    `<text aria-hidden="true" x="${x}" y="${baseline + 10}" fill="${colors.shadow}" fill-opacity=".3" transform="scale(.1)" textLength="${length}">${content}</text>` +
+    `<text aria-hidden="true" x="${x}" y="${baseline + Math.round(10 * k)}" fill="${colors.shadow}" fill-opacity=".3" transform="scale(.1)" textLength="${length}">${content}</text>` +
     `<text x="${x}" y="${baseline}" fill="${colors.fill}" transform="scale(.1)" textLength="${length}">${content}</text>`
   )
 }
 
 export function buildBadgeSvg(input: BadgeInput): string {
-  const { height, radius } = STYLE_GEOMETRY[input.style]
+  const fontSize = input.fontSize ?? BASE_FONT_SIZE
+  const padding = input.padding ?? DEFAULT_PADDING
+  // Everything vertical (height, corners, baseline, text) scales with the font size.
+  const k = fontSize / BASE_FONT_SIZE
+  const geometry = STYLE_GEOMETRY[input.style]
+  const height = Math.round(geometry.height * k)
+  const radius = Math.round(geometry.radius * k * 10) / 10
   const label = input.label
   const message = input.message || ' '
   const hasLabel = label.length > 0
 
-  const labelTextWidth = hasLabel ? estimateTextWidth(label) : 0
-  const messageTextWidth = estimateTextWidth(message)
-  const labelWidth = hasLabel ? labelTextWidth + HORIZONTAL_PADDING * 2 : 0
-  const messageWidth = messageTextWidth + HORIZONTAL_PADDING * 2
+  const labelTextWidth = hasLabel ? Math.ceil(estimateTextWidth(label) * k) : 0
+  const messageTextWidth = Math.ceil(estimateTextWidth(message) * k)
+  const labelWidth = hasLabel ? labelTextWidth + padding * 2 : 0
+  const messageWidth = messageTextWidth + padding * 2
   const width = labelWidth + messageWidth
 
   const labelColor = resolveBadgeColor(input.labelColor)
@@ -140,16 +155,17 @@ export function buildBadgeSvg(input: BadgeInput): string {
   const title = escapeXml(hasLabel ? `${label}: ${message}` : message)
 
   // Unique-ish ids so several inline badges on one page don't share gradients.
-  const id = `b${hash(`${input.style}|${label}|${message}|${labelColor}|${messageColor}`)}`
+  const id = `b${hash(`${input.style}|${label}|${message}|${labelColor}|${messageColor}|${fontSize}|${padding}`)}`
 
   const labelText = hasLabel
-    ? textLayer(label, labelWidth / 2, labelTextWidth, height, textColors(labelColor))
+    ? textLayer(label, labelWidth / 2, labelTextWidth, height, k, textColors(labelColor))
     : ''
   const messageText = textLayer(
     message,
     labelWidth + messageWidth / 2,
     messageTextWidth,
     height,
+    k,
     textColors(messageColor),
   )
 
@@ -163,7 +179,7 @@ export function buildBadgeSvg(input: BadgeInput): string {
     `<rect x="${labelWidth}" width="${messageWidth}" height="${height}" fill="${escapeXml(messageColor)}"/>`,
     `<rect width="${width}" height="${height}" fill="url(#${id}s)" opacity="${GRADIENT_OPACITY[input.style]}"/>`,
     `</g>`,
-    `<g text-anchor="middle" font-family="${FONT_FAMILY}" text-rendering="geometricPrecision" font-size="110">`,
+    `<g text-anchor="middle" font-family="${FONT_FAMILY}" text-rendering="geometricPrecision" font-size="${Math.round(fontSize * 10)}">`,
     labelText,
     messageText,
     `</g>`,

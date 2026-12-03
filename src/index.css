@@ -29,6 +29,8 @@
   --raise-primary: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.24);
   --raise: inset 0 -1px 0 rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06);
   --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 28px -12px rgb(0 0 0 / 0.22);
+  /* Lifted card: a longer, softer shadow so the card reads as raised off the page. */
+  --lift-shadow: 0 2px 4px rgb(0 0 0 / 0.04), 0 16px 32px -16px rgb(0 0 0 / 0.24);
   --add-bg: #e6f4ea;
   --add-ink: #146c2e;
   --del-bg: #fbe9e7;
@@ -55,6 +57,7 @@
   --raise-primary: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 1px 2px rgb(0 0 0 / 0.5);
   --raise: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.4);
   --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -12px rgb(0 0 0 / 0.7);
+  --lift-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 32px -16px rgb(0 0 0 / 0.8);
   --add-bg: #12301c;
   --add-ink: #7ddc96;
   --del-bg: #3a1714;
@@ -83,24 +86,30 @@
   --color-del-bg: var(--del-bg);
   --color-del-ink: var(--del-ink);
   --color-warn: var(--warn);
-  /* Radius scale: soft, multiples of 4. Nested corners are concentric
-     (inner radius = outer radius - padding). */
-  /* Panels, canvas, bento cards. */
+  /* Radius scale, multiples of 4. Containers are soft; anything nested inside a
+     rounded container is proportionally a little rounder than it (radius about
+     a third of the element's height), which reads nicer than strict concentric
+     corners. */
+  /* Panels, canvas, bento cards (20 / 200+px tall). */
   --radius-shell: 20px;
-  /* Top pills and the back button (52px tall, 8px padding -> 8px buttons inside). */
+  /* Top pills, back button, preset chips, bento previews (16 / ~52px). */
   --radius-pill: 16px;
-  /* Menus, toasts, zoom and reopen pills, segmented groups, preset chips, toggle track. */
+  /* Menus, toasts, zoom and reopen pills, segmented groups, list rows, toggle track. */
   --radius-float: 12px;
-  /* Buttons, fields, tabs, list rows, chip previews. */
-  --radius-control: 8px;
+  /* Buttons, fields, tabs, options inside a container (12 / 32-36px). */
+  --radius-control: 12px;
+  /* Small insets: chip preview bars (8 / 24px). */
+  --radius-small: 8px;
   /* The output frame shown on the canvas. */
   --radius-frame: 8px;
   --shadow-panel: var(--panel-shadow);
   --shadow-frame: var(--frame-shadow);
+  --shadow-lift: var(--lift-shadow);
   --font-mark: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* ---- base ---- */
@@ -112,6 +121,12 @@
   body,
   #root {
     height: 100%;
+  }
+
+  /* Guard: the shell must never scroll sideways at any width. */
+  html,
+  body {
+    overflow-x: clip;
   }
 
   code, pre, kbd, samp, .font-mono {
@@ -137,6 +152,16 @@
   textarea {
     font: inherit;
     color: inherit;
+  }
+
+  /* Hover color fades stay in CSS so they follow the theme's color variables.
+     Movement (press, slides, size changes) is all Motion. */
+  button {
+    transition:
+      background-color 120ms ease,
+      color 120ms ease,
+      border-color 120ms ease,
+      box-shadow 120ms ease;
   }
 
   :focus-visible {
@@ -204,51 +229,37 @@
   outline: none;
 }
 
-.code-editor.with-line-numbers textarea {
-  padding-left: calc(var(--ln-width, 2ch) + 12px);
+/* Line numbers. The gutter is always rendered and scaled by --ln (0 = off,
+   1 = on), which Motion animates on the .code-editor element: the numbers
+   slide in from the left and fade up while the code and the caret layer above
+   it ease over to make room. */
+.code-editor {
+  --ln: 0;
 }
 
-.code-editor.with-line-numbers pre.shiki code {
+.code-editor pre.shiki code {
   counter-reset: line;
 }
 
-.code-editor.with-line-numbers pre.shiki .line::before {
+.code-editor pre.shiki .line::before {
   counter-increment: line;
   content: counter(line);
   display: inline-block;
-  width: var(--ln-width, 2ch);
-  margin-right: 12px;
+  overflow: hidden;
+  width: calc(var(--ln-width, 2ch) * var(--ln));
+  margin-right: calc(12px * var(--ln));
   text-align: right;
-  opacity: 0.35;
+  vertical-align: top;
+  opacity: calc(0.35 * var(--ln));
+  transform: translateX(calc(-8px * (1 - var(--ln))));
 }
 
-/* ---- motion: CSS handles hover and press; enter/exit animations use motion (src/ui/motion.ts) ---- */
-
-/* Press feedback (scale .97). Color changes use plain ease; the press uses a
-   strong ease-out so the scale lands at once. */
-.press {
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    box-shadow 120ms ease,
-    transform 160ms var(--ease-out);
+.code-editor textarea {
+  padding-left: calc((var(--ln-width, 2ch) + 12px) * var(--ln));
 }
 
-.press:active:not(:disabled) {
-  transform: scale(0.97);
-}
 
-/* Large targets move less. */
-.press-lg {
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.press-lg:active {
-  transform: scale(0.99);
-}
+/* ---- motion: every movement is Motion (src/ui/motion.ts); CSS keeps only color fades ---- */
 
 /* Slightly raised buttons. The lift drops away while pressed. */
 .raised-primary {
@@ -264,13 +275,7 @@
   box-shadow: none;
 }
 
-/* Reduced motion: drop movement, keep color and opacity changes. */
-@media (prefers-reduced-motion: reduce) {
-  .press:active:not(:disabled),
-  .press-lg:active {
-    transform: none;
-  }
-}
+
 
 
 
@@ -283,4 +288,39 @@
   letter-spacing: 0;
   font-variant-ligatures: none;
   white-space: pre;
+}
+
+/* Transparency checkerboard: shown behind a "None" backdrop on the canvas and
+   in its swatch. Never part of the exported image. */
+.checker {
+  background-color: #ffffff;
+  background-image: conic-gradient(#e6e6e3 25%, transparent 0 50%, #e6e6e3 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+
+:root[data-theme='dark'] .checker {
+  background-color: #2a2a2e;
+  background-image: conic-gradient(#1f1f22 25%, transparent 0 50%, #1f1f22 0 75%, transparent 0);
+}
+
+/* Theme spread: Motion animates the new snapshot's clip-path; turn off the
+   browser's default crossfade so the old theme doesn't fade out. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ---- wordmark ---- */
+
+/* The burin groove knocked out of the wordmark (see Wordmark in Logo.tsx).
+   The box is 1em tall, so the groove's y percentages track the font's x-height. */
+.wordmark-cut {
+  display: inline-block;
+  line-height: 1;
+  padding-right: 0.16em;
+  --groove: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 60H93L99 63 93 66H0Z'/%3E%3C/svg%3E");
+  -webkit-mask: linear-gradient(#000 0 0), var(--groove) 0 0 / 100% 100% no-repeat;
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) exclude, var(--groove) 0 0 / 100% 100% no-repeat;
 }

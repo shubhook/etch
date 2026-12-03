@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ENTER, EXIT } from '../motion.ts'
+import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
 import { CheckIcon, ChevronIcon } from './icons.tsx'
 
 const MENU_GAP = 4
@@ -160,7 +160,9 @@ export function Select<T extends string>({
 
   return (
     <>
-      <button
+      <motion.button
+        whileTap={TAP}
+        transition={TAP_TRANSITION}
         ref={trigger}
         id={id}
         type="button"
@@ -172,13 +174,15 @@ export function Select<T extends string>({
         onClick={() => (open ? close() : openMenu(false))}
         onKeyDown={onTriggerKey}
         className={clsx(
-          'press flex h-9 w-full items-center justify-between gap-2 rounded-control border px-3 text-left text-[13px] outline-none',
+          'flex h-9 w-full items-center gap-1 rounded-control border px-3 text-left text-[13px] outline-none',
           open ? 'border-mute/50 bg-panel' : 'border-line bg-sunken hover:bg-panel',
         )}
       >
-        <span className="truncate">{name(value)}</span>
-        <ChevronIcon className={clsx('shrink-0 text-mute transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)]', open ? '-rotate-90' : 'rotate-90')} />
-      </button>
+        <span className="min-w-0 truncate">{name(value)}</span>
+        <motion.span className="flex shrink-0 text-mute" initial={false} animate={{ rotate: open ? -90 : 90 }} transition={MOVE}>
+          <ChevronIcon />
+        </motion.span>
+      </motion.button>
 
       {createPortal(
         <AnimatePresence>

@@ -10,7 +10,7 @@ import {
   type JsonError,
 } from '../../core/diff.ts'
 import { copyTextToClipboard, downloadText } from '../../core/export.ts'
-import type { DiffMode, DiffState } from '../../core/types.ts'
+import { exportBaseName, type DiffMode, type DiffState } from '../../core/types.ts'
 import { Button, Segmented } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
 import { SwapIcon } from '../components/icons.tsx'
@@ -40,6 +40,7 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
     if (!error) set(side, output)
   }
 
+  const diffFile = `${exportBaseName(state.name, 'changes')}.diff`
   const exports: ExportAction[] = [
     { id: 'text', label: 'Copy as text', done: 'Diff copied as text', run: () => copyTextToClipboard(diffToText(result.rows)) },
     {
@@ -51,8 +52,8 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
     {
       id: 'download',
       label: 'Download .diff',
-      done: 'Downloaded changes.diff',
-      run: () => downloadText(diffToText(result.rows), 'changes.diff', 'text/x-diff'),
+      done: `Downloaded ${diffFile}`,
+      run: () => downloadText(diffToText(result.rows), diffFile, 'text/x-diff'),
     },
   ]
 

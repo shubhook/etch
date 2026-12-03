@@ -1,6 +1,6 @@
 // Shared types for every tool. Framework-free so a CLI can import them unchanged.
 
-export const TOOL_IDS = ['code', 'diff', 'badge'] as const
+export const TOOL_IDS = ['code', 'diff', 'badge', 'shot'] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
 export function isToolId(value: unknown): value is ToolId {
@@ -27,11 +27,26 @@ export const CODE_LANGS = [
 ] as const
 export type CodeLang = (typeof CODE_LANGS)[number]
 
-export const CODE_THEMES = ['nord', 'dracula', 'github-dark', 'github-light'] as const
+export const CODE_THEMES = [
+  'nord',
+  'dracula',
+  'github-dark',
+  'github-light',
+  'one-dark-pro',
+  'tokyo-night',
+  'catppuccin-mocha',
+  'catppuccin-latte',
+  'rose-pine',
+  'vitesse-dark',
+  'vitesse-light',
+  'min-light',
+] as const
 export type CodeTheme = (typeof CODE_THEMES)[number]
 
 export interface CodeState {
   schemaVersion: 1
+  /** Document name, shown in the title pill and used for export file names. Empty = Untitled. */
+  name: string
   code: string
   lang: CodeLang
   theme: CodeTheme
@@ -41,9 +56,56 @@ export interface CodeState {
   title: string
   /** Padding around the code card, in CSS pixels. */
   padding: number
-  /** Backdrop color behind the card. */
+  /**
+   * Backdrop behind the card: a hex color, "transparent", or a gradient preset
+   * id like "gradient:dusk" (see CODE_GRADIENTS). Anything else falls back.
+   */
   background: string
   showLineNumbers: boolean
+  /** Output aspect ratio. "auto" fits the card; others grow the backdrop around it. */
+  aspect: CodeAspect
+  /** Drop shadow under the card. */
+  shadowBlur: number
+  /** 0-100 (%). */
+  shadowOpacity: number
+  shadowOffset: number
+  /** Corner radius of the card. */
+  cardRadius: number
+  /** Space between the card edge and the code. */
+  cardPadding: number
+  fontSize: number
+  lineHeight: number
+  /** PNG export scale. */
+  scale: number
+}
+
+export const CODE_ASPECTS = ['auto', '1:1', '4:5', '16:9', '3:2', '9:16'] as const
+export type CodeAspect = (typeof CODE_ASPECTS)[number]
+
+/** Two-stop gradient backdrops for the exported image, referenced as "gradient:<id>". */
+export const CODE_GRADIENTS = {
+  dusk: ['#5b6cff', '#ff7ac6'],
+  lagoon: ['#0ea5a4', '#6ee7f9'],
+  peach: ['#ff9a8b', '#ffd3a5'],
+  meadow: ['#7bd88f', '#e2f58a'],
+  orchid: ['#a78bfa', '#f0abfc'],
+  steel: ['#334155', '#94a3b8'],
+} as const
+export type CodeGradient = keyof typeof CODE_GRADIENTS
+
+/**
+ * CSS for a stored background value. Only known forms are honored, so a
+ * pasted link can't inject arbitrary CSS (e.g. url()) into the page.
+ */
+export function codeBackgroundCss(value: string): string {
+  if (value === 'transparent') return 'transparent'
+  if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)) return value
+  const id = value.startsWith('gradient:') ? (value.slice(9) as CodeGradient) : null
+  if (id && id in CODE_GRADIENTS) {
+    const [a, b] = CODE_GRADIENTS[id]
+    return `linear-gradient(135deg, ${a}, ${b})`
+  }
+  return '#d8dee9'
 }
 
 // ---- diff ----
@@ -52,6 +114,7 @@ export type DiffMode = 'text' | 'json'
 
 export interface DiffState {
   schemaVersion: 1
+  name: string
   left: string
   right: string
   mode: DiffMode
@@ -64,12 +127,55 @@ export type BadgeStyle = (typeof BADGE_STYLES)[number]
 
 export interface BadgeState {
   schemaVersion: 1
+  name: string
   label: string
   message: string
   /** Preset name (e.g. "brightgreen") or any CSS color / bare hex. */
   color: string
   labelColor: string
   style: BadgeStyle
+  /** Text size in px (shields.io default 11). Height and corners scale with it. */
+  fontSize: number
+  /** Horizontal padding on each side of each half, in px (default 5). */
+  padding: number
+}
+
+// ---- screenshot ----
+
+export const SHOT_CHROMES = ['none', 'mac', 'browser'] as const
+export type ShotChrome = (typeof SHOT_CHROMES)[number]
+export const SHOT_TILTS = ['flat', 'left', 'right', 'top'] as const
+export type ShotTilt = (typeof SHOT_TILTS)[number]
+export const SHOT_BORDERS = ['none', 'light', 'dark'] as const
+export type ShotBorder = (typeof SHOT_BORDERS)[number]
+
+/**
+ * Screenshot beautifier settings. The image itself is not part of the state:
+ * it is too large for a link, so it lives in memory and in local history.
+ */
+export interface ShotState {
+  schemaVersion: 1
+  name: string
+  aspect: CodeAspect
+  /** Same forms as CodeState.background (hex, "transparent", "gradient:<id>"). */
+  background: string
+  /** Space around the card, in px. */
+  padding: number
+  /** Window frame drawn around the screenshot. */
+  chrome: ShotChrome
+  /** Address shown in the browser chrome's URL bar. */
+  url: string
+  cardRadius: number
+  /** Space between the card edge and the image, in px. */
+  inset: number
+  /** Image zoom inside its card, in % (100 = fit, crops from the center above that). */
+  zoom: number
+  tilt: ShotTilt
+  border: ShotBorder
+  shadowBlur: number
+  shadowOpacity: number
+  shadowOffset: number
+  scale: number
 }
 
 // ---- shared ----
@@ -78,6 +184,7 @@ export interface ToolStateMap {
   code: CodeState
   diff: DiffState
   badge: BadgeState
+  shot: ShotState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]
@@ -93,4 +200,15 @@ export interface HistoryItem<T extends ToolId = ToolId> {
   label: string
   createdAt: number
   state: ToolStateMap[T]
+  /** Binary payload that doesn't fit in the state, e.g. the screenshot image. */
+  asset?: Blob
+}
+
+/**
+ * File name (without extension) for an export: the document name if set,
+ * otherwise the tool's own fallback. Keeps letters, digits, dot, dash, underscore.
+ */
+export function exportBaseName(name: string, fallback: string): string {
+  const base = (name.trim() || fallback.trim()).replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '')
+  return base || 'untitled'
 }

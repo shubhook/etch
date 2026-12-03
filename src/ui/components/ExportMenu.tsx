@@ -3,7 +3,7 @@ import { useShell } from '../shell.ts'
 import { ChevronIcon } from './icons.tsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { toast } from 'sonner'
-import { ENTER, EXIT, MOVE } from '../motion.ts'
+import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
 
 export interface ExportAction {
   id: string
@@ -29,7 +29,8 @@ export function useRunAction() {
     }
     Promise.resolve(result).then(
       () => {
-        toast(action.done)
+        // Every export is a download or a copy that finished: a success toast.
+        toast.success(action.done)
         onExported()
       },
       (err: unknown) => toast.error(err instanceof Error ? err.message : String(err)),
@@ -59,12 +60,14 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
 
   return (
     <div ref={root} className="relative">
-      <button
+      <motion.button
+        whileTap={TAP}
+        transition={TAP_TRANSITION}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="press raised-primary inline-flex h-9 items-center gap-1 rounded-control bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
+        className="raised-primary inline-flex h-9 items-center gap-1 rounded-control bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
       >
         Export
         <motion.span
@@ -75,7 +78,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
         >
           <ChevronIcon />
         </motion.span>
-      </button>
+      </motion.button>
 
       <AnimatePresence>
       {open && (
@@ -88,7 +91,9 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
           className="absolute top-[calc(100%+16px)] right-0 z-40 w-56 origin-top-right rounded-float border border-line bg-panel p-1 shadow-frame"
         >
           {actions.map((action) => (
-            <button
+            <motion.button
+              whileTap={TAP}
+              transition={TAP_TRANSITION}
               key={action.id}
               role="menuitem"
               type="button"
@@ -97,10 +102,10 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
                 setOpen(false)
                 run(action)
               }}
-              className="press flex h-9 w-full items-center rounded-control px-3 text-left text-[13px] hover:bg-sunken disabled:opacity-40"
+              className="flex h-9 w-full items-center rounded-control px-3 text-left text-[13px] hover:bg-sunken disabled:opacity-40"
             >
               {action.label}
-            </button>
+            </motion.button>
           ))}
         </motion.div>
       )}

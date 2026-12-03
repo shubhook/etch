@@ -1,9 +1,9 @@
 import clsx from 'clsx'
-import { motion } from 'motion/react'
-import { useState, type ReactNode } from 'react'
-import { MOVE } from '../motion.ts'
-import { IconButton } from './controls.tsx'
-import { ChevronIcon, SidebarIcon } from './icons.tsx'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
+import { ActivePill, IconButton } from './controls.tsx'
+import { ChevronIcon, CloseIcon, SidebarIcon } from './icons.tsx'
 
 export interface PanelSection {
   id: string
@@ -12,8 +12,10 @@ export interface PanelSection {
   controls: number
   /** Sub-tab this section belongs to when the panel switches to tabs. */
   tab?: string
-  /** Optional header button next to the chevron, e.g. a "+" that adds an item. */
+  /** Optional header button, e.g. a "+" that adds an item. */
   action?: ReactNode
+  /** Icon for the collapsed left rail. */
+  icon?: ComponentType<{ size?: number }>
   content: ReactNode
 }
 
@@ -34,6 +36,7 @@ export function SettingsPanel({
   title,
   side,
   onCollapse,
+  closeMode = false,
   sections,
   className,
 }: {
@@ -42,6 +45,8 @@ export function SettingsPanel({
   title: string
   side: 'left' | 'right'
   onCollapse: () => void
+  /** Narrow layout: the header button closes the overlay (X) instead of collapsing to a pill. */
+  closeMode?: boolean
   sections: PanelSection[]
   className?: string
 }) {
@@ -51,6 +56,8 @@ export function SettingsPanel({
 
   const [tab, setTab] = useState(tabs[0])
   const [openState, setOpenState] = useState<Record<string, boolean>>({})
+  const reduce = useReducedMotion()
+  const pillGroup = useId()
 
   const visible = useTabs ? sections.filter((s) => (s.tab ?? DEFAULT_TAB) === tab) : sections
   const collapseMost = visible.length > COLLAPSE_THRESHOLD
@@ -65,27 +72,34 @@ export function SettingsPanel({
     >
       <div className="flex shrink-0 items-center justify-between pt-2 pr-2 pl-4">
         <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>
-        <IconButton label={`Hide ${title.toLowerCase()} panel`} onClick={onCollapse}>
-          <SidebarIcon side={side} />
+        <IconButton
+          label={closeMode ? `Close ${title.toLowerCase()} panel` : `Hide ${title.toLowerCase()} panel`}
+          onClick={onCollapse}
+        >
+          {closeMode ? <CloseIcon size={18} /> : <SidebarIcon side={side} />}
         </IconButton>
       </div>
 
       {useTabs && (
         <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-float bg-sunken p-1">
           {tabs.map((t) => (
-            <button
+            <motion.button
+              whileTap={TAP}
+              transition={TAP_TRANSITION}
               key={t}
               role="tab"
               type="button"
               aria-selected={t === tab}
               onClick={() => setTab(t)}
               className={clsx(
-                'press h-9 flex-1 rounded-control text-[13px]',
-                t === tab ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:text-ink',
+                'group relative h-9 flex-1 rounded-control text-[13px] font-medium',
               )}
             >
-              {t}
-            </button>
+              {t === tab && <ActivePill group={pillGroup} />}
+              <span className={clsx('relative transition-colors duration-200 ease-in-out', t === tab ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
+                {t}
+              </span>
+            </motion.button>
           ))}
         </div>
       )}
@@ -97,36 +111,28 @@ export function SettingsPanel({
           return (
             <section key={section.id}>
               <h3 className="m-0 flex h-8 items-center gap-1">
+                {/* The chevron sits right after the title, not in the far corner. */}
                 <button
                   type="button"
                   aria-expanded={open}
                   aria-controls={bodyId}
                   onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
-                  className="group flex h-8 min-w-0 flex-1 items-center justify-between gap-2 text-left text-[13px] font-semibold"
+                  className="group flex h-8 min-w-0 items-center gap-1 text-left text-[13px] font-semibold"
                 >
-                  {section.title}
-                  {!section.action && <Chevron open={open} />}
+                  <span className="truncate">{section.title}</span>
+                  <Chevron open={open} />
                 </button>
-                {section.action && (
-                  <>
-                    {section.action}
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
-                      className="group flex h-8 items-center"
-                    >
-                      <Chevron open={open} />
-                    </button>
-                  </>
-                )}
+                {section.action && <span className="ml-auto flex">{section.action}</span>}
               </h3>
-              {open && (
-                <div id={bodyId} className="flex flex-col gap-2 pt-1">
-                  {section.content}
-                </div>
-              )}
+              {/* Height + opacity: ease-out open, shorter ease-in close. Clipped only while
+                  moving, so focus rings aren't cut off once it settles. */}
+              <AnimatePresence initial={false}>
+                {open && (
+                  <SectionBody key="body" id={bodyId} reduce={!!reduce}>
+                    {section.content}
+                  </SectionBody>
+                )}
+              </AnimatePresence>
             </section>
           )
         })}
@@ -145,5 +151,28 @@ function Chevron({ open }: { open: boolean }) {
     >
       <ChevronIcon />
     </motion.span>
+  )
+}
+
+/**
+ * Disclosure body. Animates height + opacity (ease-out open, ease-in close)
+ * and clips only while moving, so focus rings show once it settles.
+ */
+function SectionBody({ id, reduce, children }: { id: string; reduce: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const setOverflow = (value: string) => ref.current && (ref.current.style.overflow = value)
+  return (
+    <motion.div
+      ref={ref}
+      id={id}
+      style={{ overflow: 'hidden' }}
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1, transition: reduce ? { duration: 0 } : ENTER }}
+      exit={{ height: 0, opacity: 0, transition: reduce ? { duration: 0 } : EXIT }}
+      onAnimationStart={() => setOverflow('hidden')}
+      onAnimationComplete={() => setOverflow('visible')}
+    >
+      <div className="flex flex-col gap-2 pt-1">{children}</div>
+    </motion.div>
   )
 }

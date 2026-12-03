@@ -1,10 +1,12 @@
+import { AnimatePresence, motion } from 'motion/react'
 import clsx from 'clsx'
 import type { ComponentType } from 'react'
 import { HISTORY_LIMIT } from '../core/history.ts'
 import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
-import { CloseIcon } from './components/icons.tsx'
+import { TrashIcon } from './components/icons.tsx'
 import { getTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
+import { ENTER, EXIT, LIFT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
 
 const CARD_SPAN = {
   lg: 'col-span-2 row-span-2',
@@ -25,7 +27,7 @@ export function Home({
   onOpen,
 }: {
   states: ToolStateMap
-  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) => void
 }) {
   // Mounted each time the tools page shows, so the list includes recent exports.
   const history = useAllHistory()
@@ -39,16 +41,21 @@ export function Home({
           {TOOLS.map((tool) => {
             const Preview = tool.Preview as ComponentType<{ state: unknown }>
             return (
-              <button
+              <motion.button
+                // Hover lifts the card 4px (and its shadow deepens) so it reads as clickable;
+                // pressing settles it slightly. Motion only fires hover for mouse, not touch.
+                whileHover={{ y: -4, transition: LIFT }}
+                whileTap={{ ...TAP_LG, y: -2 }}
+                transition={TAP_TRANSITION}
                 key={tool.id}
                 type="button"
                 onClick={() => onOpen(tool.id)}
                 className={clsx(
-                  'press-lg group flex min-w-0 flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel hover:border-mute/40',
+                  'group flex min-w-0 cursor-pointer flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel transition-[box-shadow,border-color] duration-200 ease-out hover:border-mute/40 hover:shadow-lift',
                   CARD_SPAN[tool.size],
                 )}
               >
-                <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-float bg-sunken" aria-hidden="true">
+                <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-pill bg-sunken" aria-hidden="true">
                   <Preview state={states[tool.id]} />
                 </div>
                 <div className="flex items-start gap-2 px-2 pt-2 pb-1">
@@ -58,7 +65,7 @@ export function Home({
                     <div className="truncate text-[13px] text-mute">{tool.description}</div>
                   </div>
                 </div>
-              </button>
+              </motion.button>
             )
           })}
           {hasGap && (
@@ -79,7 +86,7 @@ function HistoryList({
   onOpen,
 }: {
   history: HistoryApi
-  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) => void
 }) {
   return (
     <section aria-labelledby="history-heading" className="flex flex-col gap-2">
@@ -94,17 +101,35 @@ function HistoryList({
 
       {history.error && <p className="m-0 px-1 text-[13px] text-del-ink">{history.error}</p>}
 
-      {history.items.length === 0 ? (
-        <p className="m-0 rounded-shell border border-line bg-panel px-4 py-6 text-[13px] text-mute shadow-panel">
-          Nothing yet. Export from any tool and it shows up here.
-        </p>
-      ) : (
-        <ul className="m-0 list-none overflow-hidden rounded-shell border border-line bg-panel p-2 shadow-panel">
-          {history.items.map((item) => (
-            <HistoryRow key={item.id} item={item} onOpen={onOpen} onDelete={() => void history.remove(item.id)} />
-          ))}
-        </ul>
-      )}
+      {/* Deleting the last row folds the list away, then the empty note fades in. */}
+      <AnimatePresence initial={false} mode="wait">
+        {history.items.length === 0 ? (
+          <motion.p
+            key="empty"
+            className="m-0 rounded-shell border border-line bg-panel px-4 py-6 text-[13px] text-mute shadow-panel"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: ENTER }}
+            exit={{ opacity: 0, transition: EXIT }}
+          >
+            Nothing yet. Export from any tool and it shows up here.
+          </motion.p>
+        ) : (
+          <motion.ul
+            key="list"
+            className="m-0 list-none overflow-hidden rounded-shell border border-line bg-panel p-2 shadow-panel"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto', transition: ENTER }}
+            exit={{ opacity: 0, height: 0, transition: EXIT }}
+          >
+            {/* A deleted row fades and folds away; the rows below slide up into its place. */}
+            <AnimatePresence initial={false}>
+              {history.items.map((item) => (
+                <HistoryRow key={item.id} item={item} onOpen={onOpen} onDelete={() => void history.remove(item.id)} />
+              ))}
+            </AnimatePresence>
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </section>
   )
 }
@@ -115,17 +140,25 @@ function HistoryRow({
   onDelete,
 }: {
   item: HistoryItem
-  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) => void
   onDelete: () => void
 }) {
   const tool = getTool(item.tool)
-  const summary = (tool.describe as (s: unknown) => string)(item.state)
+  const summary = item.state.name.trim() || (tool.describe as (s: unknown) => string)(item.state)
   return (
-    <li className="group flex items-center rounded-float hover:bg-sunken">
-      <button
+    <motion.li
+      layout
+      className="group flex items-center overflow-hidden rounded-float hover:bg-sunken"
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto', transition: ENTER }}
+      exit={{ opacity: 0, height: 0, transition: EXIT }}
+    >
+      <motion.button
+        whileTap={TAP}
+        transition={TAP_TRANSITION}
         type="button"
-        onClick={() => onOpen(item.tool, item.state)}
-        className="press grid h-11 min-w-0 flex-1 grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-float px-3 text-left"
+        onClick={() => onOpen(item.tool, item.state, item.asset)}
+        className="grid h-11 min-w-0 flex-1 cursor-pointer grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-float px-3 text-left"
       >
         <tool.Icon size={18} />
         <span className="min-w-0 truncate text-[13px]">
@@ -134,16 +167,23 @@ function HistoryRow({
         <time dateTime={new Date(item.createdAt).toISOString()} className="text-[12px] text-mute tabular-nums">
           {relativeTime(item.createdAt)}
         </time>
-      </button>
-      <button
+      </motion.button>
+      <motion.button
+        initial="rest"
+        animate="rest"
+        whileHover="hover"
+        whileFocus="hover"
+        whileTap={TAP}
+        transition={TAP_TRANSITION}
         type="button"
         aria-label={`Delete ${summary}`}
+        title="Delete"
         onClick={onDelete}
-        className="press mr-1 flex size-9 shrink-0 items-center justify-center rounded-control text-mute opacity-0 group-hover:opacity-100 hover:text-del-ink focus-visible:opacity-100"
+        className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-control text-mute opacity-0 group-hover:opacity-100 hover:bg-del-bg hover:text-del-ink focus-visible:opacity-100"
       >
-        <CloseIcon />
-      </button>
-    </li>
+        <TrashIcon />
+      </motion.button>
+    </motion.li>
   )
 }
 

@@ -9,8 +9,12 @@ import LZString from 'lz-string'
 import { DEFAULTS, defaultState } from './defaults.ts'
 import {
   BADGE_STYLES,
+  CODE_ASPECTS,
   CODE_LANGS,
   CODE_THEMES,
+  SHOT_BORDERS,
+  SHOT_CHROMES,
+  SHOT_TILTS,
   isToolId,
   type Permalink,
   type ToolId,
@@ -29,13 +33,42 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   code: {},
   diff: {},
   badge: {},
+  shot: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
 const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readonly string[]>> } = {
-  code: { lang: CODE_LANGS, theme: CODE_THEMES },
+  code: { lang: CODE_LANGS, theme: CODE_THEMES, aspect: CODE_ASPECTS },
   diff: { mode: ['text', 'json'] },
   badge: { style: BADGE_STYLES },
+  shot: { aspect: CODE_ASPECTS, chrome: SHOT_CHROMES, tilt: SHOT_TILTS, border: SHOT_BORDERS },
+}
+
+/** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
+const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [number, number]>> } = {
+  code: {
+    padding: [0, 256],
+    shadowBlur: [0, 96],
+    shadowOpacity: [0, 100],
+    shadowOffset: [0, 48],
+    cardRadius: [0, 24],
+    cardPadding: [8, 48],
+    fontSize: [10, 24],
+    lineHeight: [1.2, 2],
+    scale: [1, 4],
+  },
+  diff: {},
+  badge: { fontSize: [9, 16], padding: [2, 16] },
+  shot: {
+    padding: [0, 256],
+    cardRadius: [0, 24],
+    inset: [0, 64],
+    zoom: [100, 200],
+    shadowBlur: [0, 96],
+    shadowOpacity: [0, 100],
+    shadowOffset: [0, 48],
+    scale: [1, 4],
+  },
 }
 
 export function encodePermalink(link: Permalink): string {
@@ -90,6 +123,11 @@ export function normalizeState<T extends ToolId>(tool: T, input: unknown): ToolS
     const valid =
       typeof value === typeof defaults[key] && (!allowed || allowed.includes(value as string))
     out[key] = valid ? value : defaults[key]
+    const range = (NUMBER_RANGES[tool] as Record<string, [number, number] | undefined>)[key]
+    if (range && typeof out[key] === 'number') {
+      const n = out[key] as number
+      out[key] = Number.isFinite(n) ? Math.min(range[1], Math.max(range[0], n)) : defaults[key]
+    }
   }
   out.schemaVersion = CURRENT_SCHEMA_VERSION
   return out as unknown as ToolStateMap[T]
