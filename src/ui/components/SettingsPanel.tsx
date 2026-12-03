@@ -68,7 +68,7 @@ export function SettingsPanel({
               onClick={() => setTab(t)}
               className={clsx(
                 'press h-9 flex-1 rounded-[6px] text-[13px]',
-                t === tab ? 'bg-panel font-medium text-ink shadow-panel' : 'text-mute hover:text-ink',
+                t === tab ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:text-ink',
               )}
             >
               {t}

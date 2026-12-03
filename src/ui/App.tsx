@@ -177,6 +177,7 @@ function Shell() {
             borderRadius: 12,
             boxShadow: 'var(--frame-shadow)',
             fontSize: 13,
+            fontFamily: 'var(--font-sans)',
           },
         }}
       />

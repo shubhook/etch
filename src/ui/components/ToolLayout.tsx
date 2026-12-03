@@ -124,7 +124,7 @@ export function ToolLayout({
                 onClick={() => setOpenSide((s) => (s === side ? null : side))}
                 className={clsx(
                   'press h-9 rounded-control px-3 text-[13px]',
-                  openSide === side ? 'bg-primary font-medium text-on-primary' : 'text-mute hover:bg-sunken hover:text-ink',
+                  openSide === side ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:bg-sunken hover:text-ink',
                 )}
               >
                 {SIDE_LABEL[side]}

@@ -52,7 +52,8 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
     })
   }
 
-  const filename = (state.title.trim() || 'code').replace(/[^\w.-]+/g, '-') + '.png'
+  // "debounce.ts" exports as "debounce.png", not "debounce.ts.png".
+  const filename = (state.title.trim().replace(/\.[a-z0-9]{1,5}$/i, '') || 'code').replace(/[^\w.-]+/g, '-') + '.png'
   const exports: ExportAction[] = [
     {
       id: 'png',
@@ -232,7 +233,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
                   <CodeInput value={state.code} onChange={(v) => set('code', v)} />
                 </div>
               ) : (
-                <div className="flex h-24 items-center justify-center text-[13px] opacity-50">Loading highlighter</div>
+                <div className="flex h-24 items-center justify-center text-[13px] opacity-50">Loading highlighter…</div>
               )}
             </div>
           </div>

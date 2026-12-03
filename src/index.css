@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/inter/opsz.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
@@ -17,13 +19,15 @@
   --line: #e3e3e0;
   --ink: #18181a;
   --mute: #6a6a66;
-  --accent: #ff5a1f;
   --on-ink: #ffffff;
   --primary: #2b2b2f;
   --primary-hover: #3a3a3f;
   --on-primary: #ffffff;
   --scrim: rgb(24 24 26 / 0.28);
   --panel-shadow: 0 2px 4px rgb(0 0 0 / 0.04);
+  /* Raised buttons: a top highlight inside, a 1px drop below. */
+  --raise-primary: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.24);
+  --raise: inset 0 -1px 0 rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06);
   --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 28px -12px rgb(0 0 0 / 0.22);
   --add-bg: #e6f4ea;
   --add-ink: #146c2e;
@@ -42,13 +46,14 @@
   --line: #2c2c31;
   --ink: #ececee;
   --mute: #8f8f96;
-  --accent: #ff6a33;
   --on-ink: #111113;
   --primary: #dcdce0;
   --primary-hover: #ececee;
   --on-primary: #111113;
   --scrim: rgb(0 0 0 / 0.5);
   --panel-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
+  --raise-primary: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 1px 2px rgb(0 0 0 / 0.5);
+  --raise: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.4);
   --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -12px rgb(0 0 0 / 0.7);
   --add-bg: #12301c;
   --add-ink: #7ddc96;
@@ -66,7 +71,8 @@
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-mute: var(--mute);
-  --color-accent: var(--accent);
+  /* One accent across the app: the primary ink. Selection, focus, checkboxes and primary buttons all use it. */
+  --color-accent: var(--primary);
   --color-on-ink: var(--on-ink);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -86,7 +92,9 @@
   --shadow-panel: var(--panel-shadow);
   --shadow-frame: var(--frame-shadow);
   --font-mark: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* ---- base ---- */
@@ -100,12 +108,21 @@
     height: 100%;
   }
 
+  code, pre, kbd, samp, .font-mono {
+    font-variant-ligatures: none;
+  }
+
   body {
     margin: 0;
     background: var(--app);
     color: var(--ink);
-    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font: 14px/20px var(--font-sans);
+    /* Inter: open digits and a single-storey a read better at 13–14px UI sizes. */
+    font-feature-settings: 'cv01', 'cv11';
+    letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   button,
@@ -117,13 +134,13 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   input[type='range'],
   input[type='checkbox'] {
-    accent-color: var(--accent);
+    accent-color: var(--primary);
   }
 }
 
@@ -131,8 +148,13 @@
 
 .code-editor {
   display: grid;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
+  /* No ligatures: the image shows exactly the characters typed, and the caret
+     in the overlaid textarea stays on the right glyph. */
+  font-feature-settings: 'liga' 0, 'calt' 0;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
   line-height: 1.6;
   tab-size: 2;
 }
@@ -196,12 +218,14 @@
 
 /* ---- motion: CSS handles hover and press; enter/exit animations use motion (src/ui/motion.ts) ---- */
 
-/* Press feedback on small controls (sombra: scale .97, 100ms ease-out). */
+/* Press feedback (scale .97). Color changes use plain ease; the press uses a
+   strong ease-out so the scale lands at once. */
 .press {
   transition:
-    background-color 100ms ease-out,
-    color 100ms ease-out,
-    transform 100ms ease-out;
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease,
+    transform 160ms var(--ease-out);
 }
 
 .press:active:not(:disabled) {
@@ -211,23 +235,37 @@
 /* Large targets move less. */
 .press-lg {
   transition:
-    background-color 140ms ease-out,
-    border-color 140ms ease-out,
-    transform 120ms ease-out;
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 160ms var(--ease-out);
 }
 
 .press-lg:active {
   transform: scale(0.99);
 }
 
+/* Slightly raised buttons. The lift drops away while pressed. */
+.raised-primary {
+  box-shadow: var(--raise-primary);
+}
+
+.raised {
+  box-shadow: var(--raise);
+}
+
+.raised-primary:active:not(:disabled),
+.raised:active:not(:disabled) {
+  box-shadow: none;
+}
+
+/* Reduced motion: drop movement, keep color and opacity changes. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-    animation: none !important;
+  .press:active:not(:disabled),
+  .press-lg:active {
+    transform: none;
   }
 }
+
 
 
 /* Highlighted code inside the small bento preview. */
@@ -235,6 +273,8 @@
 .code-preview code {
   margin: 0;
   background: transparent !important;
-  font: 10.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 10px/16px var(--font-mono);
+  letter-spacing: 0;
+  font-variant-ligatures: none;
   white-space: pre;
 }

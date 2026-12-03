@@ -21,7 +21,7 @@ export function Row({ label, htmlFor, children }: { label: string; htmlFor?: str
 }
 
 const fieldClass =
-  'h-9 w-full rounded-control border border-line bg-sunken px-3 text-[13px] outline-none focus:border-accent'
+  'h-9 w-full rounded-control border border-line bg-sunken px-3 text-[13px] outline-none focus:border-mute/50 focus:bg-panel'
 
 export function Select<T extends string>({
   id,
@@ -116,7 +116,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={clsx(
             'press flex-1 rounded-[6px] px-2 text-[13px]',
-            o.value === value ? 'bg-primary text-on-primary' : 'text-mute hover:text-ink',
+            o.value === value ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:text-ink',
           )}
         >
           {o.label}
@@ -137,8 +137,8 @@ export function Button({
       {...rest}
       className={clsx(
         'press inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 text-[13px] disabled:opacity-40',
-        variant === 'primary' && 'bg-primary font-medium text-on-primary hover:bg-primary-hover',
-        variant === 'default' && 'border border-line bg-panel hover:bg-sunken',
+        variant === 'primary' && 'raised-primary bg-primary font-medium text-on-primary hover:bg-primary-hover',
+        variant === 'default' && 'raised border border-line bg-panel font-medium hover:bg-sunken',
         variant === 'ghost' && 'text-mute hover:bg-sunken hover:text-ink',
         className,
       )}
@@ -201,10 +201,10 @@ export function Slider({
 }) {
   const pct = max === min ? 0 : ((value - min) / (max - min)) * 100
   return (
-    <div className="group relative h-9 overflow-hidden rounded-control bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent">
+    <div className="group relative h-9 overflow-hidden rounded-control bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
       <div className="absolute inset-y-0 left-0 bg-fill" style={{ width: `${pct}%` }} />
       <div
-        className="absolute inset-y-2 w-[3px] -translate-x-full rounded-full bg-ink/40 opacity-0 transition-opacity duration-[80ms] ease-out group-hover:opacity-100"
+        className="absolute inset-y-2 w-1 -translate-x-full rounded-full bg-accent/40 opacity-0 transition-opacity duration-100 ease-out group-hover:opacity-100"
         style={{ left: `${pct}%` }}
       />
       <label
@@ -279,6 +279,6 @@ export function PresetGrid<T extends string>({
 export function presetChipClass(selected: boolean): string {
   return clsx(
     'press flex min-w-0 flex-col justify-start gap-1 rounded-[9px] border bg-panel p-1 hover:bg-sunken',
-    selected ? 'border-ink shadow-[inset_0_0_0_1px_var(--ink)]' : 'border-line',
+    selected ? 'border-accent shadow-[inset_0_0_0_1px_var(--primary)]' : 'border-line',
   )
 }
