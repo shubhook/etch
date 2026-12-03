@@ -2,13 +2,14 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { ENTER, EXIT, TAP, TAP_TRANSITION } from '../motion.ts'
+import { INSET } from '../shell.ts'
+import { useDismiss } from '../useDismiss.ts'
 import { IconButton } from './controls.tsx'
 import { SidebarIcon } from './icons.tsx'
 import type { PanelSection } from './SettingsPanel.tsx'
 
-/** Width of the collapsed rail: one 36px square button plus 8px padding each side. */
-export const RAIL_WIDTH = 52
-
+/** Gap between the app rail and a flyout. */
+const FLYOUT_GAP = 8
 /** The first hover waits this long before a flyout opens (so passing the mouse over the rail does nothing). */
 const FIRST_HOVER_DELAY = 2000
 /** Grace period for moving between an icon and its flyout without closing it. */
@@ -17,25 +18,24 @@ const CLOSE_DELAY = 200
 const WARM_FOR = 800
 
 /**
- * The left panel when collapsed: a narrow, full-height bar of square section
- * buttons. Hovering a button opens that section in a flyout beside the bar.
- * The first hover waits FIRST_HOVER_DELAY; once a flyout has opened, moving to
- * another button switches instantly, with no animation, until the pointer has
- * been away for WARM_FOR. Clicking or pressing Enter opens a flyout at once.
+ * The left panel when collapsed: its section buttons, shown in the app rail
+ * under the back button. Hovering a button opens that section in a flyout
+ * beside the rail. The first hover waits FIRST_HOVER_DELAY; once a flyout has
+ * opened, moving to another button switches instantly, with no animation, until
+ * the pointer has been away for WARM_FOR. Clicking or pressing Enter opens a
+ * flyout at once.
  */
 export function LeftRail({
   sections,
   label,
   onExpand,
-  inset,
 }: {
   sections: PanelSection[]
   label: string
   onExpand: () => void
-  inset: number
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
-  const [top, setTop] = useState(0)
+  const [pos, setPos] = useState({ left: 0, top: 0, maxHeight: 0 })
   // Whether the current flyout appeared from the "warm" state (switch without animation).
   const [instant, setInstant] = useState(false)
   const warm = useRef(false)
@@ -53,8 +53,13 @@ export function LeftRail({
 
   function open(id: string, button: HTMLElement, wasWarm: boolean) {
     clear()
-    const railTop = root.current?.getBoundingClientRect().top ?? 0
-    setTop(button.getBoundingClientRect().top - railTop)
+    // The flyout sits beside the whole rail, level with its button.
+    const own = root.current?.getBoundingClientRect()
+    const rail = root.current?.closest('[data-rail]')?.getBoundingClientRect()
+    const b = button.getBoundingClientRect()
+    if (own && rail) {
+      setPos({ left: rail.right + FLYOUT_GAP - own.left, top: b.top - own.top, maxHeight: innerHeight - b.top - INSET })
+    }
     setInstant(wasWarm && openId !== null)
     setOpenId(id)
     warm.current = true
@@ -82,20 +87,8 @@ export function LeftRail({
     }
   }
 
-  // Escape or a click outside the rail and flyout closes it.
-  useEffect(() => {
-    if (!openId) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
-    const onPointer = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) close()
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointer)
-    }
-  }, [openId])
+  // Escape or a click outside the buttons and flyout closes it.
+  useDismiss(openId !== null, root, close)
 
   const section = sections.find((s) => s.id === openId)
 
@@ -105,42 +98,39 @@ export function LeftRail({
       aria-label={label}
       role="toolbar"
       aria-orientation="vertical"
-      className="absolute top-0 z-20"
-      style={{ left: inset, bottom: inset, width: RAIL_WIDTH }}
+      className="relative flex flex-col items-center gap-1"
       initial={{ opacity: 0, x: -4 }}
       animate={{ opacity: 1, x: 0, transition: { ...ENTER, delay: 0.06 } }}
       exit={{ opacity: 0, transition: { duration: 0 } }}
     >
-      <div className="flex h-full flex-col items-center gap-1 rounded-shell border border-line bg-panel p-2 shadow-panel">
-        <IconButton label="Show presets panel" onClick={onExpand}>
-          <SidebarIcon side="left" />
-        </IconButton>
-        <div className="my-1 h-px w-6 bg-line" aria-hidden="true" />
-        {sections.map((s) => {
-          const Icon = s.icon
-          const active = s.id === openId
-          return (
-            <motion.button
-              whileTap={TAP}
-              transition={TAP_TRANSITION}
-              key={s.id}
-              type="button"
-              aria-label={s.title}
-              aria-haspopup="dialog"
-              aria-expanded={active}
-              onPointerEnter={(e) => onIconEnter(s.id, e.currentTarget)}
-              onPointerLeave={scheduleClose}
-              onClick={(e) => (active ? close() : open(s.id, e.currentTarget, warm.current))}
-              className={clsx(
-                'flex size-9 items-center justify-center rounded-control',
-                active ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken hover:text-ink',
-              )}
-            >
-              {Icon ? <Icon size={18} /> : <span className="text-[13px] font-semibold">{s.title[0]}</span>}
-            </motion.button>
-          )
-        })}
-      </div>
+      <div className="my-1 h-px w-6 bg-line" aria-hidden="true" />
+      <IconButton label="Show presets panel" onClick={onExpand}>
+        <SidebarIcon side="left" />
+      </IconButton>
+      {sections.map((s) => {
+        const Icon = s.icon
+        const active = s.id === openId
+        return (
+          <motion.button
+            whileTap={TAP}
+            transition={TAP_TRANSITION}
+            key={s.id}
+            type="button"
+            aria-label={s.title}
+            aria-haspopup="dialog"
+            aria-expanded={active}
+            onPointerEnter={(e) => onIconEnter(s.id, e.currentTarget)}
+            onPointerLeave={scheduleClose}
+            onClick={(e) => (active ? close() : open(s.id, e.currentTarget, warm.current))}
+            className={clsx(
+              'flex size-9 items-center justify-center rounded-control',
+              active ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken hover:text-ink',
+            )}
+          >
+            {Icon ? <Icon size={18} /> : <span className="text-[13px] font-semibold">{s.title[0]}</span>}
+          </motion.button>
+        )
+      })}
 
       <AnimatePresence>
         {section && (
@@ -150,8 +140,8 @@ export function LeftRail({
             aria-label={section.title}
             onPointerEnter={() => clearTimeout(closeTimer.current)}
             onPointerLeave={scheduleClose}
-            className="absolute flex max-h-[calc(100%-8px)] flex-col overflow-hidden rounded-shell border border-line bg-panel shadow-frame"
-            style={{ left: RAIL_WIDTH + 8, top, width: 256, transformOrigin: 'top left' }}
+            className="absolute flex flex-col overflow-hidden rounded-shell border border-line bg-panel shadow-frame"
+            style={{ ...pos, width: 256, transformOrigin: 'top left' }}
             // First open: grow out from the rail. Switching while warm: no animation.
             initial={instant ? false : { opacity: 0, x: -4, scale: 0.98 }}
             animate={{ opacity: 1, x: 0, scale: 1, transition: ENTER }}
