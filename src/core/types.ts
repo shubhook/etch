@@ -1,5 +1,6 @@
 import { BRANCH_PREFIXES, COMMIT_TYPES } from './gen/git.ts'
 import { MOCK_FORMATS, type MockField } from './gen/mock.ts'
+import type { GradientStop } from './color/background.ts'
 import { CASES } from './text/case.ts'
 import { CODECS } from './text/encode.ts'
 
@@ -43,6 +44,13 @@ export const TOOL_IDS = [
   'ratio',
   'print',
   'fonts',
+  // Design catalog, group G (color)
+  'color',
+  'contrast',
+  'palette',
+  'imagecolors',
+  'gradient',
+  'pattern',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -551,6 +559,82 @@ export interface FontsState {
   body: string
 }
 
+// ---- color (group G) ----
+
+export const HARMONY_IDS = ['complementary', 'analogous', 'triadic', 'split', 'tetradic', 'monochrome'] as const
+export const PALETTE_FORMAT_IDS = ['css', 'tailwind', 'scss', 'json'] as const
+export const VISION_IDS = ['normal', 'protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const
+export const IMAGE_COLOR_MODES = ['palette', 'simulate'] as const
+export const GRADIENT_KIND_IDS = ['linear', 'radial', 'conic', 'mesh'] as const
+export const INTERPOLATION_IDS = ['srgb', 'oklab', 'oklch'] as const
+export const RADIAL_SHAPES = ['circle', 'ellipse'] as const
+export const PATTERN_KIND_IDS = ['dots', 'grid', 'lines', 'diagonal', 'checker', 'zigzag', 'noise'] as const
+
+export interface ColorState {
+  schemaVersion: 1
+  name: string
+  /** Any CSS color. */
+  value: string
+}
+
+export interface ContrastState {
+  schemaVersion: 1
+  name: string
+  fg: string
+  bg: string
+  text: string
+}
+
+export interface PaletteState {
+  schemaVersion: 1
+  name: string
+  base: string
+  harmony: (typeof HARMONY_IDS)[number]
+  /** Token name prefix, e.g. "brand" → --brand-500. */
+  prefix: string
+  format: (typeof PALETTE_FORMAT_IDS)[number]
+}
+
+/** Settings only: the image stays in memory. */
+export interface ImageColorsState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof IMAGE_COLOR_MODES)[number]
+  count: number
+  vision: (typeof VISION_IDS)[number]
+  format: (typeof PALETTE_FORMAT_IDS)[number]
+}
+
+export interface GradientState {
+  schemaVersion: 1
+  name: string
+  kind: (typeof GRADIENT_KIND_IDS)[number]
+  stops: GradientStop[]
+  angle: number
+  centerX: number
+  centerY: number
+  shape: (typeof RADIAL_SHAPES)[number]
+  interpolation: (typeof INTERPOLATION_IDS)[number]
+  seed: number
+  /** PNG export size. */
+  width: number
+  height: number
+}
+
+export interface PatternState {
+  schemaVersion: 1
+  name: string
+  kind: (typeof PATTERN_KIND_IDS)[number]
+  fg: string
+  bg: string
+  size: number
+  thickness: number
+  opacity: number
+  grain: number
+  width: number
+  height: number
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -586,6 +670,12 @@ export interface ToolStateMap {
   ratio: RatioState
   print: PrintState
   fonts: FontsState
+  color: ColorState
+  contrast: ContrastState
+  palette: PaletteState
+  imagecolors: ImageColorsState
+  gradient: GradientState
+  pattern: PatternState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

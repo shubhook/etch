@@ -6,6 +6,7 @@
 
 // lz-string is CommonJS; the default import works in both Vite and Node ESM.
 import LZString from 'lz-string'
+import { isSafeColor } from './color/color.ts'
 import { MOCK_TYPES, type MockField } from './gen/mock.ts'
 import { DEFAULTS, defaultState } from './defaults.ts'
 import {
@@ -38,6 +39,14 @@ import {
   SNAP_MODE_IDS,
   SPACING_STYLE_IDS,
   TOKEN_FORMAT_IDS,
+  GRADIENT_KIND_IDS,
+  HARMONY_IDS,
+  IMAGE_COLOR_MODES,
+  INTERPOLATION_IDS,
+  PALETTE_FORMAT_IDS,
+  PATTERN_KIND_IDS,
+  RADIAL_SHAPES,
+  VISION_IDS,
   SUBNET_MODES,
   SECRET_ENCODINGS,
   DIRECTIONS,
@@ -95,6 +104,12 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   ratio: {},
   print: {},
   fonts: {},
+  color: {},
+  contrast: {},
+  palette: {},
+  imagecolors: {},
+  gradient: {},
+  pattern: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -131,6 +146,12 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   ratio: { mode: RATIO_MODES, targetSide: RATIO_SIDES },
   print: {},
   fonts: { mode: FONT_MODES, category: FONT_CATEGORY_IDS },
+  color: {},
+  contrast: {},
+  palette: { harmony: HARMONY_IDS, format: PALETTE_FORMAT_IDS },
+  imagecolors: { mode: IMAGE_COLOR_MODES, vision: VISION_IDS, format: PALETTE_FORMAT_IDS },
+  gradient: { kind: GRADIENT_KIND_IDS, shape: RADIAL_SHAPES, interpolation: INTERPOLATION_IDS },
+  pattern: { kind: PATTERN_KIND_IDS },
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -197,6 +218,19 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   ratio: { width: [1, 100000], height: [1, 100000], target: [1, 100000], golden: [0.01, 100000] },
   print: { width: [1, 100000], height: [1, 100000], dpi: [10, 2400] },
   fonts: { size: [8, 160], weight: [100, 900] },
+  color: {},
+  contrast: {},
+  palette: {},
+  imagecolors: { count: [2, 12] },
+  gradient: { angle: [0, 360], centerX: [0, 100], centerY: [0, 100], seed: [0, 2 ** 31], width: [16, 4096], height: [16, 4096] },
+  pattern: { size: [4, 200], thickness: [1, 50], opacity: [0, 100], grain: [1, 10], width: [16, 4096], height: [16, 4096] },
+}
+
+function safeColors(s: RawState, tool: ToolId, keys: string[]): RawState {
+  const out = { ...s }
+  const defaults = DEFAULTS[tool] as unknown as RawState
+  for (const k of keys) if (typeof out[k] !== 'string' || !isSafeColor(out[k] as string)) out[k] = defaults[k]
+  return out
 }
 
 /** Array fields: the type check above only sees "object", so their items are checked here. */
@@ -209,6 +243,18 @@ const ARRAYS: Partial<Record<ToolId, (s: RawState) => RawState>> = {
       .map((f) => ({ name: f.name, type: f.type, ...(typeof f.arg === 'string' ? { arg: f.arg } : {}) }))
     return { ...s, fields: ok }
   },
+  gradient: (s) => {
+    const stops = (Array.isArray(s.stops) ? s.stops : [])
+      .filter((x): x is { color: string; pos: number } => !!x && typeof x === 'object' && typeof x.color === 'string' && isSafeColor(x.color) && typeof x.pos === 'number' && Number.isFinite(x.pos))
+      .slice(0, 12)
+      .map((x) => ({ color: x.color, pos: Math.min(100, Math.max(0, x.pos)) }))
+    return { ...s, stops: stops.length >= 2 ? stops : DEFAULTS.gradient.stops }
+  },
+  // Colors land in style attributes: anything but a plain color falls back.
+  pattern: (s) => safeColors(s, 'pattern', ['fg', 'bg']),
+  contrast: (s) => safeColors(s, 'contrast', ['fg', 'bg']),
+  palette: (s) => safeColors(s, 'palette', ['base']),
+  color: (s) => safeColors(s, 'color', ['value']),
   gitignore: (s) => ({ ...s, templates: Array.isArray(s.templates) ? s.templates.filter((t) => typeof t === 'string') : [] }),
 }
 

@@ -9,6 +9,12 @@ import type {
   IdsState,
   ChmodState,
   BrowserState,
+  ColorState,
+  ContrastState,
+  GradientState,
+  ImageColorsState,
+  PaletteState,
+  PatternState,
   FontsState,
   PrintState,
   RatioState,
@@ -382,6 +388,67 @@ export const DEFAULT_FONTS: FontsState = {
   body: 'Inter',
 }
 
+export const DEFAULT_COLOR: ColorState = { schemaVersion: 1, name: '', value: '#3b82f6' }
+
+export const DEFAULT_CONTRAST: ContrastState = {
+  schemaVersion: 1,
+  name: '',
+  fg: '#6b7280',
+  bg: '#ffffff',
+  text: 'The quick brown fox jumps over the lazy dog',
+}
+
+export const DEFAULT_PALETTE: PaletteState = {
+  schemaVersion: 1,
+  name: '',
+  base: '#3b82f6',
+  harmony: 'triadic',
+  prefix: 'brand',
+  format: 'css',
+}
+
+export const DEFAULT_IMAGECOLORS: ImageColorsState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'palette',
+  count: 6,
+  vision: 'deuteranopia',
+  format: 'css',
+}
+
+export const DEFAULT_GRADIENT: GradientState = {
+  schemaVersion: 1,
+  name: '',
+  kind: 'linear',
+  stops: [
+    { color: '#6366f1', pos: 0 },
+    { color: '#ec4899', pos: 50 },
+    { color: '#f59e0b', pos: 100 },
+  ],
+  angle: 135,
+  centerX: 50,
+  centerY: 50,
+  shape: 'circle',
+  interpolation: 'oklch',
+  seed: 3,
+  width: 1600,
+  height: 900,
+}
+
+export const DEFAULT_PATTERN: PatternState = {
+  schemaVersion: 1,
+  name: '',
+  kind: 'dots',
+  fg: '#c7cad1',
+  bg: '#f7f7f8',
+  size: 24,
+  thickness: 2,
+  opacity: 35,
+  grain: 4,
+  width: 1600,
+  height: 900,
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -415,6 +482,12 @@ export const DEFAULTS: ToolStateMap = {
   ratio: DEFAULT_RATIO,
   print: DEFAULT_PRINT,
   fonts: DEFAULT_FONTS,
+  color: DEFAULT_COLOR,
+  contrast: DEFAULT_CONTRAST,
+  palette: DEFAULT_PALETTE,
+  imagecolors: DEFAULT_IMAGECOLORS,
+  gradient: DEFAULT_GRADIENT,
+  pattern: DEFAULT_PATTERN,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {

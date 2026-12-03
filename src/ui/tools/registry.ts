@@ -136,6 +136,7 @@ const CRYPTO = 'Crypto & IDs'
 const NET = 'Networking & system'
 const GEN = 'Generators & references'
 const TYPE = 'Typography & layout'
+const COLOR = 'Color'
 
 /** Developer and Design tools listed below the bento grid, grouped by section. */
 export const CATALOG: ToolDef[] = [
@@ -571,6 +572,84 @@ export const CATALOG: ToolDef[] = [
     View: lazyView('print', () => import('./design/PrintTool.tsx').then((m) => m.PrintTool)),
     describe: (s) => `${s.width} × ${s.height} at ${s.dpi} DPI`,
     catalog: { category: 'design', section: TYPE, aliases: [{ name: 'DPI and Print Size Calculator' }] },
+  },
+  {
+    id: 'color',
+    name: 'Color converter',
+    description: 'Pick a color; get HEX, RGB, HSL, OKLCH and shades.',
+    Icon: glyphIcon('#'),
+    View: lazyView('color', () => import('./color/ColorTool.tsx').then((m) => m.ColorTool)),
+    describe: (s) => s.value,
+    catalog: { category: 'design', section: COLOR, aliases: [{ name: 'Color Picker' }, { name: 'Color Converter (HEX, RGB, HSL, OKLCH)' }] },
+  },
+  {
+    id: 'contrast',
+    name: 'Contrast checker',
+    description: 'WCAG and APCA contrast, fixes and color-blind previews.',
+    Icon: glyphIcon('AA'),
+    View: lazyView('contrast', () => import('./color/ContrastTool.tsx').then((m) => m.ContrastTool)),
+    describe: (s) => `${s.fg} on ${s.bg}`,
+    catalog: { category: 'design', section: COLOR, aliases: [{ name: 'Contrast Checker (WCAG)' }, { name: 'Color Blindness Simulator (colors)' }] },
+  },
+  {
+    id: 'palette',
+    name: 'Palette generator',
+    description: 'Harmonies and a 50–950 scale from one color, as tokens.',
+    Icon: glyphIcon('●●'),
+    View: lazyView('palette', () => import('./color/PaletteTool.tsx').then((m) => m.PaletteTool)),
+    describe: (s) => `${s.base}, ${s.harmony}`,
+    catalog: { category: 'design', section: COLOR, aliases: [{ name: 'Palette Generator' }, { name: 'Tailwind Color Scale' }] },
+  },
+  {
+    id: 'imagecolors',
+    name: 'Image colors',
+    description: 'Palette and eyedropper from an image; color-blind preview.',
+    Icon: glyphIcon('img'),
+    View: lazyView('imagecolors', () => import('./color/ImageColorsTool.tsx').then((m) => m.ImageColorsTool)),
+    describe: (s) => (s.mode === 'palette' ? `${s.count} colors` : s.vision),
+    catalog: {
+      category: 'design',
+      section: COLOR,
+      aliases: [
+        { name: 'Palette from Image', preset: { mode: 'palette' } },
+        { name: 'Color Extractor', preset: { mode: 'palette' } },
+        { name: 'Color Blindness Simulator', preset: { mode: 'simulate' } },
+      ],
+    },
+  },
+  {
+    id: 'gradient',
+    name: 'Gradient generator',
+    description: 'Linear, radial, conic and mesh gradients as CSS and PNG.',
+    Icon: glyphIcon('◐'),
+    View: lazyView('gradient', () => import('./color/GradientTool.tsx').then((m) => m.GradientTool)),
+    describe: (s) => `${s.kind}, ${s.stops.length} colors`,
+    catalog: {
+      category: 'design',
+      section: COLOR,
+      aliases: [
+        { name: 'Gradient Generator', preset: { kind: 'linear' } },
+        { name: 'Mesh Gradient Generator', preset: { kind: 'mesh' } },
+        { name: 'Background Generator', preset: { kind: 'mesh' } },
+      ],
+    },
+  },
+  {
+    id: 'pattern',
+    name: 'Pattern generator',
+    description: 'Dots, grids, stripes, checkers and noise as CSS and PNG.',
+    Icon: glyphIcon('▦'),
+    View: lazyView('pattern', () => import('./color/PatternTool.tsx').then((m) => m.PatternTool)),
+    describe: (s) => s.kind,
+    catalog: {
+      category: 'design',
+      section: COLOR,
+      aliases: [
+        { name: 'Pattern Generator', preset: { kind: 'dots' } },
+        { name: 'CSS Pattern Generator', preset: { kind: 'grid' } },
+        { name: 'Noise Texture Generator', preset: { kind: 'noise' } },
+      ],
+    },
   },
 ]
 
