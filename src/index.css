@@ -114,6 +114,12 @@
     height: 100%;
   }
 
+  /* Guard: the shell must never scroll sideways at any width. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   code, pre, kbd, samp, .font-mono {
     font-variant-ligatures: none;
   }

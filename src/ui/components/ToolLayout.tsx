@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { BACK_BUTTON, INSET, TOP_STRIP, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
+import { INSET, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
 import { IconButton } from './controls.tsx'
@@ -37,7 +37,7 @@ export function ToolLayout({
   right: PanelSection[]
   exports: ExportAction[]
 }) {
-  const { exportSlot, panelTabsSlot, toolName } = useShell()
+  const { exportSlot, panelTabsSlot, titleSlot, toolName } = useShell()
   const narrow = useNarrow()
   const [openSide, setOpenSide] = useState<Side | null>(null)
   const [collapsed, setCollapsed] = useCollapsed()
@@ -75,16 +75,19 @@ export function ToolLayout({
         {canvas}
       </main>
 
-      {/* Tool name, a floating pill in the top strip. Wide: centered over the
-          canvas. Narrow: beside the back button, so the panel tabs keep the center. */}
-      <div
-        className={clsx('pointer-events-none absolute z-40 flex', !narrow && 'justify-center')}
-        style={{ top: INSET - TOP_STRIP, ...(narrow ? { left: INSET + BACK_BUTTON + 8 } : { left: canvasLeft, right: canvasRight }) }}
-      >
-        <h1 className="m-0 flex h-13 items-center rounded-pill border border-line bg-panel px-5 text-[14px] font-medium shadow-panel">
-          {toolName}
-        </h1>
-      </div>
+      {/* Tool name pill in the top row. Wide: centered over the canvas column
+          (shifted by the difference between the two panel widths). Narrow: next
+          to the back button, truncating if space runs out. */}
+      {titleSlot &&
+        createPortal(
+          <h1
+            className="m-0 flex h-13 min-w-0 items-center rounded-pill border border-line bg-panel px-5 text-[14px] font-medium shadow-panel"
+            style={narrow ? undefined : { transform: `translateX(${(canvasLeft - canvasRight) / 2}px)` }}
+          >
+            <span className="truncate">{toolName}</span>
+          </h1>,
+          titleSlot,
+        )}
 
       {toolbar && (
         <div
@@ -109,7 +112,7 @@ export function ToolLayout({
         )}
       </AnimatePresence>
 
-      {/* Wide: both panels sit still. Narrow: the open one slides in 8px from its own edge. */}
+      {/* Wide: each panel in its own column. Narrow: the open one covers the canvas area edge to edge. */}
       <AnimatePresence initial={false}>
         {showLeft && (
           <PanelSlot key={`${toolId}-left`} side="left" narrow={narrow}>
@@ -118,6 +121,7 @@ export function ToolLayout({
               title={SIDE_LABEL.left}
               side="left"
               onCollapse={() => hide('left')}
+              closeMode={narrow}
               sections={left}
             />
           </PanelSlot>
@@ -129,6 +133,7 @@ export function ToolLayout({
               title={SIDE_LABEL.right}
               side="right"
               onCollapse={() => hide('right')}
+              closeMode={narrow}
               sections={right}
             />
           </PanelSlot>
@@ -188,7 +193,8 @@ export function ToolLayout({
  * Positions a panel on its side, full height from the top of the canvas to the
  * bottom inset, and animates it in and out.
  *   Wide: grows from / shrinks into its top corner, where the reopen pill sits.
- *   Narrow: slides 8px in from / out to its own edge over the scrim.
+ *   Narrow: full width (12px inset each side) over the scrim, sliding 8px in
+ *   from its own edge.
  * Ease-out on the way in, a shorter ease-in on the way out.
  */
 function PanelSlot({ side, narrow, children }: { side: Side; narrow: boolean; children: ReactNode }) {
@@ -199,9 +205,10 @@ function PanelSlot({ side, narrow, children }: { side: Side; narrow: boolean; ch
     <motion.div
       className="absolute top-0 z-20 flex flex-col"
       style={{
-        [side]: INSET,
         bottom: INSET,
-        width: side === 'left' ? LEFT_PANEL_WIDTH : RIGHT_PANEL_WIDTH,
+        ...(narrow
+          ? { left: INSET, right: INSET }
+          : { [side]: INSET, width: side === 'left' ? LEFT_PANEL_WIDTH : RIGHT_PANEL_WIDTH }),
         transformOrigin: `top ${side}`,
         pointerEvents: 'none',
       }}

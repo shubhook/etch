@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { MotionConfig } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast, Toaster } from 'sonner'
@@ -9,7 +10,7 @@ import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
 import { IconButton } from './components/controls.tsx'
 import { ArrowLeftIcon, LinkIcon, Mark, MoonIcon, SunIcon } from './components/icons.tsx'
 import { Home } from './Home.tsx'
-import { MIN_APP_WIDTH, ShellContext, TOP_STRIP } from './shell.ts'
+import { ShellContext, useNarrow } from './shell.ts'
 import { useTheme } from './theme.ts'
 import { getTool } from './tools/registry.ts'
 
@@ -47,6 +48,8 @@ function Shell() {
   const [theme, toggleTheme] = useTheme()
   const [exportSlot, setExportSlot] = useState<HTMLElement | null>(null)
   const [panelTabsSlot, setPanelTabsSlot] = useState<HTMLElement | null>(null)
+  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null)
+  const narrow = useNarrow()
 
   const current: Permalink | null = view === 'home' ? null : ({ tool: view, state: states[view] } as Permalink)
 
@@ -114,47 +117,55 @@ function Shell() {
 
   return (
     <ShellContext.Provider
-      value={{ exportSlot, panelTabsSlot, onExported, toolName: tool?.name ?? '', goHome }}
+      value={{ exportSlot, panelTabsSlot, titleSlot, onExported, toolName: tool?.name ?? '', goHome }}
     >
-      <div className="grid h-full" style={{ minWidth: MIN_APP_WIDTH, gridTemplateRows: `${TOP_STRIP}px minmax(0, 1fr)` }}>
+      {/* Rows size to content: one row of pills on wide screens; on narrow screens a
+          second row holds the Presets / Properties tabs. No minimum width, so the
+          shell never scrolls sideways. */}
+      <div className="grid h-full grid-rows-[auto_minmax(0,1fr)]">
         {/* No bar: floating pills on the app background, like sombra.design's toolbars. */}
-        <header className="z-30 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-3">
-          <div className="flex min-w-0">
-            {tool ? (
-              <button
-                type="button"
-                onClick={goHome}
-                aria-label="Back to tools"
-                title="Back to tools"
-                className="press flex size-13 items-center justify-center rounded-pill border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
-              >
-                <ArrowLeftIcon />
-              </button>
-            ) : (
-              <div className={PILL}>
-                <h1 className="m-0 flex h-9 items-center gap-2 px-2 text-[14px] font-normal">
-                  <Mark size={16} />
-                  <Wordmark />
-                </h1>
-              </div>
-            )}
-          </div>
-
-          <div ref={setPanelTabsSlot} />
-
-          <div className="flex justify-end">
-            <div className={PILL}>
-              {tool && (
-                <IconButton label="Copy share link" onClick={copyLink}>
-                  <LinkIcon />
-                </IconButton>
+        <header className="z-30 flex min-w-0 flex-col gap-2 px-3 pt-3 pb-3">
+          <div className={clsx('grid items-center gap-2', narrow ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[1fr_auto_1fr]')}>
+            <div className="flex min-w-0 items-center gap-2">
+              {tool ? (
+                <button
+                  type="button"
+                  onClick={goHome}
+                  aria-label="Back to tools"
+                  title="Back to tools"
+                  className="press flex size-13 shrink-0 items-center justify-center rounded-pill border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
+                >
+                  <ArrowLeftIcon />
+                </button>
+              ) : (
+                <div className={PILL}>
+                  <h1 className="m-0 flex h-9 items-center gap-2 px-2 text-[14px] font-normal">
+                    <Mark size={16} />
+                    <Wordmark />
+                  </h1>
+                </div>
               )}
-              <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
-                {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-              </IconButton>
-              {tool && <div ref={setExportSlot} className="ml-1" />}
+              {narrow && <div ref={setTitleSlot} className="flex min-w-0" />}
+            </div>
+
+            {!narrow && <div ref={setTitleSlot} className="flex justify-center" />}
+
+            <div className="flex justify-end">
+              <div className={PILL}>
+                {tool && (
+                  <IconButton label="Copy share link" onClick={copyLink}>
+                    <LinkIcon />
+                  </IconButton>
+                )}
+                <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
+                  {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+                </IconButton>
+                {tool && <div ref={setExportSlot} className="ml-1" />}
+              </div>
             </div>
           </div>
+
+          <div ref={setPanelTabsSlot} className="flex justify-center empty:hidden" />
         </header>
 
         <div className="relative min-h-0">

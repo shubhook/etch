@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { MOVE } from '../motion.ts'
 import { IconButton } from './controls.tsx'
-import { ChevronIcon, SidebarIcon } from './icons.tsx'
+import { ChevronIcon, CloseIcon, SidebarIcon } from './icons.tsx'
 
 export interface PanelSection {
   id: string
@@ -34,6 +34,7 @@ export function SettingsPanel({
   title,
   side,
   onCollapse,
+  closeMode = false,
   sections,
   className,
 }: {
@@ -42,6 +43,8 @@ export function SettingsPanel({
   title: string
   side: 'left' | 'right'
   onCollapse: () => void
+  /** Narrow layout: the header button closes the overlay (X) instead of collapsing to a pill. */
+  closeMode?: boolean
   sections: PanelSection[]
   className?: string
 }) {
@@ -65,8 +68,11 @@ export function SettingsPanel({
     >
       <div className="flex shrink-0 items-center justify-between pt-2 pr-2 pl-4">
         <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>
-        <IconButton label={`Hide ${title.toLowerCase()} panel`} onClick={onCollapse}>
-          <SidebarIcon side={side} />
+        <IconButton
+          label={closeMode ? `Close ${title.toLowerCase()} panel` : `Hide ${title.toLowerCase()} panel`}
+          onClick={onCollapse}
+        >
+          {closeMode ? <CloseIcon size={18} /> : <SidebarIcon side={side} />}
         </IconButton>
       </div>
 

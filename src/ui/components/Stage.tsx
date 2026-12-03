@@ -61,6 +61,7 @@ export function Stage({
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
   const { _setFitScale, _setSize, maxFit } = zoom
 
   useLayoutEffect(() => {
@@ -74,9 +75,14 @@ export function Stage({
       const height = inner.offsetHeight
       _setSize({ width, height })
       const cs = getComputedStyle(scroller)
+      // The frame's own padding and border don't scale, so fit only what's inside them.
+      const fs = frameRef.current ? getComputedStyle(frameRef.current) : null
+      const px = (v?: string) => (v ? parseFloat(v) : 0)
+      const chromeW = px(fs?.paddingLeft) + px(fs?.paddingRight) + px(fs?.borderLeftWidth) + px(fs?.borderRightWidth)
+      const chromeH = px(fs?.paddingTop) + px(fs?.paddingBottom) + px(fs?.borderTopWidth) + px(fs?.borderBottomWidth)
       const availW =
-        scroller.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - MARGIN * 2
-      const availH = scroller.clientHeight - MARGIN * 2 - TOOLBAR_CLEARANCE
+        scroller.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - MARGIN * 2 - chromeW
+      const availH = scroller.clientHeight - MARGIN * 2 - TOOLBAR_CLEARANCE - chromeH
       if (width > 0 && height > 0) {
         _setFitScale(Math.max(0.1, Math.min(maxFit, availW / width, availH / height)))
       }
@@ -95,7 +101,7 @@ export function Stage({
       className="flex min-h-full min-w-full"
       style={{ padding: MARGIN, paddingBottom: MARGIN + TOOLBAR_CLEARANCE }}
     >
-      <div className={clsx('m-auto shrink-0', frameClassName)}>
+      <div ref={frameRef} className={clsx('m-auto shrink-0', frameClassName)}>
         <div style={{ width: width * zoom.scale, height: height * zoom.scale }}>
           <div ref={innerRef} className="w-max origin-top-left" style={{ transform: `scale(${zoom.scale})` }}>
             {children}
