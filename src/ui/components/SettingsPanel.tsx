@@ -20,11 +20,23 @@ const OPEN_BY_DEFAULT = 2
 const DEFAULT_TAB = 'Settings'
 
 /**
- * Right-hand settings panel. Knows nothing about any tool: it lays out whatever
- * ordered sections it is given. Mount it with a `key` per tool so open/closed
- * state resets when the tool changes.
+ * A floating settings panel. Knows nothing about any tool: it lays out the
+ * ordered sections it is given. Both sides use it; the parent positions it.
+ * Mount it with a `key` per tool so open/closed state resets between tools.
  */
-export function SettingsPanel({ sections }: { sections: PanelSection[] }) {
+export function SettingsPanel({
+  label,
+  header,
+  sections,
+  className,
+  style,
+}: {
+  label: string
+  header?: ReactNode
+  sections: PanelSection[]
+  className?: string
+  style?: React.CSSProperties
+}) {
   const total = sections.reduce((n, s) => n + s.controls, 0)
   const tabs = [...new Set(sections.map((s) => s.tab ?? DEFAULT_TAB))]
   const useTabs = total > TAB_THRESHOLD && tabs.length > 1
@@ -37,11 +49,17 @@ export function SettingsPanel({ sections }: { sections: PanelSection[] }) {
 
   return (
     <aside
-      aria-label="Settings"
-      className="absolute top-5 right-5 z-10 flex max-h-[calc(100%-40px)] w-[300px] flex-col overflow-hidden rounded-frame border border-line bg-panel shadow-hard"
+      aria-label={label}
+      style={style}
+      className={clsx(
+        'flex flex-col overflow-hidden rounded-shell border border-line bg-panel shadow-panel',
+        className,
+      )}
     >
+      {header}
+
       {useTabs && (
-        <div role="tablist" className="flex shrink-0 gap-1 border-b border-line p-1.5">
+        <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-control bg-sunken p-[3px]">
           {tabs.map((t) => (
             <button
               key={t}
@@ -50,8 +68,8 @@ export function SettingsPanel({ sections }: { sections: PanelSection[] }) {
               aria-selected={t === tab}
               onClick={() => setTab(t)}
               className={clsx(
-                'h-9 flex-1 rounded-[4px] text-[13px]',
-                t === tab ? 'bg-ink text-on-ink' : 'text-mute hover:bg-sunken hover:text-ink',
+                'press h-9 flex-1 rounded-[6px] text-[13px]',
+                t === tab ? 'bg-panel font-medium text-ink shadow-panel' : 'text-mute hover:text-ink',
               )}
             >
               {t}
@@ -60,26 +78,31 @@ export function SettingsPanel({ sections }: { sections: PanelSection[] }) {
         </div>
       )}
 
-      <div className="min-h-0 overflow-y-auto">
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-4">
         {visible.map((section, i) => {
           const open = openState[section.id] ?? (!collapseMost || i < OPEN_BY_DEFAULT)
           const bodyId = `section-${section.id}`
           return (
-            <section key={section.id} className="border-b border-line last:border-b-0">
+            <section key={section.id}>
               <h3 className="m-0">
                 <button
                   type="button"
                   aria-expanded={open}
                   aria-controls={bodyId}
                   onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
-                  className="flex h-11 w-full items-center gap-1.5 px-4 text-left text-[13px] font-semibold hover:bg-sunken"
+                  className="flex h-9 w-full items-center justify-between text-left text-[14px] font-semibold"
                 >
-                  <ChevronIcon className={clsx('text-mute transition-transform', open && 'rotate-90')} />
                   {section.title}
+                  <ChevronIcon
+                    className={clsx(
+                      'text-mute transition-transform duration-150 ease-out',
+                      open ? 'rotate-90' : 'rotate-0',
+                    )}
+                  />
                 </button>
               </h3>
               {open && (
-                <div id={bodyId} className="flex flex-col gap-1 px-4 pt-1 pb-4">
+                <div id={bodyId} className="flex flex-col gap-1.5 pt-1">
                   {section.content}
                 </div>
               )}

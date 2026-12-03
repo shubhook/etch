@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { BADGE_COLOR_PRESETS, buildBadgeSvg, resolveBadgeColor } from '../../core/badge.ts'
+import { BADGE_COLOR_PRESETS, buildBadgeSvg, resolveBadgeColor, type BadgeColorPreset } from '../../core/badge.ts'
 import {
   canCopyImages,
   copyBlobToClipboard,
@@ -10,7 +10,7 @@ import {
   svgToPngBlob,
 } from '../../core/export.ts'
 import { BADGE_STYLES, type BadgeState } from '../../core/types.ts'
-import { Button, Readout, Row, Segmented, TextInput } from '../components/controls.tsx'
+import { Button, PresetGrid, Readout, Row, TextInput } from '../components/controls.tsx'
 import { useRunAction, type ExportAction } from '../components/ExportMenu.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
@@ -22,6 +22,15 @@ const STYLE_LABELS: Record<BadgeState['style'], string> = {
   flat: 'Flat',
   'flat-square': 'Square',
   plastic: 'Plastic',
+}
+const COLOR_LABELS: Record<BadgeColorPreset, string> = {
+  brightgreen: 'Bright green',
+  green: 'Green',
+  yellow: 'Yellow',
+  orange: 'Orange',
+  red: 'Red',
+  blue: 'Blue',
+  lightgrey: 'Grey',
 }
 
 export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
@@ -54,50 +63,44 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
     },
   ]
 
-  const sections: PanelSection[] = [
+  const left: PanelSection[] = [
     {
       id: 'style',
       title: 'Style',
       controls: 1,
       content: (
-        <Row label="Shape">
-          <Segmented
-            label="Badge style"
-            value={state.style}
-            options={BADGE_STYLES.map((s) => ({ value: s, label: STYLE_LABELS[s] }))}
-            onChange={(v) => set('style', v)}
-          />
-        </Row>
+        <PresetGrid
+          label="Badge style"
+          value={state.style}
+          onChange={(v) => set('style', v)}
+          options={BADGE_STYLES.map((s) => ({
+            value: s,
+            name: STYLE_LABELS[s],
+            preview: <StylePreview svg={buildBadgeSvg({ ...state, style: s })} />,
+          }))}
+        />
       ),
     },
     {
-      id: 'colors',
-      title: 'Colors',
-      controls: 2,
+      id: 'color',
+      title: 'Color',
+      controls: 1,
       content: (
-        <>
-          <ColorRow id="badge-color" label="Message" value={state.color} onChange={(v) => set('color', v)} />
-          <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-2 pb-1">
-            <span />
-            <div className="flex flex-wrap gap-1">
-              {Object.entries(BADGE_COLOR_PRESETS).map(([name, hex]) => (
-                <button
-                  key={name}
-                  type="button"
-                  title={name}
-                  aria-label={`Message color ${name}`}
-                  aria-pressed={state.color === name}
-                  onClick={() => set('color', name)}
-                  className="size-[18px] rounded-[3px] border border-line aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-ink"
-                  style={{ background: hex }}
-                />
-              ))}
-            </div>
-          </div>
-          <ColorRow id="badge-label-color" label="Label" value={state.labelColor} onChange={(v) => set('labelColor', v)} />
-        </>
+        <PresetGrid
+          label="Message color"
+          value={state.color in BADGE_COLOR_PRESETS ? (state.color as BadgeColorPreset) : null}
+          onChange={(v) => set('color', v)}
+          options={(Object.entries(BADGE_COLOR_PRESETS) as [BadgeColorPreset, string][]).map(([name, hex]) => ({
+            value: name,
+            name: COLOR_LABELS[name],
+            preview: <span className="size-full" style={{ background: hex }} />,
+          }))}
+        />
       ),
     },
+  ]
+
+  const right: PanelSection[] = [
     {
       id: 'text',
       title: 'Text',
@@ -110,6 +113,17 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
           <Row label="Message" htmlFor="badge-message">
             <TextInput id="badge-message" value={state.message} onChange={(v) => set('message', v)} placeholder="passing" />
           </Row>
+        </>
+      ),
+    },
+    {
+      id: 'colors',
+      title: 'Colors',
+      controls: 2,
+      content: (
+        <>
+          <ColorRow id="badge-color" label="Message" value={state.color} onChange={(v) => set('color', v)} />
+          <ColorRow id="badge-label-color" label="Label" value={state.labelColor} onChange={(v) => set('labelColor', v)} />
         </>
       ),
     },
@@ -136,14 +150,14 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
   ]
 
   const canvas = (
-    <Stage zoom={zoom} frameClassName="rounded-frame border border-line bg-panel p-8 shadow-hard">
+    <Stage zoom={zoom} frameClassName="rounded-frame border border-line bg-panel p-8 shadow-frame">
       {/* buildBadgeSvg escapes all user text, so injecting it is safe. */}
       <div className="flex leading-none" dangerouslySetInnerHTML={{ __html: svg }} />
     </Stage>
   )
 
   return (
-    <ToolLayout toolId="badge" canvas={canvas} toolbar={<ZoomToolbar zoom={zoom} />} sections={sections} exports={exports} />
+    <ToolLayout toolId="badge" canvas={canvas} toolbar={<ZoomToolbar zoom={zoom} />} left={left} right={right} exports={exports} />
   )
 }
 
@@ -168,7 +182,7 @@ function ColorRow({
           value={pickerValue}
           onChange={(e) => onChange(e.target.value)}
           aria-label={`${label} color picker`}
-          className="h-9 w-10 shrink-0 cursor-pointer rounded-[4px] border border-line bg-transparent p-0.5"
+          className="h-9 w-10 shrink-0 cursor-pointer rounded-control border border-line bg-transparent p-0.5"
         />
         <TextInput id={id} value={value} onChange={onChange} mono />
       </div>
@@ -179,4 +193,15 @@ function ColorRow({
 function expandHex(color: string): string {
   const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(color)
   return m ? `#${m[1]}${m[1]}${m[2]}${m[2]}${m[3]}${m[3]}` : '#000000'
+}
+
+/** The badge in one style, shrunk to fit a preset chip. */
+function StylePreview({ svg }: { svg: string }) {
+  return (
+    <span
+      className="flex w-full items-center justify-center px-1 [&>svg]:h-auto [&>svg]:max-w-full"
+      // buildBadgeSvg escapes all user text, so injecting it is safe.
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  )
 }

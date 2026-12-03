@@ -1,30 +1,31 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DEFAULTS } from '../core/defaults.ts'
 import { copyTextToClipboard } from '../core/export.ts'
+import { saveHistoryIfChanged } from '../core/history.ts'
 import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } from '../core/permalink.ts'
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
-import { HistoryDisclosure } from './components/HistoryDisclosure.tsx'
-import { LinkIcon, MoonIcon, SunIcon } from './components/icons.tsx'
 import { IconButton } from './components/controls.tsx'
-import { NavRail } from './components/NavRail.tsx'
+import { ArrowLeftIcon, LinkIcon, Mark, MoonIcon, SunIcon } from './components/icons.tsx'
 import { ToastProvider, useToast } from './components/Toast.tsx'
-import { isTypingTarget, MIN_APP_WIDTH, ShellContext } from './shell.ts'
+import { Home } from './Home.tsx'
+import { MIN_APP_WIDTH, ShellContext } from './shell.ts'
 import { useTheme } from './theme.ts'
-import { getTool, TOOLS } from './tools/registry.ts'
-import { useHistory } from './useHistory.ts'
+import { getTool } from './tools/registry.ts'
 
 const HASH_WRITE_DELAY = 250
 
+/** No hash means the tools page; a permalink hash means that tool, with that state. */
+type View = 'home' | ToolId
+
 interface AppState {
-  active: ToolId
+  view: View
   states: ToolStateMap
 }
 
-function initialState(): AppState {
+function fromLocation(states: ToolStateMap): AppState {
   const link = readPermalinkFromLocation()
-  const states = structuredClone(DEFAULTS)
-  if (!link) return { active: TOOLS[0].id, states }
-  return { active: link.tool, states: { ...states, [link.tool]: link.state } }
+  if (!link) return { view: 'home', states }
+  return { view: link.tool, states: { ...states, [link.tool]: link.state } }
 }
 
 export default function App() {
@@ -36,122 +37,134 @@ export default function App() {
 }
 
 function Shell() {
-  const [{ active, states }, setApp] = useState(initialState)
+  const [{ view, states }, setApp] = useState(() => fromLocation(structuredClone(DEFAULTS)))
   const [theme, toggleTheme] = useTheme()
   const [exportSlot, setExportSlot] = useState<HTMLElement | null>(null)
-  const history = useHistory(active)
+  const [panelTabsSlot, setPanelTabsSlot] = useState<HTMLElement | null>(null)
   const toast = useToast()
 
-  const tool = getTool(active)
-  const current = { tool: active, state: states[active] } as Permalink
+  const current: Permalink | null = view === 'home' ? null : ({ tool: view, state: states[view] } as Permalink)
+
+  // Navigation pushes a browser history entry so Back returns to the tools page.
+  function open(tool: ToolId, state?: ToolStateMap[ToolId]) {
+    const next = state ?? states[tool]
+    setApp((prev) => ({ view: tool, states: { ...prev.states, [tool]: next } }))
+    window.history.pushState(null, '', permalinkUrl({ tool, state: next } as Permalink))
+  }
+
+  const goHome = useCallback(() => {
+    setApp((prev) => ({ ...prev, view: 'home' }))
+    window.history.pushState(null, '', location.pathname + location.search)
+  }, [])
 
   function update<T extends ToolId>(id: T, state: ToolStateMap[T]) {
     setApp((prev) => ({ ...prev, states: { ...prev.states, [id]: state } }))
   }
-  const select = (id: ToolId) => setApp((prev) => ({ ...prev, active: id }))
+
+  // Exports save the open document to history (skipped when nothing changed).
+  const latest = useRef(current)
+  useLayoutEffect(() => {
+    latest.current = current
+  })
+  const onExported = useCallback(() => {
+    const link = latest.current
+    if (!link) return
+    saveHistoryIfChanged(link.tool, link.state).catch((err: unknown) =>
+      toast(`Not saved to history: ${err instanceof Error ? err.message : String(err)}`, 'error'),
+    )
+  }, [toast])
 
   function copyLink() {
+    if (!current) return
     copyTextToClipboard(permalinkUrl(current)).then(
-      () => toast('Link copied'),
+      () => {
+        toast('Link copied')
+        onExported()
+      },
       (err: unknown) => toast(err instanceof Error ? err.message : String(err), 'error'),
     )
   }
 
-  function saveToHistory() {
-    history.save(states[active] as never, '').then(
-      () => toast('Saved to history'),
-      (err: unknown) => toast(err instanceof Error ? err.message : String(err), 'error'),
-    )
-  }
-
-  // Keep the hash in sync with the active tool's state (debounced; replaceState, no history spam).
+  // Keep the hash in sync with the open tool's state (debounced; replaceState, no history spam).
   useEffect(() => {
+    if (!current) return
     const t = setTimeout(() => writePermalinkToLocation(current), HASH_WRITE_DELAY)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, states[active]])
+  }, [view, view === 'home' ? null : states[view]])
 
-  // Pasting a link into the address bar of an open tab fires hashchange.
+  // Back/Forward, and links pasted into the address bar of an open tab.
   useEffect(() => {
-    const onHashChange = () => {
-      const link = readPermalinkFromLocation()
-      if (!link) return
-      setApp((prev) => ({ active: link.tool, states: { ...prev.states, [link.tool]: link.state } }))
+    const sync = () => setApp((prev) => fromLocation(prev.states))
+    window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
     }
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  // Global shortcuts. Read the latest handlers through a ref so the listener is bound once.
-  const handlers = useRef({ select, copyLink, saveToHistory })
-  useLayoutEffect(() => {
-    handlers.current = { select, copyLink, saveToHistory }
-  })
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const mod = e.metaKey || e.ctrlKey
-      const key = e.key.toLowerCase()
-      const digit = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1
-      // Mod+digit. Some browsers keep Mod+1..9 for their own tabs, so a bare
-      // digit also works when focus is not in a text field.
-      if (digit >= 0 && digit < TOOLS.length && !e.shiftKey && !e.altKey && (mod || !isTypingTarget(document.activeElement))) {
-        e.preventDefault()
-        handlers.current.select(TOOLS[digit].id)
-      } else if (mod && !e.shiftKey && key === 's') {
-        e.preventDefault()
-        handlers.current.saveToHistory()
-      } else if (mod && e.shiftKey && key === 'l') {
-        e.preventDefault()
-        handlers.current.copyLink()
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
-
-  const View = tool.View as React.ComponentType<{ state: unknown; onChange: (s: unknown) => void }>
+  const tool = view === 'home' ? null : getTool(view)
+  const View = tool?.View as React.ComponentType<{ state: unknown; onChange: (s: unknown) => void }> | undefined
 
   return (
-    <ShellContext.Provider value={{ exportSlot }}>
+    <ShellContext.Provider
+      value={{ exportSlot, panelTabsSlot, onExported, toolName: tool?.name ?? '', goHome }}
+    >
       <div className="grid h-full grid-rows-[48px_minmax(0,1fr)]" style={{ minWidth: MIN_APP_WIDTH }}>
-        <header className="z-30 flex items-center gap-4 border-b border-line bg-panel pr-3 pl-5">
-          <div className="flex min-w-0 items-baseline gap-2 text-[14px]">
-            <span className="font-semibold tracking-tight">etch</span>
-            <span className="text-mute" aria-hidden="true">
-              ·
-            </span>
-            <span className="truncate text-mute">{tool.name}</span>
+        <header className="z-30 grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-3">
+          <div className="flex min-w-0 items-center gap-1 text-[14px]">
+            {tool ? (
+              <>
+                <button
+                  type="button"
+                  onClick={goHome}
+                  aria-label="Back to tools"
+                  className="press flex h-9 shrink-0 items-center gap-1.5 rounded-control pr-2 pl-1.5 text-mute hover:bg-sunken hover:text-ink"
+                >
+                  <ArrowLeftIcon />
+                  <Wordmark />
+                </button>
+                <span className="text-mute" aria-hidden="true">
+                  ·
+                </span>
+                <h1 className="m-0 truncate pl-1 text-[14px] font-normal">{tool.name}</h1>
+              </>
+            ) : (
+              <h1 className="m-0 flex h-9 items-center gap-2 pl-1.5 text-[14px] font-normal">
+                <Mark size={16} />
+                <Wordmark />
+              </h1>
+            )}
           </div>
-          <div className="ml-auto flex items-center gap-1">
-            <IconButton label="Copy share link" onClick={copyLink}>
-              <LinkIcon />
-            </IconButton>
+
+          <div ref={setPanelTabsSlot} />
+
+          <div className="flex items-center justify-end gap-1">
+            {tool && (
+              <IconButton label="Copy share link" onClick={copyLink}>
+                <LinkIcon />
+              </IconButton>
+            )}
             <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
               {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
             </IconButton>
-            <div ref={setExportSlot} className="ml-2" />
+            {tool && <div ref={setExportSlot} className="ml-2" />}
           </div>
         </header>
 
-        <div className="relative min-h-0 bg-canvas">
-          <View key={active} state={states[active]} onChange={(s) => update(active, s as never)} />
-          <NavRail
-            items={TOOLS}
-            active={active}
-            onSelect={select}
-            footer={
-              <HistoryDisclosure
-                key={active}
-                toolName={tool.name}
-                history={history as never}
-                current={states[active] as never}
-                onRestore={(s) => update(active, s as never)}
-                describe={tool.describe as (s: unknown) => string}
-              />
-            }
-          />
+        <div className="relative min-h-0">
+          {tool && View ? (
+            <View key={view} state={states[tool.id]} onChange={(s) => update(tool.id, s as never)} />
+          ) : (
+            <Home states={states} onOpen={open} />
+          )}
         </div>
       </div>
     </ShellContext.Provider>
   )
+}
+
+function Wordmark() {
+  return <span className="font-mark text-[16px] font-semibold tracking-[-0.02em] text-ink">etch</span>
 }

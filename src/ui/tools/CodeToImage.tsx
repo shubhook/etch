@@ -1,11 +1,20 @@
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { canCopyImages, copyBlobToClipboard, downloadBlob, nodeToPngBlob } from '../../core/export.ts'
-import { highlightToHtml, themeColors } from '../../core/highlight.ts'
-import { CODE_LANGS, CODE_THEMES, type CodeState } from '../../core/types.ts'
-import { Button, Checkbox, Readout, Row, Select, TextInput } from '../components/controls.tsx'
+import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '../../core/highlight.ts'
+import { CODE_LANGS, CODE_THEMES, type CodeState, type CodeTheme } from '../../core/types.ts'
+import {
+  Button,
+  Checkbox,
+  presetChipClass,
+  PresetGrid,
+  Readout,
+  Row,
+  Select,
+  Slider,
+  TextInput,
+} from '../components/controls.tsx'
 import { useRunAction, type ExportAction } from '../components/ExportMenu.tsx'
-import { PIXEL_LOADING, PixelIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
@@ -19,6 +28,12 @@ const BACKGROUNDS = [
   { value: '#2f6bff', name: 'Cobalt' },
   { value: '#111111', name: 'Ink' },
 ]
+const THEME_NAMES: Record<CodeTheme, string> = {
+  nord: 'Nord',
+  dracula: 'Dracula',
+  'github-dark': 'GitHub Dark',
+  'github-light': 'GitHub Light',
+}
 
 export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const set = <K extends keyof CodeState>(key: K, value: CodeState[K]) => onChange({ ...state, [key]: value })
@@ -55,19 +70,69 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   ]
 
   const { width, height } = zoom.size
-  const sections: PanelSection[] = [
+  const palettes = useThemePalettes()
+  const isPreset = BACKGROUNDS.some((bg) => bg.value === state.background)
+  const customValue = /^#[0-9a-f]{6}$/i.test(state.background) ? state.background : '#000000'
+
+  const left: PanelSection[] = [
+    {
+      id: 'theme',
+      title: 'Theme',
+      controls: 1,
+      content: (
+        <PresetGrid
+          label="Syntax theme"
+          value={state.theme}
+          onChange={(v) => set('theme', v)}
+          options={CODE_THEMES.map((t) => ({ value: t, name: THEME_NAMES[t], preview: <ThemeSwatch palette={palettes[t]} /> }))}
+        />
+      ),
+    },
+    {
+      id: 'background',
+      title: 'Background',
+      controls: 1,
+      content: (
+        <PresetGrid
+          label="Background"
+          value={isPreset ? state.background : null}
+          onChange={(v) => set('background', v)}
+          options={BACKGROUNDS.map((bg) => ({
+            value: bg.value,
+            name: bg.name,
+            preview: <span className="size-full border border-black/10" style={{ background: bg.value }} />,
+          }))}
+          extra={
+            <label className={clsx(presetChipClass(!isPreset), 'cursor-pointer')} title="Custom color">
+              <span
+                className={clsx('relative flex h-6 overflow-hidden rounded-[5px] border border-black/10', isPreset && 'bg-fill')}
+                style={isPreset ? undefined : { background: customValue }}
+              >
+                <input
+                  type="color"
+                  aria-label="Custom background"
+                  value={customValue}
+                  onChange={(e) => set('background', e.target.value)}
+                  className="absolute inset-0 size-full cursor-pointer opacity-0"
+                />
+              </span>
+              <span className="px-0.5 text-[12px] leading-4">Custom</span>
+            </label>
+          }
+        />
+      ),
+    },
+  ]
+
+  const right: PanelSection[] = [
     {
       id: 'syntax',
       title: 'Syntax',
-      tab: 'Style',
-      controls: 3,
+      controls: 2,
       content: (
         <>
           <Row label="Language" htmlFor="code-lang">
             <Select id="code-lang" value={state.lang} options={CODE_LANGS} onChange={(v) => set('lang', v)} />
-          </Row>
-          <Row label="Theme" htmlFor="code-theme">
-            <Select id="code-theme" value={state.theme} options={CODE_THEMES} onChange={(v) => set('theme', v)} />
           </Row>
           <Row label="Gutter">
             <Checkbox checked={state.showLineNumbers} onChange={(v) => set('showLineNumbers', v)}>
@@ -80,7 +145,6 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
     {
       id: 'window',
       title: 'Window',
-      tab: 'Style',
       controls: 2,
       content: (
         <>
@@ -98,58 +162,23 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
     {
       id: 'frame',
       title: 'Frame',
-      tab: 'Style',
-      controls: 2,
+      controls: 1,
       content: (
-        <>
-          <Row label="Padding" htmlFor="code-padding">
-            <div className="flex h-9 items-center gap-3">
-              <input
-                id="code-padding"
-                type="range"
-                min={0}
-                max={128}
-                step={8}
-                value={state.padding}
-                onChange={(e) => set('padding', Number(e.target.value))}
-                className="min-w-0 flex-1"
-              />
-              <span className="w-8 text-right font-mono text-xs tabular-nums">{state.padding}</span>
-            </div>
-          </Row>
-          <Row label="Background">
-            <div className="flex items-center gap-1 py-1.5">
-              {BACKGROUNDS.map((bg) => (
-                <button
-                  key={bg.value}
-                  type="button"
-                  title={bg.name}
-                  aria-label={`${bg.name} background`}
-                  aria-pressed={state.background === bg.value}
-                  onClick={() => set('background', bg.value)}
-                  className={clsx(
-                    'size-[22px] shrink-0 rounded-[3px] border border-line',
-                    state.background === bg.value && 'outline-2 outline-offset-2 outline-ink',
-                  )}
-                  style={{ background: bg.value }}
-                />
-              ))}
-              <input
-                type="color"
-                aria-label="Custom background"
-                value={/^#[0-9a-f]{6}$/i.test(state.background) ? state.background : '#000000'}
-                onChange={(e) => set('background', e.target.value)}
-                className="h-[22px] w-[26px] shrink-0 cursor-pointer rounded-[3px] border border-line bg-transparent p-0"
-              />
-            </div>
-          </Row>
-        </>
+        <Slider
+          id="code-padding"
+          label="Padding"
+          value={state.padding}
+          min={0}
+          max={128}
+          step={8}
+          unit="px"
+          onChange={(v) => set('padding', v)}
+        />
       ),
     },
     {
       id: 'export',
       title: 'Export',
-      tab: 'Export',
       controls: 1,
       content: (
         <>
@@ -170,7 +199,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const lineCount = state.code.split('\n').length
 
   const canvas = (
-    <Stage zoom={zoom} frameClassName="overflow-hidden rounded-frame shadow-hard">
+    <Stage zoom={zoom} frameClassName="overflow-hidden rounded-frame shadow-frame">
       <div>
         <div ref={frameRef} style={{ padding: state.padding, background: state.background }}>
           <div
@@ -203,9 +232,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
                   <CodeInput value={state.code} onChange={(v) => set('code', v)} />
                 </div>
               ) : (
-                <div className="flex h-24 items-center justify-center opacity-50">
-                  <PixelIcon rows={PIXEL_LOADING} size={20} className="animate-pulse" />
-                </div>
+                <div className="flex h-24 items-center justify-center text-[13px] opacity-50">Loading highlighter</div>
               )}
             </div>
           </div>
@@ -219,7 +246,8 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       toolId="code"
       canvas={canvas}
       toolbar={<ZoomToolbar zoom={zoom} />}
-      sections={sections}
+      left={left}
+      right={right}
       exports={exports}
     />
   )
@@ -274,4 +302,30 @@ function useHighlighted(state: CodeState) {
   }, [state.code, state.lang, state.theme])
 
   return { html, colors }
+}
+
+/** Small theme chip: the theme background with three token-colored bars. */
+function ThemeSwatch({ palette }: { palette?: ThemePalette }) {
+  if (!palette) return <span className="size-full bg-sunken" />
+  return (
+    <span className="flex size-full items-center gap-1 px-1.5" style={{ background: palette.bg }}>
+      <span className="h-1 w-3 rounded-full" style={{ background: palette.tokens[0] }} />
+      <span className="h-1 w-4 rounded-full" style={{ background: palette.tokens[1] }} />
+      <span className="h-1 w-2.5 rounded-full" style={{ background: palette.tokens[2] }} />
+    </span>
+  )
+}
+
+function useThemePalettes(): Partial<Record<CodeTheme, ThemePalette>> {
+  const [palettes, setPalettes] = useState<Partial<Record<CodeTheme, ThemePalette>>>({})
+  useEffect(() => {
+    let cancelled = false
+    Promise.all(CODE_THEMES.map((t) => themePalette(t).then((p) => [t, p] as const))).then((entries) => {
+      if (!cancelled) setPalettes(Object.fromEntries(entries))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return palettes
 }

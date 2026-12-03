@@ -47,3 +47,26 @@ export async function themeColors(theme: CodeTheme): Promise<{ bg: string; fg: s
   const t = highlighter.getTheme(theme)
   return { bg: t.bg, fg: t.fg }
 }
+
+export interface ThemePalette {
+  bg: string
+  fg: string
+  /** Token colors for keyword, function name and string, falling back to fg. */
+  tokens: [string, string, string]
+}
+
+/** Colors for a small theme swatch. */
+export async function themePalette(theme: CodeTheme): Promise<ThemePalette> {
+  const highlighter = await getHighlighter()
+  const t = highlighter.getTheme(theme)
+  const find = (scope: string) => {
+    for (const rule of t.settings ?? []) {
+      const scopes = Array.isArray(rule.scope) ? rule.scope : rule.scope ? [rule.scope] : []
+      if (rule.settings?.foreground && scopes.some((s) => s === scope || s.startsWith(scope + '.') || scope.startsWith(s + '.'))) {
+        return rule.settings.foreground
+      }
+    }
+    return t.fg
+  }
+  return { bg: t.bg, fg: t.fg, tokens: [find('keyword'), find('entity.name.function'), find('string')] }
+}

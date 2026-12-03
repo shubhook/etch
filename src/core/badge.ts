@@ -154,7 +154,7 @@ export function buildBadgeSvg(input: BadgeInput): string {
   )
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" role="img" aria-label="${title}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}">`,
     `<title>${title}</title>`,
     `<linearGradient id="${id}s" x2="0" y2="100%">${gradientStops(input.style)}</linearGradient>`,
     `<clipPath id="${id}r"><rect width="${width}" height="${height}" rx="${radius}" fill="#fff"/></clipPath>`,

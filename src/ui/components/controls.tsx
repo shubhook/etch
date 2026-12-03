@@ -1,5 +1,6 @@
-// Panel controls. Every row is a fixed 96px label column plus a control column.
-// All interactive controls are at least 36px tall.
+// Panel controls. Rows use a fixed 96px label column plus a control column,
+// except numeric values, which use the inline Slider. All interactive controls
+// are at least 36px tall.
 
 import clsx from 'clsx'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
@@ -20,7 +21,7 @@ export function Row({ label, htmlFor, children }: { label: string; htmlFor?: str
 }
 
 const fieldClass =
-  'h-9 w-full rounded-[4px] border border-line bg-sunken px-2.5 text-[13px] outline-none focus:border-accent'
+  'h-9 w-full rounded-control border border-line bg-sunken px-2.5 text-[13px] outline-none focus:border-accent'
 
 export function Select<T extends string>({
   id,
@@ -105,7 +106,7 @@ export function Segmented<T extends string>({
   label: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-9 rounded-[4px] border border-line bg-sunken p-[3px]">
+    <div role="radiogroup" aria-label={label} className="flex h-9 rounded-control border border-line bg-sunken p-[3px]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -114,7 +115,7 @@ export function Segmented<T extends string>({
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'flex-1 rounded-[2px] px-2 text-[13px]',
+            'press flex-1 rounded-[6px] px-2 text-[13px]',
             o.value === value ? 'bg-ink text-on-ink' : 'text-mute hover:text-ink',
           )}
         >
@@ -135,7 +136,7 @@ export function Button({
       type="button"
       {...rest}
       className={clsx(
-        'inline-flex h-9 items-center justify-center gap-2 rounded-[4px] px-3 text-[13px] disabled:opacity-40',
+        'press inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 text-[13px] disabled:opacity-40',
         variant === 'primary' && 'bg-ink font-medium text-on-ink hover:opacity-90',
         variant === 'default' && 'border border-line bg-panel hover:bg-sunken',
         variant === 'ghost' && 'text-mute hover:bg-sunken hover:text-ink',
@@ -157,7 +158,7 @@ export function IconButton({
       title={label}
       {...rest}
       className={clsx(
-        'inline-flex size-9 items-center justify-center rounded-[4px] text-mute hover:bg-sunken hover:text-ink disabled:opacity-40',
+        'press inline-flex size-9 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink disabled:opacity-40',
         className,
       )}
     />
@@ -171,5 +172,113 @@ export function Readout({ label, value }: { label: string; value: ReactNode }) {
       <span className="text-mute">{label}</span>
       <span className="font-mono tabular-nums">{value}</span>
     </div>
+  )
+}
+
+/**
+ * Numeric control, after sombra.design: one 36px track that fills left to
+ * right with the value. The label sits inside the track on the left, the value
+ * on the right. A native range input covers the track for pointer and keyboard.
+ */
+export function Slider({
+  id,
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  unit = '',
+  onChange,
+}: {
+  id: string
+  label: string
+  value: number
+  min: number
+  max: number
+  step?: number
+  unit?: string
+  onChange: (value: number) => void
+}) {
+  const pct = max === min ? 0 : ((value - min) / (max - min)) * 100
+  return (
+    <div className="group relative h-9 overflow-hidden rounded-control bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent">
+      <div className="absolute inset-y-0 left-0 bg-fill" style={{ width: `${pct}%` }} />
+      <div
+        className="absolute inset-y-2 w-[3px] -translate-x-full rounded-full bg-ink/40 opacity-0 transition-opacity duration-[80ms] ease-out group-hover:opacity-100"
+        style={{ left: `${pct}%` }}
+      />
+      <label
+        htmlFor={id}
+        className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[13px] text-mute"
+      >
+        {label}
+      </label>
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-[13px] tabular-nums">
+        {value}
+        {unit}
+      </span>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="absolute inset-0 size-full cursor-ew-resize opacity-0"
+      />
+    </div>
+  )
+}
+
+export interface PresetOption<T extends string> {
+  value: T
+  name: string
+  preview: ReactNode
+}
+
+/**
+ * Preset picker, after sombra.design's palette grid: three columns of chips,
+ * each a preview with the preset's name under it.
+ */
+export function PresetGrid<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  extra,
+}: {
+  label: string
+  value: T | null
+  options: PresetOption<T>[]
+  onChange: (value: T) => void
+  /** Rendered as a last chip, e.g. a custom color input. */
+  extra?: ReactNode
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-1.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={o.value === value}
+          title={o.name}
+          onClick={() => onChange(o.value)}
+          className={presetChipClass(o.value === value)}
+        >
+          <span className="flex h-6 items-center justify-center overflow-hidden rounded-[5px]">{o.preview}</span>
+          <span className="px-0.5 text-left text-[12px] leading-4 text-balance">{o.name}</span>
+        </button>
+      ))}
+      {extra}
+    </div>
+  )
+}
+
+export function presetChipClass(selected: boolean): string {
+  return clsx(
+    'press flex min-w-0 flex-col justify-start gap-1 rounded-[9px] border bg-panel p-1 hover:bg-sunken',
+    selected ? 'border-ink shadow-[inset_0_0_0_1px_var(--ink)]' : 'border-line',
   )
 }

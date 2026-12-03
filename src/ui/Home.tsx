@@ -1,0 +1,160 @@
+import clsx from 'clsx'
+import type { ComponentType } from 'react'
+import { HISTORY_LIMIT } from '../core/history.ts'
+import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
+import { CloseIcon } from './components/icons.tsx'
+import { getTool, TOOLS } from './tools/registry.ts'
+import { useAllHistory, type HistoryApi } from './useHistory.ts'
+
+const CARD_SPAN = {
+  lg: 'col-span-2 row-span-2',
+  wide: 'col-span-2',
+  sm: '',
+} as const
+
+/** Grid cells the current tools fill; anything short of a full row gets a "more later" card. */
+const COLUMNS = 4
+const CELLS = { lg: 4, wide: 2, sm: 1 } as const
+
+/**
+ * The tools page: a bento grid of tool cards with live previews of each tool's
+ * current state, and the local history list below it.
+ */
+export function Home({
+  states,
+  onOpen,
+}: {
+  states: ToolStateMap
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+}) {
+  // Mounted each time the tools page shows, so the list includes recent exports.
+  const history = useAllHistory()
+  const used = TOOLS.reduce((n, t) => n + CELLS[t.size], 0)
+  const hasGap = used % COLUMNS !== 0
+
+  return (
+    <div className="absolute inset-0 overflow-y-auto">
+      <div className="mx-auto flex max-w-[1120px] flex-col gap-8 px-3 pt-2 pb-12">
+        <section aria-label="Tools" className="grid auto-rows-[200px] grid-cols-2 gap-3 min-[960px]:grid-cols-4">
+          {TOOLS.map((tool) => {
+            const Preview = tool.Preview as ComponentType<{ state: unknown }>
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => onOpen(tool.id)}
+                className={clsx(
+                  'press-lg group flex min-w-0 flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel hover:border-mute/40',
+                  CARD_SPAN[tool.size],
+                )}
+              >
+                <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-[14px] bg-sunken" aria-hidden="true">
+                  <Preview state={states[tool.id]} />
+                </div>
+                <div className="flex items-start gap-2.5 px-2 pt-1.5 pb-1">
+                  <tool.Icon size={18} />
+                  <div className="min-w-0">
+                    <div className="text-[14px] leading-[18px] font-semibold">{tool.name}</div>
+                    <div className="truncate text-[13px] text-mute">{tool.description}</div>
+                  </div>
+                </div>
+              </button>
+            )
+          })}
+          {hasGap && (
+            <div className="flex items-center justify-center rounded-shell border border-dashed border-line text-[13px] text-mute">
+              More tools later
+            </div>
+          )}
+        </section>
+
+        <HistoryList history={history} onOpen={onOpen} />
+      </div>
+    </div>
+  )
+}
+
+function HistoryList({
+  history,
+  onOpen,
+}: {
+  history: HistoryApi
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+}) {
+  return (
+    <section aria-labelledby="history-heading" className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between px-1">
+        <h2 id="history-heading" className="m-0 text-[14px] font-semibold">
+          History
+        </h2>
+        <span className="text-[12px] text-mute">
+          Saved on export, in this browser only. Up to {HISTORY_LIMIT} per tool.
+        </span>
+      </div>
+
+      {history.error && <p className="m-0 px-1 text-[13px] text-del-ink">{history.error}</p>}
+
+      {history.items.length === 0 ? (
+        <p className="m-0 rounded-shell border border-line bg-panel px-4 py-6 text-[13px] text-mute shadow-panel">
+          Nothing yet. Export from any tool and it shows up here.
+        </p>
+      ) : (
+        <ul className="m-0 list-none overflow-hidden rounded-shell border border-line bg-panel p-1.5 shadow-panel">
+          {history.items.map((item) => (
+            <HistoryRow key={item.id} item={item} onOpen={onOpen} onDelete={() => void history.remove(item.id)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function HistoryRow({
+  item,
+  onOpen,
+  onDelete,
+}: {
+  item: HistoryItem
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+  onDelete: () => void
+}) {
+  const tool = getTool(item.tool)
+  const summary = (tool.describe as (s: unknown) => string)(item.state)
+  return (
+    <li className="group flex items-center rounded-[14px] hover:bg-sunken">
+      <button
+        type="button"
+        onClick={() => onOpen(item.tool, item.state)}
+        className="press grid h-11 min-w-0 flex-1 grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] px-3 text-left"
+      >
+        <tool.Icon size={18} />
+        <span className="min-w-0 truncate text-[13px]">
+          {summary} <span className="text-mute">· {tool.name}</span>
+        </span>
+        <time dateTime={new Date(item.createdAt).toISOString()} className="text-[12px] text-mute tabular-nums">
+          {relativeTime(item.createdAt)}
+        </time>
+      </button>
+      <button
+        type="button"
+        aria-label={`Delete ${summary}`}
+        onClick={onDelete}
+        className="press mr-1 flex size-9 shrink-0 items-center justify-center rounded-control text-mute opacity-0 group-hover:opacity-100 hover:text-del-ink focus-visible:opacity-100"
+      >
+        <CloseIcon />
+      </button>
+    </li>
+  )
+}
+
+const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+
+function relativeTime(ms: number): string {
+  const seconds = Math.round((ms - Date.now()) / 1000)
+  const abs = Math.abs(seconds)
+  if (abs < 45) return 'just now'
+  if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute')
+  if (abs < 86400) return rtf.format(Math.round(seconds / 3600), 'hour')
+  if (abs < 86400 * 7) return rtf.format(Math.round(seconds / 86400), 'day')
+  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}

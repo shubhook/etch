@@ -97,56 +97,20 @@ export const CloseIcon = (p: IconProps) => (
   </Stroke>
 )
 
+export const ArrowLeftIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <path d="M16 10H4.5M9 5.5 4.5 10 9 14.5" />
+  </Stroke>
+)
+
 /**
- * Pixel-grid glyph. Reserved for the brand accent: export and history icons,
- * and canvas empty/loading states. Each string is a row; "#" is a filled cell.
+ * The etch mark: a flat block with one corner cut away. Placeholder until the
+ * corner-cut versus groove-cut variant is locked.
  */
-export function PixelIcon({ rows, size = 18, className }: { rows: string[]; size?: number; className?: string }) {
-  const h = rows.length
-  const w = rows[0]?.length ?? 0
-  const cells: ReactNode[] = []
-  rows.forEach((row, y) =>
-    [...row].forEach((c, x) => {
-      if (c === '#') cells.push(<rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} />)
-    }),
-  )
+export function Mark({ size = 18, className }: { size?: number; className?: string }) {
   return (
-    <svg
-      width={size}
-      height={(size * h) / w}
-      viewBox={`0 0 ${w} ${h}`}
-      fill="currentColor"
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      className={className}
-    >
-      {cells}
+    <svg width={size} height={size} viewBox="0 0 18 18" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M0 0h11l7 7v11H0Z" />
     </svg>
   )
 }
-
-export const PIXEL_EXPORT = [
-  '....#....',
-  '....#....',
-  '....#....',
-  '..#.#.#..',
-  '...###...',
-  '....#....',
-  '#.......#',
-  '#.......#',
-  '#########',
-]
-
-export const PIXEL_HISTORY = [
-  '..#####..',
-  '.#.....#.',
-  '#...#...#',
-  '#...#...#',
-  '#...###.#',
-  '#.......#',
-  '#.......#',
-  '.#.....#.',
-  '..#####..',
-]
-
-export const PIXEL_LOADING = ['#.#.#', '.....', '#.#.#']

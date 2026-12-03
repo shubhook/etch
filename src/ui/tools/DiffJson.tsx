@@ -22,7 +22,7 @@ const MODES: { value: DiffMode; label: string }[] = [
   { value: 'json', label: 'JSON' },
 ]
 
-/** Diff has no settings panel: its few controls live on the frame, and the canvas takes the full width. */
+/** Diff has no settings panels: its few controls live on the frame, and the canvas takes the full width. */
 export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   const set = <K extends keyof DiffState>(key: K, value: DiffState[K]) => onChange({ ...state, [key]: value })
 
@@ -57,8 +57,8 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   ]
 
   const canvas = (
-    <div className="px-12 pt-12 pb-16">
-      <div className="mx-auto max-w-[1280px] overflow-hidden rounded-frame border border-line bg-panel shadow-hard">
+    <div className="p-8">
+      <div className="mx-auto max-w-[1280px] overflow-hidden rounded-frame border border-line bg-panel shadow-frame">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <div className="w-40">
             <Segmented label="Compare as" value={state.mode} options={MODES} onChange={(v) => set('mode', v)} />
@@ -109,7 +109,7 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
     </div>
   )
 
-  return <ToolLayout toolId="diff" canvas={canvas} sections={[]} exports={exports} />
+  return <ToolLayout toolId="diff" canvas={canvas} left={[]} right={[]} exports={exports} />
 }
 
 function jsonErrorOf(text: string): JsonError | undefined {

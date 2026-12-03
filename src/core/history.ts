@@ -72,6 +72,29 @@ export async function listHistory<T extends ToolId>(tool: T): Promise<HistoryIte
   })) as HistoryItem<T>[]
 }
 
+/** All tools, newest first. */
+export async function listAllHistory(): Promise<HistoryItem[]> {
+  const database = await db()
+  const items = await database.getAllFromIndex('history', 'createdAt')
+  return items.reverse().map((item) => ({ ...item, state: normalizeState(item.tool, item.state) }) as HistoryItem)
+}
+
+/**
+ * Save unless the tool's newest entry already holds the same state, so
+ * exporting the same thing twice does not fill history with copies.
+ * Returns whether anything was written.
+ */
+export async function saveHistoryIfChanged<T extends ToolId>(tool: T, state: ToolStateMap[T]): Promise<boolean> {
+  const database = await db()
+  const cursor = await database
+    .transaction('history')
+    .store.index('tool_createdAt')
+    .openCursor(toolRange(tool), 'prev')
+  if (cursor && JSON.stringify(cursor.value.state) === JSON.stringify(state)) return false
+  await saveHistory(tool, state, '')
+  return true
+}
+
 export async function deleteHistory(id: string): Promise<void> {
   const database = await db()
   await database.delete('history', id)

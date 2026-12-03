@@ -1,7 +1,7 @@
 import clsx from 'clsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { MOD_KEY } from '../shell.ts'
-import { ChevronIcon, PIXEL_EXPORT, PixelIcon } from './icons.tsx'
+import { useEffect, useRef, useState } from 'react'
+import { useShell } from '../shell.ts'
+import { ChevronIcon } from './icons.tsx'
 import { useToast } from './Toast.tsx'
 
 export interface ExportAction {
@@ -16,8 +16,10 @@ export interface ExportAction {
   disabled?: boolean
 }
 
+/** Runs an export, toasts the result, and on success lets the shell save the state to history. */
 export function useRunAction() {
   const toast = useToast()
+  const { onExported } = useShell()
   return (action: ExportAction) => {
     let result: void | Promise<void>
     try {
@@ -26,35 +28,25 @@ export function useRunAction() {
       result = Promise.reject(err)
     }
     Promise.resolve(result).then(
-      () => toast(action.done),
+      () => {
+        toast(action.done)
+        onExported()
+      },
       (err: unknown) => toast(err instanceof Error ? err.message : String(err), 'error'),
     )
   }
 }
 
-/**
- * The top bar's primary button. Opens a menu of the active tool's exports;
- * Mod+E runs the first one directly.
- */
+/** The top bar's primary button. Opens a menu of the active tool's exports. */
 export function ExportMenu({ actions }: { actions: ExportAction[] }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const run = useRunAction()
-  const latest = useRef(actions)
-  useLayoutEffect(() => {
-    latest.current = actions
-  })
 
   useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'e') {
-        e.preventDefault()
-        const first = latest.current.find((a) => !a.disabled)
-        if (first) run(first)
-      }
-    }
-    function onPointer(e: PointerEvent) {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onPointer = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('keydown', onKey)
@@ -63,9 +55,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onPointer)
     }
-    // run is recreated each render but only reads the toast function.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [open])
 
   return (
     <div ref={root} className="relative">
@@ -74,19 +64,18 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-9 items-center gap-2 rounded-[4px] bg-ink pr-2.5 pl-3 text-[13px] font-medium text-on-ink hover:opacity-90"
+        className="press inline-flex h-9 items-center gap-1.5 rounded-control bg-ink pr-2.5 pl-3.5 text-[13px] font-medium text-on-ink hover:opacity-90"
       >
-        <PixelIcon rows={PIXEL_EXPORT} size={13} />
         Export
-        <ChevronIcon className={clsx('transition-transform', open ? '-rotate-90' : 'rotate-90')} />
+        <ChevronIcon className={clsx('transition-transform duration-150 ease-out', open ? '-rotate-90' : 'rotate-90')} />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute top-[calc(100%+6px)] right-0 z-40 w-60 rounded-[4px] border border-line bg-panel p-1 shadow-hard"
+          className="enter-menu absolute top-[calc(100%+6px)] right-0 z-40 w-56 origin-top-right rounded-[12px] border border-line bg-panel p-1 shadow-frame"
         >
-          {actions.map((action, i) => (
+          {actions.map((action) => (
             <button
               key={action.id}
               role="menuitem"
@@ -96,10 +85,9 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
                 setOpen(false)
                 run(action)
               }}
-              className="flex h-9 w-full items-center justify-between rounded-[2px] px-2.5 text-left text-[13px] hover:bg-sunken disabled:opacity-40"
+              className="press flex h-9 w-full items-center rounded-control px-2.5 text-left text-[13px] hover:bg-sunken disabled:opacity-40"
             >
               {action.label}
-              {i === 0 && <span className="text-xs text-mute">{MOD_KEY}E</span>}
             </button>
           ))}
         </div>

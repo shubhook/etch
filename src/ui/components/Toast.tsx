@@ -28,7 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.key}
             className={clsx(
-              'rounded-[4px] border px-3 py-2 text-[13px] shadow-[var(--shadow-hard)]',
+              'enter-fade rounded-control border px-3 py-2 text-[13px] shadow-frame',
               toast.kind === 'error'
                 ? 'border-del-ink bg-del-bg text-del-ink'
                 : 'border-line bg-panel text-ink',

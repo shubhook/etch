@@ -1,20 +1,27 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/geist/wght.css';
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* ---- tokens ---- */
 
+/* Three surfaces: the app background (top bar sits on it), the canvas
+   container, and the floating panels. */
 :root {
   color-scheme: light;
-  --canvas: #e7e7e4;
+  --app: #f7f7f6;
+  --canvas: #ececea;
   --panel: #ffffff;
-  --sunken: #f3f3f1;
-  --line: #d6d6d1;
+  --sunken: #f4f4f3;
+  --fill: #e2e2df;
+  --line: #e3e3e0;
   --ink: #18181a;
   --mute: #6a6a66;
   --accent: #ff5a1f;
   --on-ink: #ffffff;
-  --shadow-color: rgb(24 24 26 / 0.16);
+  --scrim: rgb(24 24 26 / 0.28);
+  --panel-shadow: 0 2px 4px rgb(0 0 0 / 0.04);
+  --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 28px -12px rgb(0 0 0 / 0.22);
   --add-bg: #e6f4ea;
   --add-ink: #146c2e;
   --del-bg: #fbe9e7;
@@ -24,15 +31,19 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --canvas: #111113;
-  --panel: #1b1b1e;
-  --sunken: #141416;
-  --line: #2e2e33;
+  --app: #0f0f11;
+  --canvas: #161619;
+  --panel: #1c1c1f;
+  --sunken: #242428;
+  --fill: #34343a;
+  --line: #2c2c31;
   --ink: #ececee;
   --mute: #8f8f96;
   --accent: #ff6a33;
   --on-ink: #111113;
-  --shadow-color: rgb(0 0 0 / 0.55);
+  --scrim: rgb(0 0 0 / 0.5);
+  --panel-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
+  --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -12px rgb(0 0 0 / 0.7);
   --add-bg: #12301c;
   --add-ink: #7ddc96;
   --del-bg: #3a1714;
@@ -41,23 +52,32 @@
 }
 
 @theme inline {
+  --color-app: var(--app);
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
   --color-sunken: var(--sunken);
+  --color-fill: var(--fill);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-mute: var(--mute);
   --color-accent: var(--accent);
   --color-on-ink: var(--on-ink);
+  --color-scrim: var(--scrim);
   --color-add-bg: var(--add-bg);
   --color-add-ink: var(--add-ink);
   --color-del-bg: var(--del-bg);
   --color-del-ink: var(--del-ink);
   --color-warn: var(--warn);
-  /* One radius shared by floating panels and canvas frames. */
+  /* Floating panels, the canvas container and bento cards share this radius. */
+  --radius-shell: 22px;
+  /* Controls, chips and fields inside panels. */
+  --radius-control: 8px;
+  /* The output frame shown on the canvas. */
   --radius-frame: 8px;
-  /* Crisp drop shadow: offset, no blur. */
-  --shadow-hard: 3px 3px 0 0 var(--shadow-color);
+  --shadow-panel: var(--panel-shadow);
+  --shadow-frame: var(--frame-shadow);
+  --font-mark: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 
 /* ---- base ---- */
@@ -73,7 +93,7 @@
 
   body {
     margin: 0;
-    background: var(--canvas);
+    background: var(--app);
     color: var(--ink);
     font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -96,25 +116,6 @@
   input[type='checkbox'] {
     accent-color: var(--accent);
   }
-}
-
-/* ---- keycap: the one bevelled element in the app ---- */
-
-.keycap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 26px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: #2a2a2f;
-  color: #ececee;
-  font: 500 11px/1 ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: 0.02em;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    inset 0 -2px 0 rgb(0 0 0 / 0.45);
 }
 
 /* ---- code-to-image card ---- */
@@ -184,8 +185,90 @@
   opacity: 0.35;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+/* ---- motion: short ease-out only, matched to what sombra.design uses ---- */
+
+/* Press feedback on small controls (sombra: scale .97, 100ms ease-out). */
+.press {
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out,
+    transform 100ms ease-out;
+}
+
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Large targets move less. */
+.press-lg {
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out,
+    transform 120ms ease-out;
+}
+
+.press-lg:active {
+  transform: scale(0.99);
+}
+
+@keyframes panel-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
   }
+}
+
+@keyframes panel-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.enter-left {
+  animation: panel-in-left 150ms var(--ease-out);
+}
+
+.enter-right {
+  animation: panel-in-right 150ms var(--ease-out);
+}
+
+.enter-fade {
+  animation: fade-in 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* Menus grow from the button that opened them. */
+.enter-menu {
+  animation: menu-in 140ms var(--ease-out);
+}
+
+/* Highlighted code inside the small bento preview. */
+.code-preview pre,
+.code-preview code {
+  margin: 0;
+  background: transparent !important;
+  font: 10.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
 }
