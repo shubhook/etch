@@ -45,6 +45,8 @@ export type CodeTheme = (typeof CODE_THEMES)[number]
 
 export interface CodeState {
   schemaVersion: 1
+  /** Document name, shown in the title pill and used for export file names. Empty = Untitled. */
+  name: string
   code: string
   lang: CodeLang
   theme: CodeTheme
@@ -112,6 +114,7 @@ export type DiffMode = 'text' | 'json'
 
 export interface DiffState {
   schemaVersion: 1
+  name: string
   left: string
   right: string
   mode: DiffMode
@@ -124,6 +127,7 @@ export type BadgeStyle = (typeof BADGE_STYLES)[number]
 
 export interface BadgeState {
   schemaVersion: 1
+  name: string
   label: string
   message: string
   /** Preset name (e.g. "brightgreen") or any CSS color / bare hex. */
@@ -157,4 +161,13 @@ export interface HistoryItem<T extends ToolId = ToolId> {
   label: string
   createdAt: number
   state: ToolStateMap[T]
+}
+
+/**
+ * File name (without extension) for an export: the document name if set,
+ * otherwise the tool's own fallback. Keeps letters, digits, dot, dash, underscore.
+ */
+export function exportBaseName(name: string, fallback: string): string {
+  const base = (name.trim() || fallback.trim()).replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '')
+  return base || 'untitled'
 }

@@ -119,7 +119,7 @@ function HistoryRow({
   onDelete: () => void
 }) {
   const tool = getTool(item.tool)
-  const summary = (tool.describe as (s: unknown) => string)(item.state)
+  const summary = item.state.name.trim() || (tool.describe as (s: unknown) => string)(item.state)
   return (
     <li className="group flex items-center rounded-float hover:bg-sunken">
       <button

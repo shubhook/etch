@@ -9,7 +9,7 @@ import {
   svgSize,
   svgToPngBlob,
 } from '../../core/export.ts'
-import { BADGE_STYLES, type BadgeState } from '../../core/types.ts'
+import { BADGE_STYLES, exportBaseName, type BadgeState } from '../../core/types.ts'
 import { Readout, Row, Slider, SwatchList, TextInput } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
@@ -46,8 +46,7 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
   const size = svgSize(svg)
   const zoom = useZoom(4)
 
-  const filename =
-    [state.label, state.message].filter(Boolean).join('-').replace(/[^\w.-]+/g, '-') || 'badge'
+  const filename = exportBaseName(state.name, [state.label, state.message].filter(Boolean).join('-') || 'badge')
 
   const exports: ExportAction[] = [
     { id: 'svg', label: 'Download SVG', done: `Downloaded ${filename}.svg`, run: () => downloadSvg(svg, `${filename}.svg`) },

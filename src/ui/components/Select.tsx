@@ -172,11 +172,11 @@ export function Select<T extends string>({
         onClick={() => (open ? close() : openMenu(false))}
         onKeyDown={onTriggerKey}
         className={clsx(
-          'press flex h-9 w-full items-center justify-between gap-2 rounded-control border px-3 text-left text-[13px] outline-none',
+          'press flex h-9 w-full items-center gap-1 rounded-control border px-3 text-left text-[13px] outline-none',
           open ? 'border-mute/50 bg-panel' : 'border-line bg-sunken hover:bg-panel',
         )}
       >
-        <span className="truncate">{name(value)}</span>
+        <span className="min-w-0 truncate">{name(value)}</span>
         <ChevronIcon className={clsx('shrink-0 text-mute transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)]', open ? '-rotate-90' : 'rotate-90')} />
       </button>
 

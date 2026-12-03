@@ -19,6 +19,9 @@ export interface ShellContextValue {
   onExported: () => void
   /** Name of the open tool, for the panel header. */
   toolName: string
+  /** The open document's editable name ('' = Untitled). */
+  docName: string
+  setDocName: (name: string) => void
   goHome: () => void
 }
 
@@ -28,6 +31,8 @@ export const ShellContext = createContext<ShellContextValue>({
   titleSlot: null,
   onExported: () => {},
   toolName: '',
+  docName: '',
+  setDocName: () => {},
   goHome: () => {},
 })
 

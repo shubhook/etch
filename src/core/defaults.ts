@@ -2,6 +2,7 @@ import type { BadgeState, CodeState, DiffState, ToolId, ToolStateMap } from './t
 
 export const DEFAULT_CODE: CodeState = {
   schemaVersion: 1,
+  name: '',
   code: `export function debounce<T extends (...args: never[]) => void>(fn: T, ms = 200) {
   let timer: ReturnType<typeof setTimeout> | undefined
   return (...args: Parameters<T>) => {
@@ -29,6 +30,7 @@ export const DEFAULT_CODE: CodeState = {
 
 export const DEFAULT_DIFF: DiffState = {
   schemaVersion: 1,
+  name: '',
   left: `{
   "name": "etch",
   "version": "0.1.0",
@@ -47,6 +49,7 @@ export const DEFAULT_DIFF: DiffState = {
 
 export const DEFAULT_BADGE: BadgeState = {
   schemaVersion: 1,
+  name: '',
   label: 'build',
   message: 'passing',
   color: 'brightgreen',

@@ -117,7 +117,16 @@ function Shell() {
 
   return (
     <ShellContext.Provider
-      value={{ exportSlot, panelTabsSlot, titleSlot, onExported, toolName: tool?.name ?? '', goHome }}
+      value={{
+        exportSlot,
+        panelTabsSlot,
+        titleSlot,
+        onExported,
+        toolName: tool?.name ?? '',
+        docName: tool ? states[tool.id].name : '',
+        setDocName: (name) => tool && update(tool.id, { ...states[tool.id], name } as never),
+        goHome,
+      }}
     >
       {/* Rows size to content: one row of pills on wide screens; on narrow screens a
           second row holds the Presets / Properties tabs. No minimum width, so the

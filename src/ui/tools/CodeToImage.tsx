@@ -9,6 +9,7 @@ import {
   CODE_LANGS,
   CODE_THEMES,
   codeBackgroundCss,
+  exportBaseName,
   type CodeAspect,
   type CodeGradient,
   type CodeLang,
@@ -125,7 +126,8 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   }
 
   // "debounce.ts" exports as "debounce.png", not "debounce.ts.png".
-  const filename = (state.title.trim().replace(/\.[a-z0-9]{1,5}$/i, '') || 'code').replace(/[^\w.-]+/g, '-') + '.png'
+  // Named after the document; otherwise the window title ("debounce.ts" -> "debounce").
+  const filename = exportBaseName(state.name, state.title.trim().replace(/\.[a-z0-9]{1,5}$/i, '') || 'code') + '.png'
   const exports: ExportAction[] = [
     {
       id: 'png',

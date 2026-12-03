@@ -103,30 +103,18 @@ export function SettingsPanel({
           return (
             <section key={section.id}>
               <h3 className="m-0 flex h-8 items-center gap-1">
+                {/* The chevron sits right after the title, not in the far corner. */}
                 <button
                   type="button"
                   aria-expanded={open}
                   aria-controls={bodyId}
                   onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
-                  className="group flex h-8 min-w-0 flex-1 items-center justify-between gap-2 text-left text-[13px] font-semibold"
+                  className="group flex h-8 min-w-0 items-center gap-1 text-left text-[13px] font-semibold"
                 >
-                  {section.title}
-                  {!section.action && <Chevron open={open} />}
+                  <span className="truncate">{section.title}</span>
+                  <Chevron open={open} />
                 </button>
-                {section.action && (
-                  <>
-                    {section.action}
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
-                      className="group flex h-8 items-center"
-                    >
-                      <Chevron open={open} />
-                    </button>
-                  </>
-                )}
+                {section.action && <span className="ml-auto flex">{section.action}</span>}
               </h3>
               {open && (
                 <div id={bodyId} className="flex flex-col gap-2 pt-1">

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { INSET, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
@@ -37,7 +37,7 @@ export function ToolLayout({
   right: PanelSection[]
   exports: ExportAction[]
 }) {
-  const { exportSlot, panelTabsSlot, titleSlot, toolName } = useShell()
+  const { exportSlot, panelTabsSlot, titleSlot, toolName, docName, setDocName } = useShell()
   const narrow = useNarrow()
   const [openSide, setOpenSide] = useState<Side | null>(null)
   const [collapsed, setCollapsed] = useCollapsed()
@@ -81,10 +81,19 @@ export function ToolLayout({
       {titleSlot &&
         createPortal(
           <h1
-            className="m-0 flex h-13 min-w-0 items-center rounded-pill border border-line bg-panel px-5 text-[14px] font-medium shadow-panel"
+            className={clsx('m-0 flex h-13 min-w-0 items-center gap-1 rounded-pill border border-line bg-panel pr-2 text-[14px] font-medium shadow-panel', narrow ? 'pl-2' : 'pl-5')}
             style={narrow ? undefined : { transform: `translateX(${(canvasLeft - canvasRight) / 2}px)` }}
           >
-            <span className="truncate">{toolName}</span>
+            {/* Below 960px there's only room for the document name. */}
+            {!narrow && (
+              <>
+                <span className="shrink-0 text-mute">{toolName}</span>
+                <span className="shrink-0 text-mute/60" aria-hidden="true">
+                  /
+                </span>
+              </>
+            )}
+            <DocNameInput value={docName} onChange={setDocName} />
           </h1>,
           titleSlot,
         )}
@@ -242,4 +251,45 @@ function useCollapsed(): [Record<Side, boolean>, (next: Record<Side, boolean>) =
     }
   }
   return [collapsed, set]
+}
+
+/**
+ * The document name in the title pill: plain text until you click it, then an
+ * input that grows with its content. Enter keeps the edit, Escape reverts it.
+ * The name becomes the export file name.
+ */
+function DocNameInput({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const before = useRef(value)
+  return (
+    // The hidden span sizes the grid cell, so the input is exactly as wide as its text.
+    <span className="inline-grid min-w-0 max-w-[280px]">
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1 truncate px-2 whitespace-pre">
+        {value || 'Untitled'}
+      </span>
+      <input
+        aria-label={`Document name`}
+        // size=1 drops the input's default ~20-character width; the span sizes it.
+        size={1}
+        value={value}
+        placeholder="Untitled"
+        maxLength={80}
+        spellCheck={false}
+        autoComplete="off"
+        onFocus={(e) => {
+          before.current = value
+          e.currentTarget.select()
+        }}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            onChange(before.current)
+            e.currentTarget.blur()
+          }
+        }}
+        onBlur={() => value !== value.trim() && onChange(value.trim())}
+        className="col-start-1 row-start-1 h-9 w-full min-w-0 rounded-control bg-transparent px-2 text-ink outline-none placeholder:text-ink hover:bg-sunken focus:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent"
+      />
+    </span>
+  )
 }
