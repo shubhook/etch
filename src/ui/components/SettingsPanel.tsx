@@ -62,7 +62,7 @@ export function SettingsPanel({
       )}
     >
       <div className="flex shrink-0 items-center justify-between pt-2 pr-2 pl-4">
-        <h2 className="m-0 text-[14px] font-semibold">{title}</h2>
+        <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>
         <IconButton label={`Hide ${title.toLowerCase()} panel`} onClick={onCollapse} className="rounded-full">
           <SidebarIcon side={side} />
         </IconButton>
@@ -88,7 +88,7 @@ export function SettingsPanel({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4">
+      <div className="flex min-h-0 flex-col gap-6 overflow-y-auto px-4 pt-3 pb-4">
         {visible.map((section, i) => {
           const open = openState[section.id] ?? (!collapseMost || i < OPEN_BY_DEFAULT)
           const bodyId = `section-${section.id}`
@@ -100,10 +100,10 @@ export function SettingsPanel({
                   aria-expanded={open}
                   aria-controls={bodyId}
                   onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
-                  className="flex h-9 w-full items-center justify-between text-left text-[14px] font-semibold"
+                  className="group flex h-8 w-full items-center justify-between text-left text-[13px] font-semibold"
                 >
                   {section.title}
-                  <motion.span className="flex text-mute" initial={false} animate={{ rotate: open ? 90 : 0 }} transition={MOVE}>
+                  <motion.span className="flex text-mute/60 group-hover:text-mute" initial={false} animate={{ rotate: open ? 90 : 0 }} transition={MOVE}>
                     <ChevronIcon />
                   </motion.span>
                 </button>
