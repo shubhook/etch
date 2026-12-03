@@ -8,7 +8,6 @@ import {
   CODE_THEMES,
   codeBackgroundCss,
   exportBaseName,
-  type CodeLang,
   type CodeState,
   type CodeTheme,
 } from '../../core/types.ts'
@@ -29,25 +28,10 @@ import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
 import { nextPaint, useSmooth, useSmoothNumber } from '../useSmooth.ts'
 import { aspectBox, frameSections, SCALES, useElementSize } from './frame.tsx'
+import { LANG_NAMES } from './langNames.ts'
 import type { ToolProps } from './types.ts'
 import { MOVE } from '../motion.ts'
 
-export const LANG_NAMES: Record<CodeLang, string> = {
-  typescript: 'TypeScript',
-  javascript: 'JavaScript',
-  tsx: 'TSX',
-  jsx: 'JSX',
-  python: 'Python',
-  json: 'JSON',
-  html: 'HTML',
-  css: 'CSS',
-  bash: 'Bash',
-  go: 'Go',
-  rust: 'Rust',
-  sql: 'SQL',
-  yaml: 'YAML',
-  markdown: 'Markdown',
-}
 const THEME_NAMES: Record<CodeTheme, string> = {
   nord: 'Nord',
   dracula: 'Dracula',

@@ -1,14 +1,24 @@
 // Shiki highlighter singleton. Created on first use; themes and grammars are
 // imported individually so the bundle only carries what the app offers.
 
-import { createHighlighterCore, type HighlighterCore } from 'shiki/core'
-import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
+// Shiki itself is imported dynamically too, so it stays out of the main bundle
+// until something is highlighted.
+import type { HighlighterCore } from 'shiki/core'
 import type { CodeLang, CodeTheme } from './types.ts'
 
 let highlighterPromise: Promise<HighlighterCore> | null = null
 
 export function getHighlighter(): Promise<HighlighterCore> {
-  highlighterPromise ??= createHighlighterCore({
+  highlighterPromise ??= loadHighlighter()
+  return highlighterPromise
+}
+
+async function loadHighlighter(): Promise<HighlighterCore> {
+  const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([
+    import('shiki/core'),
+    import('shiki/engine/javascript'),
+  ])
+  return createHighlighterCore({
     themes: [
       import('shiki/themes/nord.mjs'),
       import('shiki/themes/dracula.mjs'),
@@ -41,7 +51,6 @@ export function getHighlighter(): Promise<HighlighterCore> {
     ],
     engine: createJavaScriptRegexEngine(),
   })
-  return highlighterPromise
 }
 
 export async function highlightToHtml(code: string, lang: CodeLang, theme: CodeTheme): Promise<string> {

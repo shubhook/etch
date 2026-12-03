@@ -1,7 +1,8 @@
 // The one export pipeline every tool calls into: downloads, rasterizing,
 // and clipboard writes. Browser-only (uses DOM, canvas, Clipboard API).
 
-import { toBlob as htmlToBlob } from 'html-to-image'
+// html-to-image loads on the first image export (see nodeToPngBlob).
+import type { toBlob as htmlToBlob } from 'html-to-image'
 
 type HtmlToImageOptions = NonNullable<Parameters<typeof htmlToBlob>[1]>
 
@@ -89,7 +90,8 @@ export async function nodeToPngBlob(
   options: RasterOptions & Omit<HtmlToImageOptions, 'pixelRatio' | 'backgroundColor'> = {},
 ): Promise<Blob> {
   const { scale = 2, background, ...rest } = options
-  const blob = await htmlToBlob(node, {
+  const { toBlob } = await import('html-to-image')
+  const blob = await toBlob(node, {
     pixelRatio: scale,
     backgroundColor: background,
     cacheBust: true,
