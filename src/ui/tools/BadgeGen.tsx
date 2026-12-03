@@ -12,6 +12,7 @@ import {
 import { BADGE_STYLES, exportBaseName, type BadgeState } from '../../core/types.ts'
 import { Readout, Row, Slider, SwatchList, TextInput } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
+import { DropIcon, ShapeIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
@@ -70,6 +71,7 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
   const left: PanelSection[] = [
     {
       id: 'style',
+      icon: ShapeIcon,
       title: 'Style',
       controls: 1,
       content: (
@@ -87,6 +89,7 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
     },
     {
       id: 'color',
+      icon: DropIcon,
       title: 'Color',
       controls: 1,
       content: (

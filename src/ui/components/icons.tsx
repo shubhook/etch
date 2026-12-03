@@ -111,6 +111,47 @@ export const SidebarIcon = ({ side, ...p }: IconProps & { side: 'left' | 'right'
   </Stroke>
 )
 
+// Section icons for the collapsed left rail.
+export const AspectIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="2.75" y="5.75" width="14.5" height="8.5" rx="1.5" />
+    <path d="M5.75 8.75v2.5h2.5M14.25 11.25v-2.5h-2.5" />
+  </Stroke>
+)
+
+export const ThemeIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <path d="m7.5 6.5-3.75 3.5 3.75 3.5M12.5 6.5l3.75 3.5-3.75 3.5" />
+  </Stroke>
+)
+
+export const FillIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="3.25" y="3.25" width="13.5" height="13.5" rx="2.5" />
+    <rect x="6.25" y="6.25" width="7.5" height="7.5" rx="1" fill="currentColor" stroke="none" />
+  </Stroke>
+)
+
+export const GradientIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="3.25" y="3.25" width="13.5" height="13.5" rx="2.5" />
+    <path d="M3.5 13.5 13.5 3.5M7 16.5l9.5-9.5" />
+  </Stroke>
+)
+
+export const ShapeIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="1.75" y="6.25" width="16.5" height="7.5" rx="2" />
+    <path d="M8.5 6.25v7.5" />
+  </Stroke>
+)
+
+export const DropIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <path d="M10 2.75s5 5.25 5 8.75a5 5 0 0 1-10 0c0-3.5 5-8.75 5-8.75Z" />
+  </Stroke>
+)
+
 export const ArrowLeftIcon = (p: IconProps) => (
   <Stroke size={18} {...p}>
     <path d="M16 10H4.5M9 5.5 4.5 10 9 14.5" />

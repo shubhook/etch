@@ -86,7 +86,7 @@ function Shell() {
     if (!current) return
     copyTextToClipboard(permalinkUrl(current)).then(
       () => {
-        toast('Link copied')
+        toast.success('Link copied')
         onExported()
       },
       (err: unknown) => toast.error(err instanceof Error ? err.message : String(err)),
@@ -189,11 +189,10 @@ function Shell() {
         theme={theme}
         position="bottom-right"
         offset={16}
+        // Sonner's own success/error/warning/info colors; only shape and type are ours.
+        richColors
         toastOptions={{
           style: {
-            background: 'var(--panel)',
-            color: 'var(--ink)',
-            border: '1px solid var(--line)',
             borderRadius: 12,
             boxShadow: 'var(--frame-shadow)',
             fontSize: 13,

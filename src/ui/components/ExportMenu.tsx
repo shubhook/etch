@@ -29,7 +29,8 @@ export function useRunAction() {
     }
     Promise.resolve(result).then(
       () => {
-        toast(action.done)
+        // Every export is a download or a copy that finished: a success toast.
+        toast.success(action.done)
         onExported()
       },
       (err: unknown) => toast.error(err instanceof Error ? err.message : String(err)),

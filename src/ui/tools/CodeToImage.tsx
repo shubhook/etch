@@ -27,7 +27,7 @@ import {
   TextInput,
 } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
-import { PlusIcon } from '../components/icons.tsx'
+import { AspectIcon, FillIcon, GradientIcon, PlusIcon, ThemeIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
@@ -155,6 +155,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const left: PanelSection[] = [
     {
       id: 'aspect',
+      icon: AspectIcon,
       title: 'Aspect ratio',
       controls: 1,
       content: (
@@ -173,6 +174,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
     },
     {
       id: 'theme',
+      icon: ThemeIcon,
       title: 'Theme',
       controls: 1,
       content: (
@@ -186,6 +188,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
     },
     {
       id: 'background',
+      icon: FillIcon,
       title: 'Background',
       controls: 1,
       action: (
@@ -226,6 +229,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
     },
     {
       id: 'gradient',
+      icon: GradientIcon,
       title: 'Gradient',
       controls: 1,
       content: (

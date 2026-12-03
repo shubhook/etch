@@ -7,6 +7,7 @@ import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
 import { IconButton } from './controls.tsx'
 import { SidebarIcon } from './icons.tsx'
+import { LeftRail, RAIL_WIDTH } from './LeftRail.tsx'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
 
 type Side = 'left' | 'right'
@@ -18,9 +19,11 @@ const SIDE_LABEL: Record<Side, string> = { left: 'Presets', right: 'Properties' 
  * sections for each side, and export actions. A side with no sections mounts
  * no panel, and the canvas takes that width.
  *
- * Wide viewports show both panels at full height. A hidden panel shrinks into
- * a small reopen pill at the top of its own slot; the canvas does not resize. Narrow viewports show one panel at a time, picked with tabs
- * in the top bar, over a scrim.
+ * Wide viewports show both panels at full height. Hiding the left panel turns
+ * it into a narrow rail of section buttons (hover or click for a flyout) and
+ * the canvas grows into the freed space. Hiding the right panel leaves a small
+ * reopen pill in its slot and the canvas keeps its size. Narrow viewports show
+ * one panel at a time, picked with tabs in the top bar, over a scrim.
  */
 export function ToolLayout({
   toolId,
@@ -49,9 +52,10 @@ export function ToolLayout({
   const showLeft = hasLeft && (narrow ? openSide === 'left' : !collapsed.left)
   const showRight = hasRight && (narrow ? openSide === 'right' : !collapsed.right)
 
-  // The canvas keeps its slot when a panel is hidden: the reopen pill sits in
-  // the empty slot, and nothing floats over the canvas.
-  const canvasLeft = narrow || !hasLeft ? INSET : INSET + LEFT_PANEL_WIDTH + INSET
+  // Left: the canvas grows into the space a collapsed panel frees, up to the rail.
+  // Right: the canvas keeps its slot; the reopen pill sits in the empty slot.
+  const canvasLeft =
+    narrow || !hasLeft ? INSET : INSET + (collapsed.left ? RAIL_WIDTH : LEFT_PANEL_WIDTH) + INSET
   const canvasRight = narrow || !hasRight ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
 
   // Narrow: the header button closes the overlay. Wide: it collapses the panel.
@@ -69,7 +73,7 @@ export function ToolLayout({
     <>
       <main
         aria-label="Canvas"
-        className="absolute top-0 overflow-auto rounded-shell bg-canvas"
+        className="absolute top-0 overflow-auto rounded-shell bg-canvas transition-[left] duration-200 ease-in-out motion-reduce:transition-none"
         style={{ left: canvasLeft, right: canvasRight, bottom: INSET }}
       >
         {canvas}
@@ -81,7 +85,7 @@ export function ToolLayout({
       {titleSlot &&
         createPortal(
           <h1
-            className={clsx('m-0 flex h-13 min-w-0 items-center gap-1 rounded-pill border border-line bg-panel pr-2 text-[14px] font-medium shadow-panel', narrow ? 'pl-2' : 'pl-5')}
+            className={clsx('m-0 flex h-13 min-w-0 items-center gap-1 rounded-pill transition-transform duration-200 ease-in-out motion-reduce:transition-none border border-line bg-panel pr-2 text-[14px] font-medium shadow-panel', narrow ? 'pl-2' : 'pl-5')}
             style={narrow ? undefined : { transform: `translateX(${(canvasLeft - canvasRight) / 2}px)` }}
           >
             {/* Below 960px there's only room for the document name. */}
@@ -100,7 +104,7 @@ export function ToolLayout({
 
       {toolbar && (
         <div
-          className="pointer-events-none absolute flex justify-center"
+          className="pointer-events-none absolute flex justify-center transition-[left] duration-200 ease-in-out motion-reduce:transition-none"
           style={{ left: canvasLeft, right: canvasRight, bottom: INSET + 12 }}
         >
           <div className="pointer-events-auto">{toolbar}</div>
@@ -153,7 +157,7 @@ export function ToolLayout({
       <AnimatePresence initial={false}>
         {!narrow &&
           sides
-            .filter((side) => collapsed[side])
+            .filter((side) => side === 'right' && collapsed[side])
             .map((side) => (
               <motion.div
                 key={`${toolId}-${side}-pill`}
@@ -170,6 +174,18 @@ export function ToolLayout({
                 </IconButton>
               </motion.div>
             ))}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {!narrow && hasLeft && collapsed.left && (
+          <LeftRail
+            key={`${toolId}-rail`}
+            sections={left}
+            label={`${toolName} presets`}
+            inset={INSET}
+            onExpand={() => show('left')}
+          />
+        )}
       </AnimatePresence>
 
       {narrow && sides.length > 0 && panelTabsSlot &&

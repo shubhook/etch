@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { ENTER, EXIT, MOVE } from '../motion.ts'
 import { IconButton } from './controls.tsx'
 import { ChevronIcon, CloseIcon, SidebarIcon } from './icons.tsx'
@@ -12,8 +12,10 @@ export interface PanelSection {
   controls: number
   /** Sub-tab this section belongs to when the panel switches to tabs. */
   tab?: string
-  /** Optional header button next to the chevron, e.g. a "+" that adds an item. */
+  /** Optional header button, e.g. a "+" that adds an item. */
   action?: ReactNode
+  /** Icon for the collapsed left rail. */
+  icon?: ComponentType<{ size?: number }>
   content: ReactNode
 }
 
