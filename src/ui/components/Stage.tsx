@@ -1,7 +1,9 @@
+import { motion } from 'motion/react'
 import clsx from 'clsx'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FitIcon, MinusIcon, PlusIcon } from './icons.tsx'
 import { IconButton } from './controls.tsx'
+import { TAP, TAP_TRANSITION } from '../motion.ts'
 
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
 /** Space kept clear around the frame inside the canvas. */
@@ -120,14 +122,16 @@ export function ZoomToolbar({ zoom }: { zoom: Zoom }) {
       <IconButton label="Zoom out" onClick={zoom.zoomOut}>
         <MinusIcon />
       </IconButton>
-      <button
+      <motion.button
+        whileTap={TAP}
+        transition={TAP_TRANSITION}
         type="button"
         onClick={zoom.actual}
         title="Actual size"
-        className="press h-9 min-w-16 rounded-control px-2 font-mono text-xs tabular-nums text-mute hover:bg-sunken hover:text-ink"
+        className="h-9 min-w-16 rounded-control px-2 font-mono text-xs tabular-nums text-mute hover:bg-sunken hover:text-ink"
       >
         {pct}
-      </button>
+      </motion.button>
       <IconButton label="Zoom in" onClick={zoom.zoomIn}>
         <PlusIcon />
       </IconButton>

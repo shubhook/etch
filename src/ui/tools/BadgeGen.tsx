@@ -16,6 +16,7 @@ import { DropIcon, ShapeIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
+import { useSmoothNumber } from '../useSmooth.ts'
 import type { ToolProps } from './types.ts'
 
 const PNG_SCALE = 4
@@ -44,6 +45,14 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
   const set = <K extends keyof BadgeState>(key: K, value: BadgeState[K]) => onChange({ ...state, [key]: value })
 
   const svg = useMemo(() => buildBadgeSvg(state), [state])
+  // The canvas preview eases size changes: the SVG is rebuilt each frame from
+  // spring-eased font size and padding. Exports and readouts use the exact state.
+  const [fontSize] = useSmoothNumber(state.fontSize, 0.05)
+  const [padding] = useSmoothNumber(state.padding, 0.05)
+  const previewSvg = useMemo(
+    () => buildBadgeSvg({ ...state, fontSize: Math.round(fontSize * 20) / 20, padding: Math.round(padding * 20) / 20 }),
+    [state, fontSize, padding],
+  )
   const size = svgSize(svg)
   const zoom = useZoom(4)
 
@@ -163,7 +172,7 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
   const canvas = (
     <Stage zoom={zoom} frameClassName="rounded-frame border border-line bg-panel p-8 shadow-frame">
       {/* buildBadgeSvg escapes all user text, so injecting it is safe. */}
-      <div className="flex leading-none" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="flex leading-none" dangerouslySetInnerHTML={{ __html: previewSvg }} />
     </Stage>
   )
 

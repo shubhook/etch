@@ -150,6 +150,16 @@
     color: inherit;
   }
 
+  /* Hover color fades stay in CSS so they follow the theme's color variables.
+     Movement (press, slides, size changes) is all Motion. */
+  button {
+    transition:
+      background-color 120ms ease,
+      color 120ms ease,
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+
   :focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
@@ -215,10 +225,14 @@
   outline: none;
 }
 
-/* Line numbers. The gutter is always rendered, collapsed to zero width when
-   off, so toggling animates: the numbers slide in from the left and fade up
-   while the code (and the caret layer above it) eases over to make room.
-   On-screen movement, so ease-in-out, 200ms. */
+/* Line numbers. The gutter is always rendered and scaled by --ln (0 = off,
+   1 = on), which Motion animates on the .code-editor element: the numbers
+   slide in from the left and fade up while the code and the caret layer above
+   it ease over to make room. */
+.code-editor {
+  --ln: 0;
+}
+
 .code-editor pre.shiki code {
   counter-reset: line;
 }
@@ -228,72 +242,20 @@
   content: counter(line);
   display: inline-block;
   overflow: hidden;
-  width: 0;
-  margin-right: 0;
+  width: calc(var(--ln-width, 2ch) * var(--ln));
+  margin-right: calc(12px * var(--ln));
   text-align: right;
   vertical-align: top;
-  opacity: 0;
-  transform: translateX(-8px);
-  transition:
-    width 200ms var(--ease-in-out),
-    margin-right 200ms var(--ease-in-out),
-    opacity 200ms var(--ease-in-out),
-    transform 200ms var(--ease-in-out);
-}
-
-.code-editor.with-line-numbers pre.shiki .line::before {
-  width: var(--ln-width, 2ch);
-  margin-right: 12px;
-  opacity: 0.35;
-  transform: none;
+  opacity: calc(0.35 * var(--ln));
+  transform: translateX(calc(-8px * (1 - var(--ln))));
 }
 
 .code-editor textarea {
-  transition: padding-left 200ms var(--ease-in-out);
+  padding-left: calc((var(--ln-width, 2ch) + 12px) * var(--ln));
 }
 
-.code-editor.with-line-numbers textarea {
-  padding-left: calc(var(--ln-width, 2ch) + 12px);
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .code-editor pre.shiki .line::before {
-    transition: opacity 200ms ease;
-    transform: none;
-  }
-
-  .code-editor textarea {
-    transition: none;
-  }
-}
-
-/* ---- motion: CSS handles hover and press; enter/exit animations use motion (src/ui/motion.ts) ---- */
-
-/* Press feedback (scale .97). Color changes use plain ease; the press uses a
-   strong ease-out so the scale lands at once. */
-.press {
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    box-shadow 120ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.press:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-/* Large targets move less. */
-.press-lg {
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    transform 160ms var(--ease-out);
-}
-
-.press-lg:active {
-  transform: scale(0.99);
-}
+/* ---- motion: every movement is Motion (src/ui/motion.ts); CSS keeps only color fades ---- */
 
 /* Slightly raised buttons. The lift drops away while pressed. */
 .raised-primary {
@@ -309,13 +271,7 @@
   box-shadow: none;
 }
 
-/* Reduced motion: drop movement, keep color and opacity changes. */
-@media (prefers-reduced-motion: reduce) {
-  .press:active:not(:disabled),
-  .press-lg:active {
-    transform: none;
-  }
-}
+
 
 
 
@@ -341,4 +297,12 @@
 :root[data-theme='dark'] .checker {
   background-color: #2a2a2e;
   background-image: conic-gradient(#1f1f22 25%, transparent 0 50%, #1f1f22 0 75%, transparent 0);
+}
+
+/* Theme spread: Motion animates the new snapshot's clip-path; turn off the
+   browser's default crossfade so the old theme doesn't fade out. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

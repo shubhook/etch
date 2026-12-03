@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { ENTER, EXIT, MOVE } from '../motion.ts'
+import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
 import { ActivePill, IconButton } from './controls.tsx'
 import { ChevronIcon, CloseIcon, SidebarIcon } from './icons.tsx'
 
@@ -83,21 +83,23 @@ export function SettingsPanel({
       {useTabs && (
         <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-float bg-sunken p-1">
           {tabs.map((t) => (
-            <button
+            <motion.button
+              whileTap={TAP}
+              transition={TAP_TRANSITION}
               key={t}
               role="tab"
               type="button"
               aria-selected={t === tab}
               onClick={() => setTab(t)}
               className={clsx(
-                'press group relative h-9 flex-1 rounded-control text-[13px] font-medium',
+                'group relative h-9 flex-1 rounded-control text-[13px] font-medium',
               )}
             >
               {t === tab && <ActivePill group={pillGroup} />}
               <span className={clsx('relative transition-colors duration-200 ease-in-out', t === tab ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
                 {t}
               </span>
-            </button>
+            </motion.button>
           ))}
         </div>
       )}

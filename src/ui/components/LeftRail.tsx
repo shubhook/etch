@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { ENTER, EXIT } from '../motion.ts'
+import { ENTER, EXIT, TAP, TAP_TRANSITION } from '../motion.ts'
 import { IconButton } from './controls.tsx'
 import { SidebarIcon } from './icons.tsx'
 import type { PanelSection } from './SettingsPanel.tsx'
@@ -120,7 +120,9 @@ export function LeftRail({
           const Icon = s.icon
           const active = s.id === openId
           return (
-            <button
+            <motion.button
+              whileTap={TAP}
+              transition={TAP_TRANSITION}
               key={s.id}
               type="button"
               aria-label={s.title}
@@ -130,12 +132,12 @@ export function LeftRail({
               onPointerLeave={scheduleClose}
               onClick={(e) => (active ? close() : open(s.id, e.currentTarget, warm.current))}
               className={clsx(
-                'press flex size-9 items-center justify-center rounded-control',
+                'flex size-9 items-center justify-center rounded-control',
                 active ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken hover:text-ink',
               )}
             >
               {Icon ? <Icon size={18} /> : <span className="text-[13px] font-semibold">{s.title[0]}</span>}
-            </button>
+            </motion.button>
           )
         })}
       </div>

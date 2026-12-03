@@ -1,5 +1,7 @@
 import clsx from 'clsx'
-import { MotionConfig } from 'motion/react'
+import { animateView } from 'motion'
+import { MotionConfig, motion } from 'motion/react'
+import { flushSync } from 'react-dom'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast, Toaster } from 'sonner'
 import { DEFAULTS } from '../core/defaults.ts'
@@ -10,6 +12,7 @@ import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
 import { IconButton } from './components/controls.tsx'
 import { ArrowLeftIcon, LinkIcon, Mark, MoonIcon, SunIcon } from './components/icons.tsx'
 import { Home } from './Home.tsx'
+import { EASE_OUT, TAP, TAP_TRANSITION } from './motion.ts'
 import { ShellContext, useNarrow } from './shell.ts'
 import { useTheme } from './theme.ts'
 import { getTool } from './tools/registry.ts'
@@ -137,15 +140,17 @@ function Shell() {
           <div className={clsx('grid items-center gap-2', narrow ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[1fr_auto_1fr]')}>
             <div className="flex min-w-0 items-center gap-2">
               {tool ? (
-                <button
+                <motion.button
+                  whileTap={TAP}
+                  transition={TAP_TRANSITION}
                   type="button"
                   onClick={goHome}
                   aria-label="Back to tools"
                   title="Back to tools"
-                  className="press flex size-13 shrink-0 items-center justify-center rounded-pill border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
+                  className="flex size-13 shrink-0 items-center justify-center rounded-pill border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
                 >
                   <ArrowLeftIcon />
-                </button>
+                </motion.button>
               ) : (
                 <div className={PILL}>
                   <h1 className="m-0 flex h-9 items-center gap-2 px-2 text-[14px] font-normal">
@@ -166,7 +171,7 @@ function Shell() {
                     <LinkIcon />
                   </IconButton>
                 )}
-                <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
+                <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={(e) => switchTheme(e.currentTarget, toggleTheme)}>
                   {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
                 </IconButton>
                 {tool && <div ref={setExportSlot} className="ml-1" />}
@@ -206,4 +211,23 @@ function Shell() {
 
 function Wordmark() {
   return <span className="font-mark text-[16px] font-semibold tracking-[-0.02em] text-ink">etch</span>
+}
+
+/**
+ * Theme switch as a spread: the new theme is revealed by a circle growing from
+ * the toggle button until it covers the window (Motion drives the browser's
+ * view transition). The old theme stays fully opaque underneath, so nothing
+ * dissolves. Falls back to an instant switch without View Transitions or with
+ * reduced motion.
+ */
+function switchTheme(button: HTMLElement, toggle: () => void) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduce || typeof document.startViewTransition !== 'function') return toggle()
+  const r = button.getBoundingClientRect()
+  const x = r.left + r.width / 2
+  const y = r.top + r.height / 2
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+  animateView(() => flushSync(toggle))
+    .new({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] }, { duration: 0.5, ease: EASE_OUT })
+    .old({ opacity: [1, 1] }, { duration: 0.5 })
 }

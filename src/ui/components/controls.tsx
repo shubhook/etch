@@ -3,10 +3,10 @@
 // are at least 36px tall.
 
 import clsx from 'clsx'
-import { motion } from 'motion/react'
+import { motion, type HTMLMotionProps } from 'motion/react'
 import { useId } from 'react'
-import { MOVE } from '../motion.ts'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { MOVE, SLIDE, TAP, TAP_TRANSITION } from '../motion.ts'
+import type { ReactNode } from 'react'
 
 export function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
@@ -83,11 +83,11 @@ export function Toggle({
           checked ? 'raised-primary bg-primary' : 'bg-fill',
         )}
       >
-        <span
-          className={clsx(
-            'size-4 rounded-control bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none',
-            checked && 'translate-x-4',
-          )}
+        <motion.span
+          className="size-4 rounded-control bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)]"
+          initial={false}
+          animate={{ x: checked ? 16 : 0 }}
+          transition={MOVE}
         />
       </span>
     </button>
@@ -109,14 +109,16 @@ export function Segmented<T extends string>({
   return (
     <div role="radiogroup" aria-label={label} className="flex h-9 rounded-float border border-line bg-sunken p-1">
       {options.map((o) => (
-        <button
+        <motion.button
+          whileTap={TAP}
+          transition={TAP_TRANSITION}
           key={o.value}
           type="button"
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'press group relative flex-1 rounded-control px-2 text-[13px] font-medium',
+            'group relative flex-1 rounded-control px-2 text-[13px] font-medium',
           )}
         >
           {o.value === value && <ActivePill group={group} />}
@@ -124,7 +126,7 @@ export function Segmented<T extends string>({
           <span className={clsx('relative transition-colors duration-200 ease-in-out', o.value === value ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
             {o.label}
           </span>
-        </button>
+        </motion.button>
       ))}
     </div>
   )
@@ -134,13 +136,15 @@ export function Button({
   variant = 'default',
   className,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'default' | 'primary' | 'ghost' }) {
+}: HTMLMotionProps<'button'> & { variant?: 'default' | 'primary' | 'ghost' }) {
   return (
-    <button
+    <motion.button
+      whileTap={TAP}
+      transition={TAP_TRANSITION}
       type="button"
       {...rest}
       className={clsx(
-        'press inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 text-[13px] disabled:opacity-40',
+        'inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 text-[13px] disabled:opacity-40',
         variant === 'primary' && 'raised-primary bg-primary font-medium text-on-primary hover:bg-primary-hover',
         variant === 'default' && 'raised border border-line bg-panel font-medium hover:bg-sunken',
         variant === 'ghost' && 'text-mute hover:bg-sunken hover:text-ink',
@@ -154,15 +158,17 @@ export function IconButton({
   label,
   className,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+}: HTMLMotionProps<'button'> & { label: string }) {
   return (
-    <button
+    <motion.button
+      whileTap={TAP}
+      transition={TAP_TRANSITION}
       type="button"
       aria-label={label}
       title={label}
       {...rest}
       className={clsx(
-        'press inline-flex size-9 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink disabled:opacity-40',
+        'inline-flex size-9 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink disabled:opacity-40',
         className,
       )}
     />
@@ -209,12 +215,14 @@ export function Slider({
       {/* The fill is a full-width layer slid left by the unfilled share, so value
           changes animate on transform only (a short, interruptible transition
           that glides between steps while dragging). The marker rides its edge. */}
-      <div
-        className="absolute inset-0 bg-fill transition-transform duration-150 ease-out motion-reduce:transition-none"
-        style={{ transform: `translateX(${pct - 100}%)` }}
+      <motion.div
+        className="absolute inset-0 bg-fill"
+        initial={false}
+        animate={{ x: `${pct - 100}%` }}
+        transition={SLIDE}
       >
         <div className="absolute inset-y-2 right-0 w-1 rounded-full bg-accent/40 opacity-0 transition-opacity duration-100 ease-out group-hover:opacity-100" />
-      </div>
+      </motion.div>
       <label
         htmlFor={id}
         className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[13px] text-mute"
@@ -261,14 +269,16 @@ export function SwatchList<T extends string>({
       {options.map((o) => {
         const selected = o.value === value
         return (
-          <button
+          <motion.button
+            whileTap={TAP}
+            transition={TAP_TRANSITION}
             key={o.value}
             type="button"
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(o.value)}
             className={clsx(
-              'press flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium',
+              'flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium',
               selected ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
             )}
           >
@@ -277,7 +287,7 @@ export function SwatchList<T extends string>({
             )}
             <span className="min-w-0 flex-1 truncate">{o.name}</span>
             {o.hint && <span className="shrink-0 font-mono text-[12px] text-mute tabular-nums">{o.hint}</span>}
-          </button>
+          </motion.button>
         )
       })}
     </div>

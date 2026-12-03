@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { INSET, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
-import { ENTER, EXIT } from '../motion.ts'
+import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
 import { ActivePill, IconButton } from './controls.tsx'
 import { SidebarIcon } from './icons.tsx'
 import { LeftRail, RAIL_WIDTH } from './LeftRail.tsx'
@@ -71,22 +71,27 @@ export function ToolLayout({
 
   return (
     <>
-      <main
+      <motion.main
         aria-label="Canvas"
-        className="absolute top-0 overflow-auto rounded-shell bg-canvas transition-[left] duration-200 ease-in-out motion-reduce:transition-none"
-        style={{ left: canvasLeft, right: canvasRight, bottom: INSET }}
+        className="absolute top-0 overflow-auto rounded-shell bg-canvas"
+        style={{ right: canvasRight, bottom: INSET }}
+        initial={false}
+        animate={{ left: canvasLeft }}
+        transition={MOVE}
       >
         {canvas}
-      </main>
+      </motion.main>
 
       {/* Tool name pill in the top row. Wide: centered over the canvas column
           (shifted by the difference between the two panel widths). Narrow: next
           to the back button, truncating if space runs out. */}
       {titleSlot &&
         createPortal(
-          <h1
-            className={clsx('m-0 flex h-13 min-w-0 items-center gap-1 rounded-pill transition-transform duration-200 ease-in-out motion-reduce:transition-none border border-line bg-panel pr-2 text-[14px] font-medium shadow-panel', narrow ? 'pl-2' : 'pl-5')}
-            style={narrow ? undefined : { transform: `translateX(${(canvasLeft - canvasRight) / 2}px)` }}
+          <motion.h1
+            className={clsx('m-0 flex h-13 min-w-0 items-center gap-1 rounded-pill border border-line bg-panel pr-2 text-[14px] font-medium shadow-panel', narrow ? 'pl-2' : 'pl-5')}
+            initial={false}
+            animate={{ x: narrow ? 0 : (canvasLeft - canvasRight) / 2 }}
+            transition={MOVE}
           >
             {/* Below 960px there's only room for the document name. */}
             {!narrow && (
@@ -98,17 +103,20 @@ export function ToolLayout({
               </>
             )}
             <DocNameInput value={docName} onChange={setDocName} />
-          </h1>,
+          </motion.h1>,
           titleSlot,
         )}
 
       {toolbar && (
-        <div
-          className="pointer-events-none absolute flex justify-center transition-[left] duration-200 ease-in-out motion-reduce:transition-none"
-          style={{ left: canvasLeft, right: canvasRight, bottom: INSET + 12 }}
+        <motion.div
+          className="pointer-events-none absolute flex justify-center"
+          style={{ right: canvasRight, bottom: INSET + 12 }}
+          initial={false}
+          animate={{ left: canvasLeft }}
+          transition={MOVE}
         >
           <div className="pointer-events-auto">{toolbar}</div>
-        </div>
+        </motion.div>
       )}
 
       <AnimatePresence>
@@ -192,13 +200,15 @@ export function ToolLayout({
         createPortal(
           <div role="group" aria-label="Settings panels" className="flex h-13 items-center gap-1 rounded-pill border border-line bg-panel p-2 shadow-panel">
             {sides.map((side) => (
-              <button
+              <motion.button
+                whileTap={TAP}
+                transition={TAP_TRANSITION}
                 key={side}
                 type="button"
                 aria-pressed={openSide === side}
                 onClick={() => setOpenSide((s) => (s === side ? null : side))}
                 className={clsx(
-                  'press group relative h-9 rounded-control px-3 text-[13px] font-medium',
+                  'group relative h-9 rounded-control px-3 text-[13px] font-medium',
                   openSide !== side && 'hover:bg-sunken',
                 )}
               >
@@ -206,7 +216,7 @@ export function ToolLayout({
                 <span className={clsx('relative transition-colors duration-200 ease-in-out', openSide === side ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
                   {SIDE_LABEL[side]}
                 </span>
-              </button>
+              </motion.button>
             ))}
           </div>,
           panelTabsSlot,

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { motion, useReducedMotion, useSpring } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { canCopyImages, copyBlobToClipboard, downloadBlob, nodeToPngBlob } from '../../core/export.ts'
 import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '../../core/highlight.ts'
@@ -31,7 +31,9 @@ import { AspectIcon, FillIcon, GradientIcon, PlusIcon, ThemeIcon } from '../comp
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
+import { nextPaint, useSmooth, useSmoothNumber } from '../useSmooth.ts'
 import type { ToolProps } from './types.ts'
+import { MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
 
 const BACKGROUNDS = [
   { value: '#d8dee9', name: 'Frost' },
@@ -108,6 +110,20 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const card = useElementSize(cardRef)
   const target = aspectBox(card, state.padding, state.aspect)
   const padding = useSmooth(state.padding)
+  // Everything else a slider drives eases the same way.
+  const [fontSize, settleFont] = useSmoothNumber(state.fontSize)
+  const [lineHeight, settleLine] = useSmoothNumber(state.lineHeight, 0.005)
+  const [cardPadding, settleCardPad] = useSmoothNumber(state.cardPadding)
+  const [cardRadius, settleRadius] = useSmoothNumber(state.cardRadius)
+  const [shadowBlur, settleBlur] = useSmoothNumber(state.shadowBlur)
+  const [shadowOpacity, settleOpacity] = useSmoothNumber(state.shadowOpacity)
+  const [shadowOffset, settleOffset] = useSmoothNumber(state.shadowOffset)
+  // Motion can't animate min-width/min-height directly, so the aspect box eases
+  // through the same springs and is written as plain style.
+  const [frameMinW, settleMinW] = useSmoothNumber(target.width)
+  const [frameMinH, settleMinH] = useSmoothNumber(target.height)
+  const settleAll = () =>
+    [settleFont, settleLine, settleCardPad, settleRadius, settleBlur, settleOpacity, settleOffset, settleMinW, settleMinH].forEach((f) => f())
 
   function renderPng() {
     const frame = frameRef.current
@@ -115,13 +131,14 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
     // Export the final values even if the springs are still settling.
     padding.jump(state.padding)
     frame.style.padding = `${state.padding}px`
-    frame.style.transition = 'none'
-    frame.getBoundingClientRect() // commit the final min size before capture
-    requestAnimationFrame(() => (frame.style.transition = ''))
-    return nodeToPngBlob(frame, {
-      scale: state.scale,
-      // The editing textarea sits over the code; leave it out of the image.
-      filter: (node) => !(node instanceof HTMLTextAreaElement),
+    settleAll()
+    // Returned synchronously as a promise, so clipboard writes keep the click's permission.
+    return nextPaint().then(() => {
+      return nodeToPngBlob(frame, {
+        scale: state.scale,
+        // The editing textarea sits over the code; leave it out of the image.
+        filter: (node) => !(node instanceof HTMLTextAreaElement),
+      })
     })
   }
 
@@ -192,15 +209,17 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       title: 'Background',
       controls: 1,
       action: (
-        <button
+        <motion.button
+          whileTap={TAP}
+          transition={TAP_TRANSITION}
           type="button"
           aria-label="Add custom background"
           title="Custom color"
           onClick={() => customInput.current?.click()}
-          className="press flex size-8 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink"
+          className="flex size-8 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink"
         >
           <PlusIcon />
-        </button>
+        </motion.button>
       ),
       content: (
         <>
@@ -352,10 +371,9 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
 
   const lineCount = state.code.split('\n').length
 
-  const blur = state.shadowBlur
   const cardShadow =
-    state.shadowOpacity > 0
-      ? `0 ${state.shadowOffset}px ${blur}px ${-Math.round(blur / 4)}px rgb(0 0 0 / ${state.shadowOpacity / 100})`
+    shadowOpacity > 0.5
+      ? `0 ${shadowOffset}px ${shadowBlur}px ${-shadowBlur / 4}px rgb(0 0 0 / ${shadowOpacity / 100})`
       : 'none'
 
   const canvas = (
@@ -366,16 +384,16 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       <div>
         <motion.div
           ref={frameRef}
-          className="flex items-center justify-center transition-[min-width,min-height] duration-200 ease-in-out motion-reduce:transition-none"
-          style={{ padding, minWidth: target.width, minHeight: target.height, background }}
+          className="flex items-center justify-center"
+          style={{ padding, background, minWidth: frameMinW, minHeight: frameMinH }}
         >
           <div
             ref={cardRef}
-            className="min-w-[320px] overflow-hidden transition-[border-radius,box-shadow] duration-200 ease-in-out"
-            style={{ background: colors?.bg, color: colors?.fg, borderRadius: state.cardRadius, boxShadow: cardShadow }}
+            className="min-w-[320px] overflow-hidden"
+            style={{ background: colors?.bg, color: colors?.fg, borderRadius: cardRadius, boxShadow: cardShadow }}
           >
             {state.windowChrome && (
-              <div className="relative flex h-10 items-center gap-2" style={{ paddingInline: state.cardPadding }}>
+              <div className="relative flex h-10 items-center gap-2" style={{ paddingInline: cardPadding }}>
                 <span className="size-3 rounded-full bg-[#ff5f57]" />
                 <span className="size-3 rounded-full bg-[#febc2e]" />
                 <span className="size-3 rounded-full bg-[#28c840]" />
@@ -386,27 +404,31 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
             )}
             <div
               style={{
-                paddingInline: state.cardPadding,
-                paddingBottom: state.cardPadding,
-                paddingTop: state.windowChrome ? 0 : state.cardPadding,
+                paddingInline: cardPadding,
+                paddingBottom: cardPadding,
+                paddingTop: state.windowChrome ? 0 : cardPadding,
               }}
             >
               {html ? (
-                <div
-                  className={clsx('code-editor', state.showLineNumbers && 'with-line-numbers')}
+                <motion.div
+                  className="code-editor"
+                  // --ln runs 0 -> 1: the gutter slides in and the code eases over (see index.css).
+                  initial={false}
+                  animate={{ '--ln': state.showLineNumbers ? 1 : 0 } as Record<string, number>}
+                  transition={MOVE}
                   style={
                     {
                       '--ln-width': `${String(lineCount).length}ch`,
                       '--code-fg': colors?.fg,
                       caretColor: colors?.fg,
-                      fontSize: state.fontSize,
-                      lineHeight: state.lineHeight,
+                      fontSize,
+                      lineHeight,
                     } as React.CSSProperties
                   }
                 >
                   <div dangerouslySetInnerHTML={{ __html: html }} />
                   <CodeInput value={state.code} onChange={(v) => set('code', v)} />
-                </div>
+                </motion.div>
               ) : (
                 <div className="flex h-24 items-center justify-center text-[13px] opacity-50">Loading highlighter…</div>
               )}
@@ -504,21 +526,6 @@ function useThemePalettes(): Partial<Record<CodeTheme, ThemePalette>> {
     }
   }, [])
   return palettes
-}
-
-/**
- * A number eased with a critically damped spring, so slider steps and
- * click-to-jump changes glide instead of snapping. The canvas fit-zoom follows
- * the measured frame size, so it eases along. Reduced motion: jumps there.
- */
-function useSmooth(target: number) {
-  const reduce = useReducedMotion()
-  const value = useSpring(target, { stiffness: 900, damping: 60, restDelta: 0.5 })
-  useEffect(() => {
-    if (reduce) value.jump(target)
-    else value.set(target)
-  }, [target, reduce, value])
-  return value
 }
 
 /** Untransformed size of an element (offsetWidth ignores the canvas zoom). */
