@@ -1,34 +1,67 @@
 import clsx from 'clsx'
 import { motion, useReducedMotion, useSpring } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { canCopyImages, copyBlobToClipboard, downloadBlob, nodeToPngBlob } from '../../core/export.ts'
 import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '../../core/highlight.ts'
-import { CODE_LANGS, CODE_THEMES, type CodeLang, type CodeState, type CodeTheme } from '../../core/types.ts'
 import {
-  Button,
+  CODE_ASPECTS,
+  CODE_GRADIENTS,
+  CODE_LANGS,
+  CODE_THEMES,
+  codeBackgroundCss,
+  type CodeAspect,
+  type CodeGradient,
+  type CodeLang,
+  type CodeState,
+  type CodeTheme,
+} from '../../core/types.ts'
+import {
   Readout,
   Row,
+  Segmented,
   Select,
   Slider,
   SwatchList,
   Toggle,
   TextInput,
 } from '../components/controls.tsx'
-import { useRunAction, type ExportAction } from '../components/ExportMenu.tsx'
+import type { ExportAction } from '../components/ExportMenu.tsx'
 import { PlusIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
 import type { ToolProps } from './types.ts'
 
-const PNG_SCALE = 2
 const BACKGROUNDS = [
   { value: '#d8dee9', name: 'Frost' },
   { value: '#f4efe6', name: 'Paper' },
+  { value: '#ffffff', name: 'White' },
+  { value: '#e8dcc6', name: 'Sand' },
+  { value: '#cdebd8', name: 'Mint' },
+  { value: '#ddd3f2', name: 'Lilac' },
+  { value: '#f5c6cf', name: 'Rose' },
   { value: '#ff8a5b', name: 'Coral' },
   { value: '#2f6bff', name: 'Cobalt' },
+  { value: '#3b4252', name: 'Slate' },
   { value: '#111111', name: 'Ink' },
 ]
+const GRADIENT_NAMES: Record<CodeGradient, string> = {
+  dusk: 'Dusk',
+  lagoon: 'Lagoon',
+  peach: 'Peach',
+  meadow: 'Meadow',
+  orchid: 'Orchid',
+  steel: 'Steel',
+}
+const ASPECT_NAMES: Record<CodeAspect, string> = {
+  auto: 'Fit to code',
+  '1:1': 'Square',
+  '4:5': 'Portrait',
+  '16:9': 'Wide',
+  '3:2': 'Classic',
+  '9:16': 'Story',
+}
+const SCALES = [1, 2, 3, 4] as const
 export const LANG_NAMES: Record<CodeLang, string> = {
   typescript: 'TypeScript',
   javascript: 'JavaScript',
@@ -50,24 +83,42 @@ const THEME_NAMES: Record<CodeTheme, string> = {
   dracula: 'Dracula',
   'github-dark': 'GitHub Dark',
   'github-light': 'GitHub Light',
+  'one-dark-pro': 'One Dark Pro',
+  'tokyo-night': 'Tokyo Night',
+  'catppuccin-mocha': 'Catppuccin Mocha',
+  'catppuccin-latte': 'Catppuccin Latte',
+  'rose-pine': 'Rosé Pine',
+  'vitesse-dark': 'Vitesse Dark',
+  'vitesse-light': 'Vitesse Light',
+  'min-light': 'Min Light',
 }
 
 export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const set = <K extends keyof CodeState>(key: K, value: CodeState[K]) => onChange({ ...state, [key]: value })
 
   const { html, colors } = useHighlighted(state)
-  const padding = useSmoothPadding(state.padding)
   const frameRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
   const zoom = useZoom(1)
-  const runAction = useRunAction()
+
+  // The aspect ratio grows the backdrop around the card. Its minimum size is
+  // computed from the card's measured size and eased with a CSS transition
+  // (ease-in-out, on-screen movement); padding eases with a spring.
+  const card = useElementSize(cardRef)
+  const target = aspectBox(card, state.padding, state.aspect)
+  const padding = useSmooth(state.padding)
 
   function renderPng() {
-    if (!frameRef.current) return Promise.reject(new Error('Nothing to export yet'))
-    // Export the final padding even if the spring is still settling.
+    const frame = frameRef.current
+    if (!frame) return Promise.reject(new Error('Nothing to export yet'))
+    // Export the final values even if the springs are still settling.
     padding.jump(state.padding)
-    frameRef.current.style.padding = `${state.padding}px`
-    return nodeToPngBlob(frameRef.current, {
-      scale: PNG_SCALE,
+    frame.style.padding = `${state.padding}px`
+    frame.style.transition = 'none'
+    frame.getBoundingClientRect() // commit the final min size before capture
+    requestAnimationFrame(() => (frame.style.transition = ''))
+    return nodeToPngBlob(frame, {
+      scale: state.scale,
       // The editing textarea sits over the code; leave it out of the image.
       filter: (node) => !(node instanceof HTMLTextAreaElement),
     })
@@ -93,11 +144,31 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
 
   const { width, height } = zoom.size
   const palettes = useThemePalettes()
-  const isPreset = BACKGROUNDS.some((bg) => bg.value === state.background)
+  const isHex = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(state.background)
+  const isCustom = isHex && !BACKGROUNDS.some((bg) => bg.value === state.background)
   const customValue = /^#[0-9a-f]{6}$/i.test(state.background) ? state.background : '#000000'
   const customInput = useRef<HTMLInputElement>(null)
+  const background = codeBackgroundCss(state.background)
 
   const left: PanelSection[] = [
+    {
+      id: 'aspect',
+      title: 'Aspect ratio',
+      controls: 1,
+      content: (
+        <SwatchList
+          label="Aspect ratio"
+          value={state.aspect}
+          onChange={(v) => set('aspect', v)}
+          options={CODE_ASPECTS.map((a) => ({
+            value: a,
+            name: ASPECT_NAMES[a],
+            hint: a === 'auto' ? undefined : a,
+            swatch: <AspectGlyph aspect={a} />,
+          }))}
+        />
+      ),
+    },
     {
       id: 'theme',
       title: 'Theme',
@@ -133,8 +204,9 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
             value={state.background}
             onChange={(v) => set('background', v)}
             options={[
+              { value: 'transparent', name: 'None', swatch: <span className="checker size-4 shrink-0 rounded-[4px] border border-black/10" /> },
               ...BACKGROUNDS,
-              ...(isPreset ? [] : [{ value: state.background, name: customValue.toUpperCase() }]),
+              ...(isCustom ? [{ value: state.background, name: customValue.toUpperCase() }] : []),
             ]}
           />
           {/* Opened by the "+" in the section header; kept in the layout (not display:none) so Safari opens it. */}
@@ -150,12 +222,36 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
         </>
       ),
     },
+    {
+      id: 'gradient',
+      title: 'Gradient',
+      controls: 1,
+      content: (
+        <SwatchList
+          label="Gradient background"
+          value={state.background}
+          onChange={(v) => set('background', v)}
+          options={(Object.keys(CODE_GRADIENTS) as CodeGradient[]).map((g) => ({
+            value: `gradient:${g}`,
+            name: GRADIENT_NAMES[g],
+            swatch: (
+              <span
+                className="size-4 shrink-0 rounded-[4px] border border-black/10"
+                style={{ background: codeBackgroundCss(`gradient:${g}`) }}
+              />
+            ),
+          }))}
+        />
+      ),
+    },
   ]
 
+  // More than 8 controls, so the panel groups sections into tabs.
   const right: PanelSection[] = [
     {
       id: 'syntax',
       title: 'Syntax',
+      tab: 'Code',
       controls: 2,
       content: (
         <>
@@ -167,8 +263,21 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       ),
     },
     {
+      id: 'type',
+      title: 'Typography',
+      tab: 'Code',
+      controls: 2,
+      content: (
+        <>
+          <Slider id="code-font-size" label="Font size" value={state.fontSize} min={10} max={24} step={1} unit="px" onChange={(v) => set('fontSize', v)} />
+          <Slider id="code-line-height" label="Line height" value={state.lineHeight} min={1.2} max={2} step={0.1} onChange={(v) => set('lineHeight', Math.round(v * 10) / 10)} />
+        </>
+      ),
+    },
+    {
       id: 'window',
       title: 'Window',
+      tab: 'Code',
       controls: 2,
       content: (
         <>
@@ -180,37 +289,56 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       ),
     },
     {
+      id: 'card',
+      title: 'Card',
+      tab: 'Style',
+      controls: 2,
+      content: (
+        <>
+          <Slider id="code-card-radius" label="Corner radius" value={state.cardRadius} min={0} max={24} step={4} unit="px" onChange={(v) => set('cardRadius', v)} />
+          <Slider id="code-card-padding" label="Inner padding" value={state.cardPadding} min={8} max={48} step={4} unit="px" onChange={(v) => set('cardPadding', v)} />
+        </>
+      ),
+    },
+    {
+      id: 'shadow',
+      title: 'Shadow',
+      tab: 'Style',
+      controls: 3,
+      content: (
+        <>
+          <Slider id="code-shadow-blur" label="Blur" value={state.shadowBlur} min={0} max={96} step={4} unit="px" onChange={(v) => set('shadowBlur', v)} />
+          <Slider id="code-shadow-opacity" label="Opacity" value={state.shadowOpacity} min={0} max={100} step={5} unit="%" onChange={(v) => set('shadowOpacity', v)} />
+          <Slider id="code-shadow-offset" label="Offset" value={state.shadowOffset} min={0} max={48} step={4} unit="px" onChange={(v) => set('shadowOffset', v)} />
+        </>
+      ),
+    },
+    {
       id: 'frame',
       title: 'Frame',
+      tab: 'Style',
       controls: 1,
       content: (
-        <Slider
-          id="code-padding"
-          label="Padding"
-          value={state.padding}
-          min={0}
-          max={128}
-          step={4}
-          unit="px"
-          onChange={(v) => set('padding', v)}
-        />
+        <Slider id="code-padding" label="Padding" value={state.padding} min={0} max={128} step={4} unit="px" onChange={(v) => set('padding', v)} />
       ),
     },
     {
       id: 'export',
       title: 'Export',
+      tab: 'Export',
       controls: 1,
       content: (
         <>
+          <Row label="Scale">
+            <Segmented
+              label="PNG scale"
+              value={String(state.scale)}
+              options={SCALES.map((n) => ({ value: String(n), label: `${n}x` }))}
+              onChange={(v) => set('scale', Number(v))}
+            />
+          </Row>
           <Readout label="Frame" value={`${width} × ${height}`} />
-          <Readout label={`PNG @${PNG_SCALE}x`} value={`${width * PNG_SCALE} × ${height * PNG_SCALE}`} />
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {exports.map((a, i) => (
-              <Button key={a.id} variant={i === 0 ? 'primary' : 'default'} disabled={a.disabled} onClick={() => runAction(a)}>
-                {a.label}
-              </Button>
-            ))}
-          </div>
+          <Readout label={`PNG @${state.scale}x`} value={`${width * state.scale} × ${height * state.scale}`} />
         </>
       ),
     },
@@ -218,16 +346,30 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
 
   const lineCount = state.code.split('\n').length
 
+  const blur = state.shadowBlur
+  const cardShadow =
+    state.shadowOpacity > 0
+      ? `0 ${state.shadowOffset}px ${blur}px ${-Math.round(blur / 4)}px rgb(0 0 0 / ${state.shadowOpacity / 100})`
+      : 'none'
+
   const canvas = (
-    <Stage zoom={zoom} frameClassName="overflow-hidden rounded-frame shadow-frame">
+    <Stage
+      zoom={zoom}
+      frameClassName={clsx('overflow-hidden rounded-frame shadow-frame', state.background === 'transparent' && 'checker')}
+    >
       <div>
-        <motion.div ref={frameRef} style={{ padding, background: state.background }}>
+        <motion.div
+          ref={frameRef}
+          className="flex items-center justify-center transition-[min-width,min-height] duration-200 ease-in-out motion-reduce:transition-none"
+          style={{ padding, minWidth: target.width, minHeight: target.height, background }}
+        >
           <div
-            className="min-w-[320px] overflow-hidden rounded-xl shadow-[0_20px_50px_-12px_rgb(0_0_0/0.45)]"
-            style={{ background: colors?.bg, color: colors?.fg }}
+            ref={cardRef}
+            className="min-w-[320px] overflow-hidden transition-[border-radius,box-shadow] duration-200 ease-in-out"
+            style={{ background: colors?.bg, color: colors?.fg, borderRadius: state.cardRadius, boxShadow: cardShadow }}
           >
             {state.windowChrome && (
-              <div className="relative flex h-10 items-center gap-2 px-4">
+              <div className="relative flex h-10 items-center gap-2" style={{ paddingInline: state.cardPadding }}>
                 <span className="size-3 rounded-full bg-[#ff5f57]" />
                 <span className="size-3 rounded-full bg-[#febc2e]" />
                 <span className="size-3 rounded-full bg-[#28c840]" />
@@ -236,7 +378,13 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
                 )}
               </div>
             )}
-            <div className={clsx('px-5 pb-5', !state.windowChrome && 'pt-5')}>
+            <div
+              style={{
+                paddingInline: state.cardPadding,
+                paddingBottom: state.cardPadding,
+                paddingTop: state.windowChrome ? 0 : state.cardPadding,
+              }}
+            >
               {html ? (
                 <div
                   className={clsx('code-editor', state.showLineNumbers && 'with-line-numbers')}
@@ -245,6 +393,8 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
                       '--ln-width': `${String(lineCount).length}ch`,
                       '--code-fg': colors?.fg,
                       caretColor: colors?.fg,
+                      fontSize: state.fontSize,
+                      lineHeight: state.lineHeight,
                     } as React.CSSProperties
                   }
                 >
@@ -351,16 +501,59 @@ function useThemePalettes(): Partial<Record<CodeTheme, ThemePalette>> {
 }
 
 /**
- * Frame padding eased with a critically damped spring, so slider steps and
+ * A number eased with a critically damped spring, so slider steps and
  * click-to-jump changes glide instead of snapping. The canvas fit-zoom follows
- * the measured size, so it eases along. Reduced motion: jumps straight there.
+ * the measured frame size, so it eases along. Reduced motion: jumps there.
  */
-function useSmoothPadding(target: number) {
+function useSmooth(target: number) {
   const reduce = useReducedMotion()
-  const padding = useSpring(target, { stiffness: 900, damping: 60, restDelta: 0.5 })
+  const value = useSpring(target, { stiffness: 900, damping: 60, restDelta: 0.5 })
   useEffect(() => {
-    if (reduce) padding.jump(target)
-    else padding.set(target)
-  }, [target, reduce, padding])
-  return padding
+    if (reduce) value.jump(target)
+    else value.set(target)
+  }, [target, reduce, value])
+  return value
+}
+
+/** Untransformed size of an element (offsetWidth ignores the canvas zoom). */
+function useElementSize(ref: React.RefObject<HTMLElement | null>) {
+  const [size, setSize] = useState({ width: 0, height: 0 })
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setSize({ width: el.offsetWidth, height: el.offsetHeight })
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref])
+  return size
+}
+
+/**
+ * Minimum frame size for an aspect ratio: the card plus padding, grown along
+ * one axis until the ratio holds. Never crops; "auto" adds nothing.
+ */
+function aspectBox(card: { width: number; height: number }, padding: number, aspect: CodeAspect) {
+  if (aspect === 'auto' || !card.width) return { width: 0, height: 0 }
+  const [a, b] = aspect.split(':').map(Number)
+  const ratio = a / b
+  const w = card.width + padding * 2
+  const h = card.height + padding * 2
+  return w / h < ratio ? { width: Math.ceil(h * ratio), height: h } : { width: w, height: Math.ceil(w / ratio) }
+}
+
+/** 16px glyph: an outline rectangle in the ratio's proportions. */
+function AspectGlyph({ aspect }: { aspect: CodeAspect }) {
+  if (aspect === 'auto') {
+    return <span className="size-4 shrink-0 rounded-[4px] border border-dashed border-mute/60" />
+  }
+  const [a, b] = aspect.split(':').map(Number)
+  const w = a >= b ? 16 : Math.round((16 * a) / b)
+  const h = a >= b ? Math.round((16 * b) / a) : 16
+  return (
+    <span className="flex size-4 shrink-0 items-center justify-center">
+      <span className="rounded-[2px] border border-mute/70" style={{ width: w, height: h }} />
+    </span>
+  )
 }

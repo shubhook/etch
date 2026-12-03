@@ -329,3 +329,16 @@
   font-variant-ligatures: none;
   white-space: pre;
 }
+
+/* Transparency checkerboard: shown behind a "None" backdrop on the canvas and
+   in its swatch. Never part of the exported image. */
+.checker {
+  background-color: #ffffff;
+  background-image: conic-gradient(#e6e6e3 25%, transparent 0 50%, #e6e6e3 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+
+:root[data-theme='dark'] .checker {
+  background-color: #2a2a2e;
+  background-image: conic-gradient(#1f1f22 25%, transparent 0 50%, #1f1f22 0 75%, transparent 0);
+}

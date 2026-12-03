@@ -27,7 +27,20 @@ export const CODE_LANGS = [
 ] as const
 export type CodeLang = (typeof CODE_LANGS)[number]
 
-export const CODE_THEMES = ['nord', 'dracula', 'github-dark', 'github-light'] as const
+export const CODE_THEMES = [
+  'nord',
+  'dracula',
+  'github-dark',
+  'github-light',
+  'one-dark-pro',
+  'tokyo-night',
+  'catppuccin-mocha',
+  'catppuccin-latte',
+  'rose-pine',
+  'vitesse-dark',
+  'vitesse-light',
+  'min-light',
+] as const
 export type CodeTheme = (typeof CODE_THEMES)[number]
 
 export interface CodeState {
@@ -41,9 +54,56 @@ export interface CodeState {
   title: string
   /** Padding around the code card, in CSS pixels. */
   padding: number
-  /** Backdrop color behind the card. */
+  /**
+   * Backdrop behind the card: a hex color, "transparent", or a gradient preset
+   * id like "gradient:dusk" (see CODE_GRADIENTS). Anything else falls back.
+   */
   background: string
   showLineNumbers: boolean
+  /** Output aspect ratio. "auto" fits the card; others grow the backdrop around it. */
+  aspect: CodeAspect
+  /** Drop shadow under the card. */
+  shadowBlur: number
+  /** 0-100 (%). */
+  shadowOpacity: number
+  shadowOffset: number
+  /** Corner radius of the card. */
+  cardRadius: number
+  /** Space between the card edge and the code. */
+  cardPadding: number
+  fontSize: number
+  lineHeight: number
+  /** PNG export scale. */
+  scale: number
+}
+
+export const CODE_ASPECTS = ['auto', '1:1', '4:5', '16:9', '3:2', '9:16'] as const
+export type CodeAspect = (typeof CODE_ASPECTS)[number]
+
+/** Two-stop gradient backdrops for the exported image, referenced as "gradient:<id>". */
+export const CODE_GRADIENTS = {
+  dusk: ['#5b6cff', '#ff7ac6'],
+  lagoon: ['#0ea5a4', '#6ee7f9'],
+  peach: ['#ff9a8b', '#ffd3a5'],
+  meadow: ['#7bd88f', '#e2f58a'],
+  orchid: ['#a78bfa', '#f0abfc'],
+  steel: ['#334155', '#94a3b8'],
+} as const
+export type CodeGradient = keyof typeof CODE_GRADIENTS
+
+/**
+ * CSS for a stored background value. Only known forms are honored, so a
+ * pasted link can't inject arbitrary CSS (e.g. url()) into the page.
+ */
+export function codeBackgroundCss(value: string): string {
+  if (value === 'transparent') return 'transparent'
+  if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)) return value
+  const id = value.startsWith('gradient:') ? (value.slice(9) as CodeGradient) : null
+  if (id && id in CODE_GRADIENTS) {
+    const [a, b] = CODE_GRADIENTS[id]
+    return `linear-gradient(135deg, ${a}, ${b})`
+  }
+  return '#d8dee9'
 }
 
 // ---- diff ----
@@ -70,6 +130,10 @@ export interface BadgeState {
   color: string
   labelColor: string
   style: BadgeStyle
+  /** Text size in px (shields.io default 11). Height and corners scale with it. */
+  fontSize: number
+  /** Horizontal padding on each side of each half, in px (default 5). */
+  padding: number
 }
 
 // ---- shared ----

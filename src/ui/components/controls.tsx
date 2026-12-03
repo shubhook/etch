@@ -215,7 +215,7 @@ export function Slider({
         {label}
       </label>
       <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-[13px] tabular-nums">
-        {value}
+        {step < 1 ? value.toFixed(1) : value}
         {unit}
       </span>
       <input
@@ -229,58 +229,6 @@ export function Slider({
         className="absolute inset-0 size-full cursor-ew-resize opacity-0"
       />
     </div>
-  )
-}
-
-export interface PresetOption<T extends string> {
-  value: T
-  name: string
-  preview: ReactNode
-}
-
-/**
- * Preset picker, after sombra.design's palette grid: three columns of chips,
- * each a preview with the preset's name under it.
- */
-export function PresetGrid<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  extra,
-}: {
-  label: string
-  value: T | null
-  options: PresetOption<T>[]
-  onChange: (value: T) => void
-  /** Rendered as a last chip, e.g. a custom color input. */
-  extra?: ReactNode
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-2">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.value === value}
-          title={o.name}
-          onClick={() => onChange(o.value)}
-          className={presetChipClass(o.value === value)}
-        >
-          <span className="flex h-6 items-center justify-center overflow-hidden rounded-small">{o.preview}</span>
-          <span className="text-left text-[12px] leading-4 text-balance">{o.name}</span>
-        </button>
-      ))}
-      {extra}
-    </div>
-  )
-}
-
-export function presetChipClass(selected: boolean): string {
-  return clsx(
-    'press flex min-w-0 flex-col justify-start gap-1 rounded-pill border bg-panel p-1 hover:bg-sunken',
-    selected ? 'border-accent shadow-[inset_0_0_0_1px_var(--primary)]' : 'border-line',
   )
 }
 
@@ -298,7 +246,7 @@ export function SwatchList<T extends string>({
   label: string
   value: T
   /** `swatch` replaces the default color square, e.g. a theme's colors. */
-  options: { value: T; name: string; swatch?: ReactNode }[]
+  options: { value: T; name: string; swatch?: ReactNode; hint?: string }[]
   onChange: (value: T) => void
 }) {
   return (
@@ -320,7 +268,8 @@ export function SwatchList<T extends string>({
             {o.swatch ?? (
               <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />
             )}
-            <span className="truncate">{o.name}</span>
+            <span className="min-w-0 flex-1 truncate">{o.name}</span>
+            {o.hint && <span className="shrink-0 font-mono text-[12px] text-mute tabular-nums">{o.hint}</span>}
           </button>
         )
       })}

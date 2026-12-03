@@ -16,6 +16,15 @@ export const DEFAULT_CODE: CodeState = {
   padding: 48,
   background: '#d8dee9',
   showLineNumbers: false,
+  aspect: 'auto',
+  shadowBlur: 48,
+  shadowOpacity: 45,
+  shadowOffset: 20,
+  cardRadius: 12,
+  cardPadding: 20,
+  fontSize: 14,
+  lineHeight: 1.6,
+  scale: 2,
 }
 
 export const DEFAULT_DIFF: DiffState = {
@@ -43,6 +52,8 @@ export const DEFAULT_BADGE: BadgeState = {
   color: 'brightgreen',
   labelColor: '#555',
   style: 'flat',
+  fontSize: 11,
+  padding: 5,
 }
 
 export const DEFAULTS: ToolStateMap = {
