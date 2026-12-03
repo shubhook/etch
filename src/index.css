@@ -29,6 +29,8 @@
   --raise-primary: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.24);
   --raise: inset 0 -1px 0 rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06);
   --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 28px -12px rgb(0 0 0 / 0.22);
+  /* Lifted card: a longer, softer shadow so the card reads as raised off the page. */
+  --lift-shadow: 0 2px 4px rgb(0 0 0 / 0.04), 0 16px 32px -16px rgb(0 0 0 / 0.24);
   --add-bg: #e6f4ea;
   --add-ink: #146c2e;
   --del-bg: #fbe9e7;
@@ -55,6 +57,7 @@
   --raise-primary: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 1px 2px rgb(0 0 0 / 0.5);
   --raise: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.4);
   --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -12px rgb(0 0 0 / 0.7);
+  --lift-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 32px -16px rgb(0 0 0 / 0.8);
   --add-bg: #12301c;
   --add-ink: #7ddc96;
   --del-bg: #3a1714;
@@ -101,6 +104,7 @@
   --radius-frame: 8px;
   --shadow-panel: var(--panel-shadow);
   --shadow-frame: var(--frame-shadow);
+  --shadow-lift: var(--lift-shadow);
   --font-mark: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;

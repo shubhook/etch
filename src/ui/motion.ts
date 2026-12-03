@@ -20,3 +20,6 @@ export const TAP_TRANSITION = { duration: 0.16, ease: EASE_OUT }
 
 /** Slider fill following its value: plain CSS-style "ease", 200ms, interruptible. */
 export const SLIDE = { duration: 0.2, ease: [0.25, 0.1, 0.25, 1] as const }
+
+/** Hover lift for cards: rises quickly and settles softly. */
+export const LIFT = { duration: 0.2, ease: EASE_OUT }

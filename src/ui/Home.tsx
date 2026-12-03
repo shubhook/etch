@@ -6,7 +6,7 @@ import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
 import { TrashIcon } from './components/icons.tsx'
 import { getTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
-import { ENTER, EXIT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
+import { ENTER, EXIT, LIFT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
 
 const CARD_SPAN = {
   lg: 'col-span-2 row-span-2',
@@ -42,13 +42,16 @@ export function Home({
             const Preview = tool.Preview as ComponentType<{ state: unknown }>
             return (
               <motion.button
-                whileTap={TAP_LG}
+                // Hover lifts the card 4px (and its shadow deepens) so it reads as clickable;
+                // pressing settles it slightly. Motion only fires hover for mouse, not touch.
+                whileHover={{ y: -4, transition: LIFT }}
+                whileTap={{ ...TAP_LG, y: -2 }}
                 transition={TAP_TRANSITION}
                 key={tool.id}
                 type="button"
                 onClick={() => onOpen(tool.id)}
                 className={clsx(
-                  'group flex min-w-0 cursor-pointer flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel hover:border-mute/40',
+                  'group flex min-w-0 cursor-pointer flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel transition-[box-shadow,border-color] duration-200 ease-out hover:border-mute/40 hover:shadow-lift',
                   CARD_SPAN[tool.size],
                 )}
               >
