@@ -8,6 +8,11 @@ import type {
   HashToolState,
   IdsState,
   ChmodState,
+  BrowserState,
+  GitignoreState,
+  GitState,
+  HttpRefState,
+  MockState,
   IpState,
   SubnetState,
   JwtState,
@@ -241,6 +246,63 @@ export const DEFAULT_CHMOD: ChmodState = {
   symbolic: false,
 }
 
+export const DEFAULT_MOCK: MockState = {
+  schemaVersion: 1,
+  name: '',
+  fields: [
+    { name: 'id', type: 'id' },
+    { name: 'name', type: 'fullName' },
+    { name: 'email', type: 'email' },
+    { name: 'company', type: 'company' },
+    { name: 'signed_up', type: 'date' },
+    { name: 'plan', type: 'oneOf', arg: 'free,pro,team' },
+  ],
+  count: 10,
+  format: 'json',
+  seed: 1,
+  table: 'users',
+}
+
+export const DEFAULT_GITIGNORE: GitignoreState = {
+  schemaVersion: 1,
+  name: '',
+  templates: ['node', 'macos', 'vscode'],
+  extra: '',
+}
+
+export const DEFAULT_GIT: GitState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'commit',
+  type: 'feat',
+  scope: 'auth',
+  description: 'add passkey sign-in',
+  body: '',
+  breaking: false,
+  breakingNote: '',
+  footer: 'Closes #128',
+  prefix: 'feature',
+  ticket: 'ABC-123',
+  title: 'Add passkey sign-in',
+  separator: '-',
+  maxLength: 60,
+  dropStopWords: true,
+}
+
+export const DEFAULT_HTTPREF: HttpRefState = {
+  schemaVersion: 1,
+  name: '',
+  ref: 'status',
+  query: '',
+}
+
+export const DEFAULT_BROWSER: BrowserState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'ua',
+  ua: '',
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -263,6 +325,11 @@ export const DEFAULTS: ToolStateMap = {
   subnet: DEFAULT_SUBNET,
   ip: DEFAULT_IP,
   chmod: DEFAULT_CHMOD,
+  mock: DEFAULT_MOCK,
+  gitignore: DEFAULT_GITIGNORE,
+  git: DEFAULT_GIT,
+  httpref: DEFAULT_HTTPREF,
+  browser: DEFAULT_BROWSER,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {

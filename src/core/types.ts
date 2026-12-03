@@ -1,3 +1,5 @@
+import { BRANCH_PREFIXES, COMMIT_TYPES } from './gen/git.ts'
+import { MOCK_FORMATS, type MockField } from './gen/mock.ts'
 import { CASES } from './text/case.ts'
 import { CODECS } from './text/encode.ts'
 
@@ -28,6 +30,12 @@ export const TOOL_IDS = [
   'subnet',
   'ip',
   'chmod',
+  // Developer catalog, group D (generators and references)
+  'mock',
+  'gitignore',
+  'git',
+  'httpref',
+  'browser',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -386,6 +394,68 @@ export interface ChmodState {
   symbolic: boolean
 }
 
+// ---- generators and references (group D) ----
+
+export { BRANCH_PREFIXES, COMMIT_TYPES, MOCK_FORMATS }
+export const GIT_MODES = ['commit', 'branch'] as const
+export const BRANCH_SEPARATORS = ['-', '_'] as const
+export const HTTP_REFS = ['status', 'headers', 'mime'] as const
+export const BROWSER_MODES = ['ua', 'info', 'keyboard'] as const
+
+export interface MockState {
+  schemaVersion: 1
+  name: string
+  fields: MockField[]
+  count: number
+  format: (typeof MOCK_FORMATS)[number]
+  seed: number
+  /** Table name for SQL output. */
+  table: string
+}
+
+export interface GitignoreState {
+  schemaVersion: 1
+  name: string
+  /** Template ids, in the order they were picked. */
+  templates: string[]
+  /** Project-specific patterns, appended last. */
+  extra: string
+}
+
+export interface GitState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof GIT_MODES)[number]
+  type: (typeof COMMIT_TYPES)[number]
+  scope: string
+  description: string
+  body: string
+  breaking: boolean
+  breakingNote: string
+  footer: string
+  prefix: (typeof BRANCH_PREFIXES)[number]
+  ticket: string
+  title: string
+  separator: (typeof BRANCH_SEPARATORS)[number]
+  maxLength: number
+  dropStopWords: boolean
+}
+
+export interface HttpRefState {
+  schemaVersion: 1
+  name: string
+  ref: (typeof HTTP_REFS)[number]
+  query: string
+}
+
+export interface BrowserState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof BROWSER_MODES)[number]
+  /** A pasted User-Agent; empty means this browser's. */
+  ua: string
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -410,6 +480,11 @@ export interface ToolStateMap {
   subnet: SubnetState
   ip: IpState
   chmod: ChmodState
+  mock: MockState
+  gitignore: GitignoreState
+  git: GitState
+  httpref: HttpRefState
+  browser: BrowserState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

@@ -6,6 +6,7 @@
 
 // lz-string is CommonJS; the default import works in both Vite and Node ESM.
 import LZString from 'lz-string'
+import { MOCK_TYPES, type MockField } from './gen/mock.ts'
 import { DEFAULTS, defaultState } from './defaults.ts'
 import {
   BADGE_STYLES,
@@ -20,6 +21,13 @@ import {
   KEY_KINDS,
   OTP_ALGORITHMS,
   IP_TARGETS,
+  BRANCH_PREFIXES,
+  BRANCH_SEPARATORS,
+  BROWSER_MODES,
+  COMMIT_TYPES,
+  GIT_MODES,
+  HTTP_REFS,
+  MOCK_FORMATS,
   SUBNET_MODES,
   SECRET_ENCODINGS,
   DIRECTIONS,
@@ -66,6 +74,11 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   subnet: {},
   ip: {},
   chmod: {},
+  mock: {},
+  gitignore: {},
+  git: {},
+  httpref: {},
+  browser: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -91,6 +104,11 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   subnet: { mode: SUBNET_MODES },
   ip: { target: IP_TARGETS },
   chmod: {},
+  mock: { format: MOCK_FORMATS },
+  gitignore: {},
+  git: { mode: GIT_MODES, type: COMMIT_TYPES, prefix: BRANCH_PREFIXES, separator: BRANCH_SEPARATORS },
+  httpref: { ref: HTTP_REFS },
+  browser: { mode: BROWSER_MODES },
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -135,6 +153,24 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   subnet: { splitPrefix: [0, 128] },
   ip: {},
   chmod: { mode: [0, 0o7777] },
+  mock: { count: [1, 1000], seed: [0, 2 ** 31] },
+  gitignore: {},
+  git: { maxLength: [20, 120] },
+  httpref: {},
+  browser: {},
+}
+
+/** Array fields: the type check above only sees "object", so their items are checked here. */
+const ARRAYS: Partial<Record<ToolId, (s: RawState) => RawState>> = {
+  mock: (s) => {
+    const fields = Array.isArray(s.fields) ? s.fields : []
+    const ok = fields
+      .filter((f): f is MockField => !!f && typeof f === 'object' && typeof f.name === 'string' && (MOCK_TYPES as readonly string[]).includes(f.type))
+      .slice(0, 50)
+      .map((f) => ({ name: f.name, type: f.type, ...(typeof f.arg === 'string' ? { arg: f.arg } : {}) }))
+    return { ...s, fields: ok }
+  },
+  gitignore: (s) => ({ ...s, templates: Array.isArray(s.templates) ? s.templates.filter((t) => typeof t === 'string') : [] }),
 }
 
 export function encodePermalink(link: Permalink): string {
@@ -196,7 +232,8 @@ export function normalizeState<T extends ToolId>(tool: T, input: unknown): ToolS
     }
   }
   out.schemaVersion = CURRENT_SCHEMA_VERSION
-  return out as unknown as ToolStateMap[T]
+  const clean = ARRAYS[tool] as ((s: RawState) => RawState) | undefined
+  return (clean ? clean(out) : out) as unknown as ToolStateMap[T]
 }
 
 /** Browser helpers. Kept thin so the pure functions above stay Node-friendly. */

@@ -134,6 +134,7 @@ const TEXT = 'Text & encoding'
 const FORMAT = 'Formatters'
 const CRYPTO = 'Crypto & IDs'
 const NET = 'Networking & system'
+const GEN = 'Generators & references'
 
 /** Developer and Design tools listed below the bento grid, grouped by section. */
 export const CATALOG: ToolDef[] = [
@@ -401,6 +402,83 @@ export const CATALOG: ToolDef[] = [
       category: 'developer',
       section: NET,
       aliases: [{ name: 'chmod Calculator' }, { name: 'Unix Permissions Calculator' }],
+    },
+  },
+  {
+    id: 'mock',
+    name: 'Mock data',
+    description: 'Fake users, products or orders as JSON, CSV or SQL.',
+    Icon: glyphIcon('[{}]'),
+    View: lazyView('mock', () => import('./gen/MockTool.tsx').then((m) => m.MockTool)),
+    describe: (s) => `${s.count} rows, ${s.format.toUpperCase()}`,
+    catalog: {
+      category: 'developer',
+      section: GEN,
+      aliases: [
+        { name: 'Mock Data Generator' },
+        { name: 'Mock JSON Generator', preset: { format: 'json' } },
+        { name: 'Mock CSV Generator', preset: { format: 'csv' } },
+        { name: 'SQL Insert Generator', preset: { format: 'sql' } },
+      ],
+    },
+  },
+  {
+    id: 'gitignore',
+    name: '.gitignore generator',
+    description: 'Combine templates for languages, tools, systems and editors.',
+    Icon: glyphIcon('.gi'),
+    View: lazyView('gitignore', () => import('./gen/GitignoreTool.tsx').then((m) => m.GitignoreTool)),
+    describe: (s) => s.templates.join(', ') || 'empty',
+    catalog: { category: 'developer', section: GEN, aliases: [{ name: 'Gitignore Generator' }] },
+  },
+  {
+    id: 'git',
+    name: 'Commit and branch names',
+    description: 'Conventional Commits messages and git branch names.',
+    Icon: glyphIcon('git'),
+    View: lazyView('git', () => import('./gen/GitTool.tsx').then((m) => m.GitTool)),
+    describe: (s) => (s.mode === 'commit' ? `${s.type}: ${s.description}` : s.title || 'branch'),
+    catalog: {
+      category: 'developer',
+      section: GEN,
+      aliases: [
+        { name: 'Conventional Commit Builder', preset: { mode: 'commit' } },
+        { name: 'Git Branch Name Generator', preset: { mode: 'branch' } },
+      ],
+    },
+  },
+  {
+    id: 'httpref',
+    name: 'HTTP reference',
+    description: 'Status codes, headers and MIME types, searchable.',
+    Icon: glyphIcon('404'),
+    View: lazyView('httpref', () => import('./gen/HttpRefTool.tsx').then((m) => m.HttpRefTool)),
+    describe: (s) => ({ status: 'Status codes', headers: 'Headers', mime: 'MIME types' })[s.ref] + (s.query ? `: ${s.query}` : ''),
+    catalog: {
+      category: 'developer',
+      section: GEN,
+      aliases: [
+        { name: 'HTTP Status Codes', preset: { ref: 'status', query: '' } },
+        { name: 'HTTP Headers Reference', preset: { ref: 'headers', query: '' } },
+        { name: 'MIME Type Lookup', preset: { ref: 'mime', query: '' } },
+      ],
+    },
+  },
+  {
+    id: 'browser',
+    name: 'Browser inspector',
+    description: 'Parse a User-Agent, see browser details, inspect key events.',
+    Icon: glyphIcon('UA'),
+    View: lazyView('browser', () => import('./gen/BrowserTool.tsx').then((m) => m.BrowserTool)),
+    describe: (s) => ({ ua: 'User agent', info: 'Browser info', keyboard: 'Keyboard' })[s.mode],
+    catalog: {
+      category: 'developer',
+      section: GEN,
+      aliases: [
+        { name: 'User-Agent Inspector', preset: { mode: 'ua' } },
+        { name: 'Browser Info', preset: { mode: 'info' } },
+        { name: 'Keyboard Inspector', preset: { mode: 'keyboard' } },
+      ],
     },
   },
 ]
