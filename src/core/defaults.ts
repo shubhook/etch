@@ -8,6 +8,28 @@ import type {
   HashToolState,
   IdsState,
   ChmodState,
+  BrowserState,
+  ButtonState,
+  ClampState,
+  RadiusState,
+  ShadowState,
+  SurfaceState,
+  ColorState,
+  ContrastState,
+  GradientState,
+  ImageColorsState,
+  PaletteState,
+  PatternState,
+  FontsState,
+  PrintState,
+  RatioState,
+  SpacingState,
+  TypeScaleState,
+  UnitsState,
+  GitignoreState,
+  GitState,
+  HttpRefState,
+  MockState,
   IpState,
   SubnetState,
   JwtState,
@@ -241,6 +263,277 @@ export const DEFAULT_CHMOD: ChmodState = {
   symbolic: false,
 }
 
+export const DEFAULT_MOCK: MockState = {
+  schemaVersion: 1,
+  name: '',
+  fields: [
+    { name: 'id', type: 'id' },
+    { name: 'name', type: 'fullName' },
+    { name: 'email', type: 'email' },
+    { name: 'company', type: 'company' },
+    { name: 'signed_up', type: 'date' },
+    { name: 'plan', type: 'oneOf', arg: 'free,pro,team' },
+  ],
+  count: 10,
+  format: 'json',
+  seed: 1,
+  table: 'users',
+}
+
+export const DEFAULT_GITIGNORE: GitignoreState = {
+  schemaVersion: 1,
+  name: '',
+  templates: ['node', 'macos', 'vscode'],
+  extra: '',
+}
+
+export const DEFAULT_GIT: GitState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'commit',
+  type: 'feat',
+  scope: 'auth',
+  description: 'add passkey sign-in',
+  body: '',
+  breaking: false,
+  breakingNote: '',
+  footer: 'Closes #128',
+  prefix: 'feature',
+  ticket: 'ABC-123',
+  title: 'Add passkey sign-in',
+  separator: '-',
+  maxLength: 60,
+  dropStopWords: true,
+}
+
+export const DEFAULT_HTTPREF: HttpRefState = {
+  schemaVersion: 1,
+  name: '',
+  ref: 'status',
+  query: '',
+}
+
+export const DEFAULT_BROWSER: BrowserState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'ua',
+  ua: '',
+}
+
+export const DEFAULT_TYPESCALE: TypeScaleState = {
+  schemaVersion: 1,
+  name: '',
+  base: 16,
+  ratio: 1.25,
+  stepsUp: 5,
+  stepsDown: 2,
+  root: 16,
+  fluid: false,
+  minViewport: 360,
+  maxViewport: 1280,
+  maxBase: 18,
+  maxRatio: 1.333,
+  naming: 'step',
+  sample: 'The quick brown fox jumps over the lazy dog',
+  previewViewport: 1280,
+}
+
+export const DEFAULT_UNITS: UnitsState = {
+  schemaVersion: 1,
+  name: '',
+  value: 24,
+  unit: 'px',
+  root: 16,
+  parent: 16,
+  viewportWidth: 1440,
+  viewportHeight: 900,
+}
+
+export const DEFAULT_SPACING: SpacingState = {
+  schemaVersion: 1,
+  name: '',
+  base: 8,
+  style: 'tshirt',
+  count: 10,
+  unit: 'px',
+  format: 'css',
+  prefix: 'space',
+  check: '13 22 37 50 6',
+  snapMode: 'nearest',
+}
+
+export const DEFAULT_RATIO: RatioState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'aspect',
+  width: 1920,
+  height: 1080,
+  target: 1280,
+  targetSide: 'width',
+  golden: 16,
+}
+
+export const DEFAULT_PRINT: PrintState = {
+  schemaVersion: 1,
+  name: '',
+  width: 3000,
+  height: 2000,
+  dpi: 300,
+}
+
+export const DEFAULT_FONTS: FontsState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'preview',
+  category: 'all',
+  text: 'Sphinx of black quartz, judge my vow',
+  size: 32,
+  weight: 400,
+  heading: 'Space Grotesk',
+  body: 'Inter',
+}
+
+export const DEFAULT_COLOR: ColorState = { schemaVersion: 1, name: '', value: '#3b82f6' }
+
+export const DEFAULT_CONTRAST: ContrastState = {
+  schemaVersion: 1,
+  name: '',
+  fg: '#6b7280',
+  bg: '#ffffff',
+  text: 'The quick brown fox jumps over the lazy dog',
+}
+
+export const DEFAULT_PALETTE: PaletteState = {
+  schemaVersion: 1,
+  name: '',
+  base: '#3b82f6',
+  harmony: 'triadic',
+  prefix: 'brand',
+  format: 'css',
+}
+
+export const DEFAULT_IMAGECOLORS: ImageColorsState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'palette',
+  count: 6,
+  vision: 'deuteranopia',
+  format: 'css',
+}
+
+export const DEFAULT_GRADIENT: GradientState = {
+  schemaVersion: 1,
+  name: '',
+  kind: 'linear',
+  stops: [
+    { color: '#6366f1', pos: 0 },
+    { color: '#ec4899', pos: 50 },
+    { color: '#f59e0b', pos: 100 },
+  ],
+  angle: 135,
+  centerX: 50,
+  centerY: 50,
+  shape: 'circle',
+  interpolation: 'oklch',
+  seed: 3,
+  width: 1600,
+  height: 900,
+}
+
+export const DEFAULT_PATTERN: PatternState = {
+  schemaVersion: 1,
+  name: '',
+  kind: 'dots',
+  fg: '#c7cad1',
+  bg: '#f7f7f8',
+  size: 24,
+  thickness: 2,
+  opacity: 35,
+  grain: 4,
+  width: 1600,
+  height: 900,
+}
+
+export const DEFAULT_SHADOW: ShadowState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'box',
+  layers: [
+    { x: 0, y: 1, blur: 2, spread: 0, color: '#0f172a', opacity: 6, inset: false },
+    { x: 0, y: 4, blur: 8, spread: -2, color: '#0f172a', opacity: 10, inset: false },
+    { x: 0, y: 12, blur: 24, spread: -4, color: '#0f172a', opacity: 14, inset: false },
+  ],
+  surface: '#ffffff',
+  backdrop: '#f1f2f4',
+  text: 'Shadow',
+  radius: 16,
+}
+
+export const DEFAULT_RADIUS: RadiusState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'corners',
+  tl: 24,
+  tr: 24,
+  br: 24,
+  bl: 24,
+  linked: true,
+  unit: 'px',
+  seed: 4,
+  wobble: 30,
+  color: '#6366f1',
+}
+
+export const DEFAULT_SURFACE: SurfaceState = {
+  schemaVersion: 1,
+  name: '',
+  style: 'glass',
+  radius: 20,
+  tint: '#ffffff',
+  opacity: 18,
+  blur: 16,
+  saturation: 160,
+  border: 35,
+  base: '#e0e5ec',
+  distance: 10,
+  softness: 20,
+  intensity: 35,
+  shape: 'flat',
+  fill: '#ffde59',
+  ink: '#111111',
+  borderWidth: 3,
+  offset: 6,
+}
+
+export const DEFAULT_BUTTON: ButtonState = {
+  schemaVersion: 1,
+  name: '',
+  label: 'Get started',
+  bg: '#2b2b2f',
+  fg: '#ffffff',
+  radius: 12,
+  padX: 20,
+  padY: 12,
+  fontSize: 15,
+  weight: 600,
+  border: 0,
+  borderColor: '#111111',
+  shadow: 'raised',
+  hover: 6,
+}
+
+export const DEFAULT_CLAMP: ClampState = {
+  schemaVersion: 1,
+  name: '',
+  property: 'font-size',
+  minSize: 32,
+  maxSize: 56,
+  minViewport: 375,
+  maxViewport: 1280,
+  root: 16,
+  previewViewport: 800,
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -263,6 +556,28 @@ export const DEFAULTS: ToolStateMap = {
   subnet: DEFAULT_SUBNET,
   ip: DEFAULT_IP,
   chmod: DEFAULT_CHMOD,
+  mock: DEFAULT_MOCK,
+  gitignore: DEFAULT_GITIGNORE,
+  git: DEFAULT_GIT,
+  httpref: DEFAULT_HTTPREF,
+  browser: DEFAULT_BROWSER,
+  typescale: DEFAULT_TYPESCALE,
+  units: DEFAULT_UNITS,
+  spacing: DEFAULT_SPACING,
+  ratio: DEFAULT_RATIO,
+  print: DEFAULT_PRINT,
+  fonts: DEFAULT_FONTS,
+  color: DEFAULT_COLOR,
+  contrast: DEFAULT_CONTRAST,
+  palette: DEFAULT_PALETTE,
+  imagecolors: DEFAULT_IMAGECOLORS,
+  gradient: DEFAULT_GRADIENT,
+  pattern: DEFAULT_PATTERN,
+  shadow: DEFAULT_SHADOW,
+  radius: DEFAULT_RADIUS,
+  surface: DEFAULT_SURFACE,
+  button: DEFAULT_BUTTON,
+  clamp: DEFAULT_CLAMP,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {

@@ -22,7 +22,7 @@ export function ValueRows({ rows }: { rows: ValueRow[] }) {
           className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line py-1 pr-1 pl-4 last:border-b-0 @md:grid-cols-[128px_minmax(0,1fr)_auto]"
         >
           <dt className="col-start-1 row-start-1 text-[12px] text-mute">{r.label}</dt>
-          <dd className="col-span-2 col-start-1 row-start-2 m-0 pr-3 pb-2 font-mono text-[13px] [overflow-wrap:anywhere] select-all @md:col-span-1 @md:col-start-2 @md:row-start-1 @md:pr-0 @md:pb-0">
+          <dd className="col-span-2 col-start-1 row-start-2 m-0 pr-3 pb-2 font-mono text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere] select-all @md:col-span-1 @md:col-start-2 @md:row-start-1 @md:pr-0 @md:pb-0">
             {r.value}
             {r.hint && <span className="ml-2 font-sans text-[12px] text-mute select-none">{r.hint}</span>}
           </dd>

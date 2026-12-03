@@ -1,3 +1,7 @@
+import { BRANCH_PREFIXES, COMMIT_TYPES } from './gen/git.ts'
+import { MOCK_FORMATS, type MockField } from './gen/mock.ts'
+import type { GradientStop } from './color/background.ts'
+import type { ShadowLayer } from './css/generators.ts'
 import { CASES } from './text/case.ts'
 import { CODECS } from './text/encode.ts'
 
@@ -28,6 +32,32 @@ export const TOOL_IDS = [
   'subnet',
   'ip',
   'chmod',
+  // Developer catalog, group D (generators and references)
+  'mock',
+  'gitignore',
+  'git',
+  'httpref',
+  'browser',
+  // Design catalog, group I (typography and layout)
+  'typescale',
+  'units',
+  'spacing',
+  'ratio',
+  'print',
+  'fonts',
+  // Design catalog, group G (color)
+  'color',
+  'contrast',
+  'palette',
+  'imagecolors',
+  'gradient',
+  'pattern',
+  // Design catalog, group H (CSS generators)
+  'shadow',
+  'radius',
+  'surface',
+  'button',
+  'clamp',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -386,6 +416,318 @@ export interface ChmodState {
   symbolic: boolean
 }
 
+// ---- generators and references (group D) ----
+
+export { BRANCH_PREFIXES, COMMIT_TYPES, MOCK_FORMATS }
+export const GIT_MODES = ['commit', 'branch'] as const
+export const BRANCH_SEPARATORS = ['-', '_'] as const
+export const HTTP_REFS = ['status', 'headers', 'mime'] as const
+export const BROWSER_MODES = ['ua', 'info', 'keyboard'] as const
+
+export interface MockState {
+  schemaVersion: 1
+  name: string
+  fields: MockField[]
+  count: number
+  format: (typeof MOCK_FORMATS)[number]
+  seed: number
+  /** Table name for SQL output. */
+  table: string
+}
+
+export interface GitignoreState {
+  schemaVersion: 1
+  name: string
+  /** Template ids, in the order they were picked. */
+  templates: string[]
+  /** Project-specific patterns, appended last. */
+  extra: string
+}
+
+export interface GitState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof GIT_MODES)[number]
+  type: (typeof COMMIT_TYPES)[number]
+  scope: string
+  description: string
+  body: string
+  breaking: boolean
+  breakingNote: string
+  footer: string
+  prefix: (typeof BRANCH_PREFIXES)[number]
+  ticket: string
+  title: string
+  separator: (typeof BRANCH_SEPARATORS)[number]
+  maxLength: number
+  dropStopWords: boolean
+}
+
+export interface HttpRefState {
+  schemaVersion: 1
+  name: string
+  ref: (typeof HTTP_REFS)[number]
+  query: string
+}
+
+export interface BrowserState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof BROWSER_MODES)[number]
+  /** A pasted User-Agent; empty means this browser's. */
+  ua: string
+}
+
+// ---- typography and layout (group I) ----
+
+export const SCALE_NAMINGS = ['step', 'tshirt'] as const
+export const CSS_UNIT_IDS = ['px', 'rem', 'em', '%', 'vw', 'vh', 'vmin', 'vmax', 'pt', 'pc', 'in', 'cm', 'mm'] as const
+export const SPACING_STYLE_IDS = ['multiples', 'tshirt', 'doubling', 'fibonacci'] as const
+export const SNAP_MODE_IDS = ['nearest', 'down', 'up'] as const
+export const TOKEN_FORMAT_IDS = ['css', 'scss', 'json', 'tailwind'] as const
+export const LENGTH_UNITS = ['px', 'rem'] as const
+export const RATIO_MODES = ['aspect', 'golden'] as const
+export const RATIO_SIDES = ['width', 'height'] as const
+export const FONT_MODES = ['preview', 'pairing'] as const
+export const FONT_CATEGORY_IDS = ['all', 'sans', 'serif', 'mono', 'display', 'handwriting'] as const
+
+export interface TypeScaleState {
+  schemaVersion: 1
+  name: string
+  base: number
+  ratio: number
+  stepsUp: number
+  stepsDown: number
+  root: number
+  fluid: boolean
+  minViewport: number
+  maxViewport: number
+  maxBase: number
+  maxRatio: number
+  naming: (typeof SCALE_NAMINGS)[number]
+  sample: string
+  /** Fluid only: the viewport width the preview renders at. */
+  previewViewport: number
+}
+
+export interface UnitsState {
+  schemaVersion: 1
+  name: string
+  value: number
+  unit: (typeof CSS_UNIT_IDS)[number]
+  root: number
+  parent: number
+  viewportWidth: number
+  viewportHeight: number
+}
+
+export interface SpacingState {
+  schemaVersion: 1
+  name: string
+  base: number
+  style: (typeof SPACING_STYLE_IDS)[number]
+  count: number
+  unit: (typeof LENGTH_UNITS)[number]
+  format: (typeof TOKEN_FORMAT_IDS)[number]
+  prefix: string
+  /** Values to snap to the grid. */
+  check: string
+  snapMode: (typeof SNAP_MODE_IDS)[number]
+}
+
+export interface RatioState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof RATIO_MODES)[number]
+  width: number
+  height: number
+  target: number
+  targetSide: (typeof RATIO_SIDES)[number]
+  golden: number
+}
+
+export interface PrintState {
+  schemaVersion: 1
+  name: string
+  width: number
+  height: number
+  dpi: number
+}
+
+export interface FontsState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof FONT_MODES)[number]
+  category: (typeof FONT_CATEGORY_IDS)[number]
+  text: string
+  size: number
+  weight: number
+  heading: string
+  body: string
+}
+
+// ---- color (group G) ----
+
+export const HARMONY_IDS = ['complementary', 'analogous', 'triadic', 'split', 'tetradic', 'monochrome'] as const
+export const PALETTE_FORMAT_IDS = ['css', 'tailwind', 'scss', 'json'] as const
+export const VISION_IDS = ['normal', 'protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const
+export const IMAGE_COLOR_MODES = ['palette', 'simulate'] as const
+export const GRADIENT_KIND_IDS = ['linear', 'radial', 'conic', 'mesh'] as const
+export const INTERPOLATION_IDS = ['srgb', 'oklab', 'oklch'] as const
+export const RADIAL_SHAPES = ['circle', 'ellipse'] as const
+export const PATTERN_KIND_IDS = ['dots', 'grid', 'lines', 'diagonal', 'checker', 'zigzag', 'noise'] as const
+
+export interface ColorState {
+  schemaVersion: 1
+  name: string
+  /** Any CSS color. */
+  value: string
+}
+
+export interface ContrastState {
+  schemaVersion: 1
+  name: string
+  fg: string
+  bg: string
+  text: string
+}
+
+export interface PaletteState {
+  schemaVersion: 1
+  name: string
+  base: string
+  harmony: (typeof HARMONY_IDS)[number]
+  /** Token name prefix, e.g. "brand" → --brand-500. */
+  prefix: string
+  format: (typeof PALETTE_FORMAT_IDS)[number]
+}
+
+/** Settings only: the image stays in memory. */
+export interface ImageColorsState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof IMAGE_COLOR_MODES)[number]
+  count: number
+  vision: (typeof VISION_IDS)[number]
+  format: (typeof PALETTE_FORMAT_IDS)[number]
+}
+
+export interface GradientState {
+  schemaVersion: 1
+  name: string
+  kind: (typeof GRADIENT_KIND_IDS)[number]
+  stops: GradientStop[]
+  angle: number
+  centerX: number
+  centerY: number
+  shape: (typeof RADIAL_SHAPES)[number]
+  interpolation: (typeof INTERPOLATION_IDS)[number]
+  seed: number
+  /** PNG export size. */
+  width: number
+  height: number
+}
+
+export interface PatternState {
+  schemaVersion: 1
+  name: string
+  kind: (typeof PATTERN_KIND_IDS)[number]
+  fg: string
+  bg: string
+  size: number
+  thickness: number
+  opacity: number
+  grain: number
+  width: number
+  height: number
+}
+
+// ---- CSS generators (group H) ----
+
+export const SHADOW_MODES = ['box', 'text'] as const
+export const RADIUS_MODES = ['corners', 'blob'] as const
+export const RADIUS_UNITS = ['px', '%'] as const
+export const SURFACE_STYLES = ['glass', 'neu', 'brutal'] as const
+export const NEU_SHAPE_IDS = ['flat', 'concave', 'convex', 'pressed'] as const
+export const BUTTON_SHADOW_IDS = ['none', 'soft', 'raised', 'hard'] as const
+
+export interface ShadowState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof SHADOW_MODES)[number]
+  layers: ShadowLayer[]
+  /** Preview colors. */
+  surface: string
+  backdrop: string
+  text: string
+  radius: number
+}
+
+export interface RadiusState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof RADIUS_MODES)[number]
+  tl: number
+  tr: number
+  br: number
+  bl: number
+  linked: boolean
+  unit: (typeof RADIUS_UNITS)[number]
+  seed: number
+  wobble: number
+  color: string
+}
+
+export interface SurfaceState {
+  schemaVersion: 1
+  name: string
+  style: (typeof SURFACE_STYLES)[number]
+  radius: number
+  tint: string
+  opacity: number
+  blur: number
+  saturation: number
+  border: number
+  base: string
+  distance: number
+  softness: number
+  intensity: number
+  shape: (typeof NEU_SHAPE_IDS)[number]
+  fill: string
+  ink: string
+  borderWidth: number
+  offset: number
+}
+
+export interface ButtonState {
+  schemaVersion: 1
+  name: string
+  label: string
+  bg: string
+  fg: string
+  radius: number
+  padX: number
+  padY: number
+  fontSize: number
+  weight: number
+  border: number
+  borderColor: string
+  shadow: (typeof BUTTON_SHADOW_IDS)[number]
+  hover: number
+}
+
+export interface ClampState {
+  schemaVersion: 1
+  name: string
+  property: string
+  minSize: number
+  maxSize: number
+  minViewport: number
+  maxViewport: number
+  root: number
+  previewViewport: number
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -410,6 +752,28 @@ export interface ToolStateMap {
   subnet: SubnetState
   ip: IpState
   chmod: ChmodState
+  mock: MockState
+  gitignore: GitignoreState
+  git: GitState
+  httpref: HttpRefState
+  browser: BrowserState
+  typescale: TypeScaleState
+  units: UnitsState
+  spacing: SpacingState
+  ratio: RatioState
+  print: PrintState
+  fonts: FontsState
+  color: ColorState
+  contrast: ContrastState
+  palette: PaletteState
+  imagecolors: ImageColorsState
+  gradient: GradientState
+  pattern: PatternState
+  shadow: ShadowState
+  radius: RadiusState
+  surface: SurfaceState
+  button: ButtonState
+  clamp: ClampState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

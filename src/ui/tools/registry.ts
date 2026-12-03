@@ -134,6 +134,10 @@ const TEXT = 'Text & encoding'
 const FORMAT = 'Formatters'
 const CRYPTO = 'Crypto & IDs'
 const NET = 'Networking & system'
+const GEN = 'Generators & references'
+const TYPE = 'Typography & layout'
+const COLOR = 'Color'
+const CSSGEN = 'CSS generators'
 
 /** Developer and Design tools listed below the bento grid, grouped by section. */
 export const CATALOG: ToolDef[] = [
@@ -402,6 +406,319 @@ export const CATALOG: ToolDef[] = [
       section: NET,
       aliases: [{ name: 'chmod Calculator' }, { name: 'Unix Permissions Calculator' }],
     },
+  },
+  {
+    id: 'mock',
+    name: 'Mock data',
+    description: 'Fake users, products or orders as JSON, CSV or SQL.',
+    Icon: glyphIcon('[{}]'),
+    View: lazyView('mock', () => import('./gen/MockTool.tsx').then((m) => m.MockTool)),
+    describe: (s) => `${s.count} rows, ${s.format.toUpperCase()}`,
+    catalog: {
+      category: 'developer',
+      section: GEN,
+      aliases: [
+        { name: 'Mock Data Generator' },
+        { name: 'Mock JSON Generator', preset: { format: 'json' } },
+        { name: 'Mock CSV Generator', preset: { format: 'csv' } },
+        { name: 'SQL Insert Generator', preset: { format: 'sql' } },
+      ],
+    },
+  },
+  {
+    id: 'gitignore',
+    name: '.gitignore generator',
+    description: 'Combine templates for languages, tools, systems and editors.',
+    Icon: glyphIcon('.gi'),
+    View: lazyView('gitignore', () => import('./gen/GitignoreTool.tsx').then((m) => m.GitignoreTool)),
+    describe: (s) => s.templates.join(', ') || 'empty',
+    catalog: { category: 'developer', section: GEN, aliases: [{ name: 'Gitignore Generator' }] },
+  },
+  {
+    id: 'git',
+    name: 'Commit and branch names',
+    description: 'Conventional Commits messages and git branch names.',
+    Icon: glyphIcon('git'),
+    View: lazyView('git', () => import('./gen/GitTool.tsx').then((m) => m.GitTool)),
+    describe: (s) => (s.mode === 'commit' ? `${s.type}: ${s.description}` : s.title || 'branch'),
+    catalog: {
+      category: 'developer',
+      section: GEN,
+      aliases: [
+        { name: 'Conventional Commit Builder', preset: { mode: 'commit' } },
+        { name: 'Git Branch Name Generator', preset: { mode: 'branch' } },
+      ],
+    },
+  },
+  {
+    id: 'httpref',
+    name: 'HTTP reference',
+    description: 'Status codes, headers and MIME types, searchable.',
+    Icon: glyphIcon('404'),
+    View: lazyView('httpref', () => import('./gen/HttpRefTool.tsx').then((m) => m.HttpRefTool)),
+    describe: (s) => ({ status: 'Status codes', headers: 'Headers', mime: 'MIME types' })[s.ref] + (s.query ? `: ${s.query}` : ''),
+    catalog: {
+      category: 'developer',
+      section: GEN,
+      aliases: [
+        { name: 'HTTP Status Codes', preset: { ref: 'status', query: '' } },
+        { name: 'HTTP Headers Reference', preset: { ref: 'headers', query: '' } },
+        { name: 'MIME Type Lookup', preset: { ref: 'mime', query: '' } },
+      ],
+    },
+  },
+  {
+    id: 'browser',
+    name: 'Browser inspector',
+    description: 'Parse a User-Agent, see browser details, inspect key events.',
+    Icon: glyphIcon('UA'),
+    View: lazyView('browser', () => import('./gen/BrowserTool.tsx').then((m) => m.BrowserTool)),
+    describe: (s) => ({ ua: 'User agent', info: 'Browser info', keyboard: 'Keyboard' })[s.mode],
+    catalog: {
+      category: 'developer',
+      section: GEN,
+      aliases: [
+        { name: 'User-Agent Inspector', preset: { mode: 'ua' } },
+        { name: 'Browser Info', preset: { mode: 'info' } },
+        { name: 'Keyboard Inspector', preset: { mode: 'keyboard' } },
+      ],
+    },
+  },
+  {
+    id: 'typescale',
+    name: 'Type scale',
+    description: 'Modular font sizes, fixed or fluid with clamp().',
+    Icon: glyphIcon('Aa'),
+    View: lazyView('typescale', () => import('./design/TypeScaleTool.tsx').then((m) => m.TypeScaleTool)),
+    describe: (s) => `${s.base}px × ${s.ratio}${s.fluid ? ', fluid' : ''}`,
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'Type Scale Generator', preset: { fluid: false } },
+        { name: 'Responsive Font Calculator', preset: { fluid: true } },
+        { name: 'Fluid Typography (clamp)', preset: { fluid: true } },
+      ],
+    },
+  },
+  {
+    id: 'fonts',
+    name: 'Fonts',
+    description: 'Preview Google Fonts or your own files, and try pairings.',
+    Icon: glyphIcon('Ag'),
+    View: lazyView('fonts', () => import('./design/FontsTool.tsx').then((m) => m.FontsTool)),
+    describe: (s) => (s.mode === 'pairing' ? `${s.heading} + ${s.body}` : `Preview, ${s.category}`),
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'Font Preview', preset: { mode: 'preview' } },
+        { name: 'Font Pairing', preset: { mode: 'pairing' } },
+      ],
+    },
+  },
+  {
+    id: 'units',
+    name: 'CSS units',
+    description: 'px, rem, em, vw, vh, pt and more, converted.',
+    Icon: glyphIcon('rem'),
+    View: lazyView('units', () => import('./design/UnitsTool.tsx').then((m) => m.UnitsTool)),
+    describe: (s) => `${s.value}${s.unit}`,
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'px / rem / em Converter', preset: { unit: 'px' } },
+        { name: 'Viewport Unit Calculator', preset: { unit: 'vw' } },
+      ],
+    },
+  },
+  {
+    id: 'spacing',
+    name: 'Spacing scale',
+    description: 'Spacing tokens on a 4px or 8px grid, and snapping to it.',
+    Icon: glyphIcon('[ ]'),
+    View: lazyView('spacing', () => import('./design/SpacingTool.tsx').then((m) => m.SpacingTool)),
+    describe: (s) => `${s.base}px grid, ${s.count} steps`,
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'Spacing Calculator' },
+        { name: '8px Grid Calculator', preset: { base: 8 } },
+      ],
+    },
+  },
+  {
+    id: 'ratio',
+    name: 'Ratio calculator',
+    description: 'Aspect ratios, resizing, and golden-ratio proportions.',
+    Icon: glyphIcon('16:9'),
+    View: lazyView('ratio', () => import('./design/RatioTool.tsx').then((m) => m.RatioTool)),
+    describe: (s) => (s.mode === 'aspect' ? `${s.width} × ${s.height}` : `φ of ${s.golden}`),
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'Aspect Ratio Calculator', preset: { mode: 'aspect' } },
+        { name: 'Golden Ratio Calculator', preset: { mode: 'golden' } },
+      ],
+    },
+  },
+  {
+    id: 'print',
+    name: 'Print size',
+    description: 'Pixels to inches and cm at any DPI, with paper sizes.',
+    Icon: glyphIcon('DPI'),
+    View: lazyView('print', () => import('./design/PrintTool.tsx').then((m) => m.PrintTool)),
+    describe: (s) => `${s.width} × ${s.height} at ${s.dpi} DPI`,
+    catalog: { category: 'design', section: TYPE, aliases: [{ name: 'DPI and Print Size Calculator' }] },
+  },
+  {
+    id: 'color',
+    name: 'Color converter',
+    description: 'Pick a color; get HEX, RGB, HSL, OKLCH and shades.',
+    Icon: glyphIcon('#'),
+    View: lazyView('color', () => import('./color/ColorTool.tsx').then((m) => m.ColorTool)),
+    describe: (s) => s.value,
+    catalog: { category: 'design', section: COLOR, aliases: [{ name: 'Color Picker' }, { name: 'Color Converter (HEX, RGB, HSL, OKLCH)' }] },
+  },
+  {
+    id: 'contrast',
+    name: 'Contrast checker',
+    description: 'WCAG and APCA contrast, fixes and color-blind previews.',
+    Icon: glyphIcon('AA'),
+    View: lazyView('contrast', () => import('./color/ContrastTool.tsx').then((m) => m.ContrastTool)),
+    describe: (s) => `${s.fg} on ${s.bg}`,
+    catalog: { category: 'design', section: COLOR, aliases: [{ name: 'Contrast Checker (WCAG)' }, { name: 'Color Blindness Simulator (colors)' }] },
+  },
+  {
+    id: 'palette',
+    name: 'Palette generator',
+    description: 'Harmonies and a 50–950 scale from one color, as tokens.',
+    Icon: glyphIcon('●●'),
+    View: lazyView('palette', () => import('./color/PaletteTool.tsx').then((m) => m.PaletteTool)),
+    describe: (s) => `${s.base}, ${s.harmony}`,
+    catalog: { category: 'design', section: COLOR, aliases: [{ name: 'Palette Generator' }, { name: 'Tailwind Color Scale' }] },
+  },
+  {
+    id: 'imagecolors',
+    name: 'Image colors',
+    description: 'Palette and eyedropper from an image; color-blind preview.',
+    Icon: glyphIcon('img'),
+    View: lazyView('imagecolors', () => import('./color/ImageColorsTool.tsx').then((m) => m.ImageColorsTool)),
+    describe: (s) => (s.mode === 'palette' ? `${s.count} colors` : s.vision),
+    catalog: {
+      category: 'design',
+      section: COLOR,
+      aliases: [
+        { name: 'Palette from Image', preset: { mode: 'palette' } },
+        { name: 'Color Extractor', preset: { mode: 'palette' } },
+        { name: 'Color Blindness Simulator', preset: { mode: 'simulate' } },
+      ],
+    },
+  },
+  {
+    id: 'gradient',
+    name: 'Gradient generator',
+    description: 'Linear, radial, conic and mesh gradients as CSS and PNG.',
+    Icon: glyphIcon('grd'),
+    View: lazyView('gradient', () => import('./color/GradientTool.tsx').then((m) => m.GradientTool)),
+    describe: (s) => `${s.kind}, ${s.stops.length} colors`,
+    catalog: {
+      category: 'design',
+      section: COLOR,
+      aliases: [
+        { name: 'Gradient Generator', preset: { kind: 'linear' } },
+        { name: 'Mesh Gradient Generator', preset: { kind: 'mesh' } },
+        { name: 'Background Generator', preset: { kind: 'mesh' } },
+      ],
+    },
+  },
+  {
+    id: 'pattern',
+    name: 'Pattern generator',
+    description: 'Dots, grids, stripes, checkers and noise as CSS and PNG.',
+    Icon: glyphIcon('pat'),
+    View: lazyView('pattern', () => import('./color/PatternTool.tsx').then((m) => m.PatternTool)),
+    describe: (s) => s.kind,
+    catalog: {
+      category: 'design',
+      section: COLOR,
+      aliases: [
+        { name: 'Pattern Generator', preset: { kind: 'dots' } },
+        { name: 'CSS Pattern Generator', preset: { kind: 'grid' } },
+        { name: 'Noise Texture Generator', preset: { kind: 'noise' } },
+        { name: 'CSS Noise Generator', preset: { kind: 'noise' } },
+      ],
+    },
+  },
+  {
+    id: 'shadow',
+    name: 'Shadow generator',
+    description: 'Layered box shadows and text shadows.',
+    Icon: glyphIcon('shd'),
+    View: lazyView('shadow', () => import('./css/ShadowTool.tsx').then((m) => m.ShadowTool)),
+    describe: (s) => `${s.mode} shadow, ${s.layers.length} layers`,
+    catalog: {
+      category: 'design',
+      section: CSSGEN,
+      aliases: [
+        { name: 'Shadow Generator', preset: { mode: 'box' } },
+        { name: 'Text Shadow Generator', preset: { mode: 'text', layers: [{ x: 0, y: 2, blur: 8, spread: 0, color: '#0f172a', opacity: 30, inset: false }], surface: '#111111' } },
+      ],
+    },
+  },
+  {
+    id: 'radius',
+    name: 'Border radius',
+    description: 'Corner radii and organic CSS blobs.',
+    Icon: glyphIcon('rad'),
+    View: lazyView('radius', () => import('./css/RadiusTool.tsx').then((m) => m.RadiusTool)),
+    describe: (s) => (s.mode === 'blob' ? 'blob' : `${s.tl}${s.unit}`),
+    catalog: {
+      category: 'design',
+      section: CSSGEN,
+      aliases: [
+        { name: 'Border Radius Generator', preset: { mode: 'corners' } },
+        { name: 'CSS Blob Generator', preset: { mode: 'blob' } },
+      ],
+    },
+  },
+  {
+    id: 'surface',
+    name: 'Card styles',
+    description: 'Glassmorphism, neumorphism and neo-brutalism as CSS.',
+    Icon: glyphIcon('card'),
+    View: lazyView('surface', () => import('./css/SurfaceTool.tsx').then((m) => m.SurfaceTool)),
+    describe: (s) => ({ glass: 'Glassmorphism', neu: 'Neumorphism', brutal: 'Neo-brutalism' })[s.style],
+    catalog: {
+      category: 'design',
+      section: CSSGEN,
+      aliases: [
+        { name: 'Glassmorphism Generator', preset: { style: 'glass' } },
+        { name: 'Neumorphism Generator', preset: { style: 'neu' } },
+        { name: 'Neo-Brutalism Generator', preset: { style: 'brutal' } },
+      ],
+    },
+  },
+  {
+    id: 'button',
+    name: 'Button generator',
+    description: 'A CSS button with hover, press and focus states.',
+    Icon: glyphIcon('btn'),
+    View: lazyView('button', () => import('./css/ButtonTool.tsx').then((m) => m.ButtonTool)),
+    describe: (s) => s.label || 'Button',
+    catalog: { category: 'design', section: CSSGEN, aliases: [{ name: 'CSS Button Generator' }] },
+  },
+  {
+    id: 'clamp',
+    name: 'clamp() generator',
+    description: 'Fluid CSS values between two viewport widths.',
+    Icon: glyphIcon('clp'),
+    View: lazyView('clamp', () => import('./css/ClampTool.tsx').then((m) => m.ClampTool)),
+    describe: (s) => `${s.property} ${s.minSize}→${s.maxSize}px`,
+    catalog: { category: 'design', section: CSSGEN, aliases: [{ name: 'CSS clamp() Generator' }] },
   },
 ]
 
