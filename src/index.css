@@ -83,16 +83,18 @@
   --color-del-bg: var(--del-bg);
   --color-del-ink: var(--del-ink);
   --color-warn: var(--warn);
-  /* Radius scale, multiples of 4 and kept low. Nested corners are concentric:
-     inner radius = outer radius - padding. */
-  /* Panels, canvas, bento cards, top pills. */
-  --radius-shell: 12px;
-  /* Small floating containers: menus, toasts, zoom pill, reopen pills, segmented groups. */
-  --radius-float: 8px;
-  /* Controls, chips and fields inside panels. */
-  --radius-control: 4px;
+  /* Radius scale: soft, multiples of 4. Nested corners are concentric
+     (inner radius = outer radius - padding). */
+  /* Panels, canvas, bento cards. */
+  --radius-shell: 20px;
+  /* Top pills and the back button (52px tall, 8px padding -> 8px buttons inside). */
+  --radius-pill: 16px;
+  /* Menus, toasts, zoom and reopen pills, segmented groups, preset chips, toggle track. */
+  --radius-float: 12px;
+  /* Buttons, fields, tabs, list rows, chip previews. */
+  --radius-control: 8px;
   /* The output frame shown on the canvas. */
-  --radius-frame: 4px;
+  --radius-frame: 8px;
   --shadow-panel: var(--panel-shadow);
   --shadow-frame: var(--frame-shadow);
   --font-mark: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;

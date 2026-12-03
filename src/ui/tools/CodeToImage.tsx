@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { motion, useReducedMotion, useSpring } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { canCopyImages, copyBlobToClipboard, downloadBlob, nodeToPngBlob } from '../../core/export.ts'
 import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '../../core/highlight.ts'
@@ -55,12 +56,16 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const set = <K extends keyof CodeState>(key: K, value: CodeState[K]) => onChange({ ...state, [key]: value })
 
   const { html, colors } = useHighlighted(state)
+  const padding = useSmoothPadding(state.padding)
   const frameRef = useRef<HTMLDivElement>(null)
   const zoom = useZoom(1)
   const runAction = useRunAction()
 
   function renderPng() {
     if (!frameRef.current) return Promise.reject(new Error('Nothing to export yet'))
+    // Export the final padding even if the spring is still settling.
+    padding.jump(state.padding)
+    frameRef.current.style.padding = `${state.padding}px`
     return nodeToPngBlob(frameRef.current, {
       scale: PNG_SCALE,
       // The editing textarea sits over the code; leave it out of the image.
@@ -179,7 +184,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
           value={state.padding}
           min={0}
           max={128}
-          step={8}
+          step={4}
           unit="px"
           onChange={(v) => set('padding', v)}
         />
@@ -210,7 +215,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const canvas = (
     <Stage zoom={zoom} frameClassName="overflow-hidden rounded-frame shadow-frame">
       <div>
-        <div ref={frameRef} style={{ padding: state.padding, background: state.background }}>
+        <motion.div ref={frameRef} style={{ padding, background: state.background }}>
           <div
             className="min-w-[320px] overflow-hidden rounded-xl shadow-[0_20px_50px_-12px_rgb(0_0_0/0.45)]"
             style={{ background: colors?.bg, color: colors?.fg }}
@@ -245,7 +250,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
               )}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </Stage>
   )
@@ -337,4 +342,19 @@ function useThemePalettes(): Partial<Record<CodeTheme, ThemePalette>> {
     }
   }, [])
   return palettes
+}
+
+/**
+ * Frame padding eased with a critically damped spring, so slider steps and
+ * click-to-jump changes glide instead of snapping. The canvas fit-zoom follows
+ * the measured size, so it eases along. Reduced motion: jumps straight there.
+ */
+function useSmoothPadding(target: number) {
+  const reduce = useReducedMotion()
+  const padding = useSpring(target, { stiffness: 900, damping: 60, restDelta: 0.5 })
+  useEffect(() => {
+    if (reduce) padding.jump(target)
+    else padding.set(target)
+  }, [target, reduce, padding])
+  return padding
 }

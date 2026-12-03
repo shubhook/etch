@@ -81,7 +81,7 @@ export function ToolLayout({
         className={clsx('pointer-events-none absolute z-40 flex', !narrow && 'justify-center')}
         style={{ top: INSET - TOP_STRIP, ...(narrow ? { left: INSET + BACK_BUTTON + 8 } : { left: canvasLeft, right: canvasRight }) }}
       >
-        <h1 className="m-0 flex h-13 items-center rounded-shell border border-line bg-panel px-5 text-[14px] font-medium shadow-panel">
+        <h1 className="m-0 flex h-13 items-center rounded-pill border border-line bg-panel px-5 text-[14px] font-medium shadow-panel">
           {toolName}
         </h1>
       </div>
@@ -160,7 +160,7 @@ export function ToolLayout({
 
       {narrow && sides.length > 0 && panelTabsSlot &&
         createPortal(
-          <div role="group" aria-label="Settings panels" className="flex h-13 items-center gap-1 rounded-shell border border-line bg-panel p-2 shadow-panel">
+          <div role="group" aria-label="Settings panels" className="flex h-13 items-center gap-1 rounded-pill border border-line bg-panel p-2 shadow-panel">
             {sides.map((side) => (
               <button
                 key={side}

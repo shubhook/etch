@@ -199,11 +199,15 @@ export function Slider({
   const pct = max === min ? 0 : ((value - min) / (max - min)) * 100
   return (
     <div className="group relative h-9 overflow-hidden rounded-control bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
-      <div className="absolute inset-y-0 left-0 bg-fill" style={{ width: `${pct}%` }} />
+      {/* The fill is a full-width layer slid left by the unfilled share, so value
+          changes animate on transform only (a short, interruptible transition
+          that glides between steps while dragging). The marker rides its edge. */}
       <div
-        className="absolute inset-y-2 w-1 -translate-x-full bg-accent/40 opacity-0 transition-opacity duration-100 ease-out group-hover:opacity-100"
-        style={{ left: `${pct}%` }}
-      />
+        className="absolute inset-0 bg-fill transition-transform duration-150 ease-out motion-reduce:transition-none"
+        style={{ transform: `translateX(${pct - 100}%)` }}
+      >
+        <div className="absolute inset-y-2 right-0 w-1 rounded-full bg-accent/40 opacity-0 transition-opacity duration-100 ease-out group-hover:opacity-100" />
+      </div>
       <label
         htmlFor={id}
         className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[13px] text-mute"
