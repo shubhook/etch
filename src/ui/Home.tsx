@@ -48,7 +48,7 @@ export function Home({
                 type="button"
                 onClick={() => onOpen(tool.id)}
                 className={clsx(
-                  'group flex min-w-0 flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel hover:border-mute/40',
+                  'group flex min-w-0 cursor-pointer flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel hover:border-mute/40',
                   CARD_SPAN[tool.size],
                 )}
               >
@@ -131,7 +131,7 @@ function HistoryRow({
         transition={TAP_TRANSITION}
         type="button"
         onClick={() => onOpen(item.tool, item.state)}
-        className="grid h-11 min-w-0 flex-1 grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-float px-3 text-left"
+        className="grid h-11 min-w-0 flex-1 cursor-pointer grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-float px-3 text-left"
       >
         <tool.Icon size={18} />
         <span className="min-w-0 truncate text-[13px]">
