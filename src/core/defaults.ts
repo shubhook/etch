@@ -7,6 +7,9 @@ import type {
   FormatterState,
   HashToolState,
   IdsState,
+  ChmodState,
+  IpState,
+  SubnetState,
   JwtState,
   KeysState,
   TotpState,
@@ -212,6 +215,32 @@ export const DEFAULT_TOTP: TotpState = {
   algorithm: 'SHA1',
 }
 
+export const DEFAULT_SUBNET: SubnetState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'cidr',
+  cidr: '192.168.1.0/24',
+  range: '10.0.0.5 - 10.0.0.70',
+  split: false,
+  splitPrefix: 26,
+}
+
+export const DEFAULT_IP: IpState = {
+  schemaVersion: 1,
+  name: '',
+  input: '192.168.1.1\n2001:db8::ff00:42:8329',
+  target: 'all',
+}
+
+export const DEFAULT_CHMOD: ChmodState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 0o755,
+  file: 'deploy.sh',
+  recursive: false,
+  symbolic: false,
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -231,6 +260,9 @@ export const DEFAULTS: ToolStateMap = {
   keys: DEFAULT_KEYS,
   jwt: DEFAULT_JWT,
   totp: DEFAULT_TOTP,
+  subnet: DEFAULT_SUBNET,
+  ip: DEFAULT_IP,
+  chmod: DEFAULT_CHMOD,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {

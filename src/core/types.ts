@@ -24,6 +24,10 @@ export const TOOL_IDS = [
   'keys',
   'jwt',
   'totp',
+  // Developer catalog, group E (networking)
+  'subnet',
+  'ip',
+  'chmod',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -347,6 +351,41 @@ export interface TotpState {
   algorithm: (typeof OTP_ALGORITHMS)[number]
 }
 
+// ---- networking (group E) ----
+
+export const SUBNET_MODES = ['cidr', 'range'] as const
+export const IP_TARGETS = ['all', 'compressed', 'expanded', 'decimal', 'hex', 'binary', 'mapped', 'reverse'] as const
+
+export interface SubnetState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof SUBNET_MODES)[number]
+  /** "192.168.1.0/24", "10.0.0.1 255.255.255.0" or an IPv6 block. */
+  cidr: string
+  /** "10.0.0.5 - 10.0.0.70". */
+  range: string
+  split: boolean
+  splitPrefix: number
+}
+
+export interface IpState {
+  schemaVersion: 1
+  name: string
+  /** One address per line. */
+  input: string
+  target: (typeof IP_TARGETS)[number]
+}
+
+export interface ChmodState {
+  schemaVersion: 1
+  name: string
+  /** The permission bits, 0 to 0o7777. */
+  mode: number
+  file: string
+  recursive: boolean
+  symbolic: boolean
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -368,6 +407,9 @@ export interface ToolStateMap {
   keys: KeysState
   jwt: JwtState
   totp: TotpState
+  subnet: SubnetState
+  ip: IpState
+  chmod: ChmodState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

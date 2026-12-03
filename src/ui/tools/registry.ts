@@ -133,6 +133,7 @@ const chars = (n: number) => `${n.toLocaleString()} chars`
 const TEXT = 'Text & encoding'
 const FORMAT = 'Formatters'
 const CRYPTO = 'Crypto & IDs'
+const NET = 'Networking & system'
 
 /** Developer and Design tools listed below the bento grid, grouped by section. */
 export const CATALOG: ToolDef[] = [
@@ -351,6 +352,55 @@ export const CATALOG: ToolDef[] = [
       category: 'developer',
       section: CRYPTO,
       aliases: [{ name: '2FA Code Generator' }, { name: 'TOTP Generator' }],
+    },
+  },
+  {
+    id: 'subnet',
+    name: 'Subnet calculator',
+    description: 'IPv4 and IPv6 CIDR blocks, splitting and range to CIDR.',
+    Icon: glyphIcon('/24'),
+    View: lazyView('subnet', () => import('./net/SubnetTool.tsx').then((m) => m.SubnetTool)),
+    describe: (s) => (s.mode === 'cidr' ? s.cidr : s.range),
+    catalog: {
+      category: 'developer',
+      section: NET,
+      aliases: [
+        { name: 'Subnet Calculator', preset: { mode: 'cidr' } },
+        { name: 'CIDR Calculator', preset: { mode: 'cidr' } },
+        { name: 'IPv6 Calculator', preset: { mode: 'cidr', cidr: '2001:db8:abcd::/48' } },
+        { name: 'IP Range to CIDR', preset: { mode: 'range' } },
+      ],
+    },
+  },
+  {
+    id: 'ip',
+    name: 'IP address converter',
+    description: 'Addresses as integer, hex, binary, IPv6 and reverse DNS.',
+    Icon: glyphIcon('IP'),
+    View: lazyView('ip', () => import('./net/IpTool.tsx').then((m) => m.IpTool)),
+    describe: (s) => s.input.trim().split('\n')[0] || 'addresses',
+    catalog: {
+      category: 'developer',
+      section: NET,
+      aliases: [
+        { name: 'IP Address Converter', preset: { target: 'all' } },
+        { name: 'IP to Integer', preset: { target: 'decimal' } },
+        { name: 'IPv6 Expander', preset: { target: 'expanded' } },
+        { name: 'Reverse DNS (PTR) Name', preset: { target: 'reverse' } },
+      ],
+    },
+  },
+  {
+    id: 'chmod',
+    name: 'chmod calculator',
+    description: 'Unix permissions as octal, rwx and a chmod command.',
+    Icon: glyphIcon('rwx'),
+    View: lazyView('chmod', () => import('./net/ChmodTool.tsx').then((m) => m.ChmodTool)),
+    describe: (s) => `${(s.mode & 0o7777).toString(8).padStart(3, '0')} ${s.file}`.trim(),
+    catalog: {
+      category: 'developer',
+      section: NET,
+      aliases: [{ name: 'chmod Calculator' }, { name: 'Unix Permissions Calculator' }],
     },
   },
 ]

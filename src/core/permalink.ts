@@ -19,6 +19,8 @@ import {
   ID_KINDS,
   KEY_KINDS,
   OTP_ALGORITHMS,
+  IP_TARGETS,
+  SUBNET_MODES,
   SECRET_ENCODINGS,
   DIRECTIONS,
   FORMAT_MODES,
@@ -61,6 +63,9 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   keys: {},
   jwt: {},
   totp: {},
+  subnet: {},
+  ip: {},
+  chmod: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -83,6 +88,9 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   keys: { type: KEY_KINDS, secretEncoding: SECRET_ENCODINGS },
   jwt: {},
   totp: { algorithm: OTP_ALGORITHMS },
+  subnet: { mode: SUBNET_MODES },
+  ip: { target: IP_TARGETS },
+  chmod: {},
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -124,6 +132,9 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   keys: { rsaBits: [2048, 4096], secretBits: [64, 1024] },
   jwt: {},
   totp: { digits: [6, 8], period: [15, 120] },
+  subnet: { splitPrefix: [0, 128] },
+  ip: {},
+  chmod: { mode: [0, 0o7777] },
 }
 
 export function encodePermalink(link: Permalink): string {
