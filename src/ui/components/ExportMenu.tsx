@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useShell } from '../shell.ts'
+import { useDismiss } from '../useDismiss.ts'
 import { ChevronIcon } from './icons.tsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { toast } from 'sonner'
@@ -38,25 +39,19 @@ export function useRunAction() {
   }
 }
 
-/** The top bar's primary button. Opens a menu of the active tool's exports. */
+const ITEM =
+  'flex h-9 w-full items-center rounded-control px-3 text-left text-[13px] hover:bg-sunken disabled:opacity-40'
+
+/**
+ * The primary button over the canvas's top-right corner. Opens a menu of the
+ * active tool's exports, then "Copy link" for the share link.
+ */
 export function ExportMenu({ actions }: { actions: ExportAction[] }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const run = useRunAction()
-
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    const onPointer = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('pointerdown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('pointerdown', onPointer)
-    }
-  }, [open])
+  const { copyLink } = useShell()
+  useDismiss(open, root, () => setOpen(false))
 
   return (
     <div ref={root} className="relative">
@@ -88,7 +83,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1, transition: ENTER }}
           exit={{ opacity: 0, scale: 0.97, transition: EXIT }}
-          className="absolute top-[calc(100%+16px)] right-0 z-40 w-56 origin-top-right rounded-float border border-line bg-panel p-1 shadow-frame"
+          className="absolute top-[calc(100%+12px)] right-0 z-40 w-56 origin-top-right rounded-float border border-line bg-panel p-1 shadow-frame"
         >
           {actions.map((action) => (
             <motion.button
@@ -102,11 +97,25 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
                 setOpen(false)
                 run(action)
               }}
-              className="flex h-9 w-full items-center rounded-control px-3 text-left text-[13px] hover:bg-sunken disabled:opacity-40"
+              className={ITEM}
             >
               {action.label}
             </motion.button>
           ))}
+          <div role="separator" className="mx-3 my-1 h-px bg-line" />
+          <motion.button
+            whileTap={TAP}
+            transition={TAP_TRANSITION}
+            role="menuitem"
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              copyLink()
+            }}
+            className={ITEM}
+          >
+            Copy link
+          </motion.button>
         </motion.div>
       )}
       </AnimatePresence>
