@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FitIcon, MinusIcon, PlusIcon } from './icons.tsx'
 import { IconButton } from './controls.tsx'
-import { TAP, TAP_TRANSITION } from '../motion.ts'
+import { MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
 
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
 /** Space kept clear around the frame inside the canvas. */
@@ -103,13 +103,21 @@ export function Stage({
       className="flex min-h-full min-w-full"
       style={{ padding: MARGIN, paddingBottom: MARGIN + TOOLBAR_CLEARANCE }}
     >
-      <div ref={frameRef} className={clsx('m-auto shrink-0', frameClassName)}>
-        <div style={{ width: width * zoom.scale, height: height * zoom.scale }}>
-          <div ref={innerRef} className="w-max origin-top-left" style={{ transform: `scale(${zoom.scale})` }}>
+      {/* Motion eases --s, the canvas zoom, so fit-to-screen changes and the
+          zoom buttons glide instead of jumping. */}
+      <motion.div
+        ref={frameRef}
+        className={clsx('m-auto shrink-0', frameClassName)}
+        initial={false}
+        animate={{ '--s': zoom.scale } as Record<string, number>}
+        transition={MOVE}
+      >
+        <div style={{ width: `calc(${width}px * var(--s))`, height: `calc(${height}px * var(--s))` }}>
+          <div ref={innerRef} className="w-max origin-top-left" style={{ transform: 'scale(var(--s))' }}>
             {children}
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   )
 }

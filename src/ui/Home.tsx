@@ -1,12 +1,12 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import clsx from 'clsx'
 import type { ComponentType } from 'react'
 import { HISTORY_LIMIT } from '../core/history.ts'
 import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
-import { CloseIcon } from './components/icons.tsx'
+import { TrashIcon } from './components/icons.tsx'
 import { getTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
-import { TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
+import { ENTER, EXIT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
 
 const CARD_SPAN = {
   lg: 'col-span-2 row-span-2',
@@ -98,17 +98,35 @@ function HistoryList({
 
       {history.error && <p className="m-0 px-1 text-[13px] text-del-ink">{history.error}</p>}
 
-      {history.items.length === 0 ? (
-        <p className="m-0 rounded-shell border border-line bg-panel px-4 py-6 text-[13px] text-mute shadow-panel">
-          Nothing yet. Export from any tool and it shows up here.
-        </p>
-      ) : (
-        <ul className="m-0 list-none overflow-hidden rounded-shell border border-line bg-panel p-2 shadow-panel">
-          {history.items.map((item) => (
-            <HistoryRow key={item.id} item={item} onOpen={onOpen} onDelete={() => void history.remove(item.id)} />
-          ))}
-        </ul>
-      )}
+      {/* Deleting the last row folds the list away, then the empty note fades in. */}
+      <AnimatePresence initial={false} mode="wait">
+        {history.items.length === 0 ? (
+          <motion.p
+            key="empty"
+            className="m-0 rounded-shell border border-line bg-panel px-4 py-6 text-[13px] text-mute shadow-panel"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: ENTER }}
+            exit={{ opacity: 0, transition: EXIT }}
+          >
+            Nothing yet. Export from any tool and it shows up here.
+          </motion.p>
+        ) : (
+          <motion.ul
+            key="list"
+            className="m-0 list-none overflow-hidden rounded-shell border border-line bg-panel p-2 shadow-panel"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto', transition: ENTER }}
+            exit={{ opacity: 0, height: 0, transition: EXIT }}
+          >
+            {/* A deleted row fades and folds away; the rows below slide up into its place. */}
+            <AnimatePresence initial={false}>
+              {history.items.map((item) => (
+                <HistoryRow key={item.id} item={item} onOpen={onOpen} onDelete={() => void history.remove(item.id)} />
+              ))}
+            </AnimatePresence>
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </section>
   )
 }
@@ -125,7 +143,13 @@ function HistoryRow({
   const tool = getTool(item.tool)
   const summary = item.state.name.trim() || (tool.describe as (s: unknown) => string)(item.state)
   return (
-    <li className="group flex items-center rounded-float hover:bg-sunken">
+    <motion.li
+      layout
+      className="group flex items-center overflow-hidden rounded-float hover:bg-sunken"
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto', transition: ENTER }}
+      exit={{ opacity: 0, height: 0, transition: EXIT }}
+    >
       <motion.button
         whileTap={TAP}
         transition={TAP_TRANSITION}
@@ -142,16 +166,21 @@ function HistoryRow({
         </time>
       </motion.button>
       <motion.button
+        initial="rest"
+        animate="rest"
+        whileHover="hover"
+        whileFocus="hover"
         whileTap={TAP}
         transition={TAP_TRANSITION}
         type="button"
         aria-label={`Delete ${summary}`}
+        title="Delete"
         onClick={onDelete}
-        className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-control text-mute opacity-0 group-hover:opacity-100 hover:text-del-ink focus-visible:opacity-100"
+        className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-control text-mute opacity-0 group-hover:opacity-100 hover:bg-del-bg hover:text-del-ink focus-visible:opacity-100"
       >
-        <CloseIcon />
+        <TrashIcon />
       </motion.button>
-    </li>
+    </motion.li>
   )
 }
 

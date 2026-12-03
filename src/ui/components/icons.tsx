@@ -1,3 +1,5 @@
+import { motion } from 'motion/react'
+import { MOVE } from '../motion.ts'
 import type { ReactNode, SVGProps } from 'react'
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number }
@@ -172,6 +174,27 @@ export const TiltIcon = (p: IconProps) => (
     <path d="M5.5 4.25 16 6v8L5.5 15.75Z" />
   </Stroke>
 )
+
+/**
+ * Trash can whose lid tips open when its motion parent is hovered or focused
+ * (variants "rest" / "hover"), so delete buttons hint at what they do.
+ */
+export function TrashIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" overflow="visible">
+      <motion.g
+        variants={{ rest: { rotate: 0, y: 0 }, hover: { rotate: -18, y: -1.5 } }}
+        transition={MOVE}
+        style={{ originX: '3px', originY: '6px' }}
+      >
+        <path d="M3.5 6h13" />
+        <path d="M8 6V4.25h4V6" />
+      </motion.g>
+      <path d="M5 6.5 5.75 16a1 1 0 0 0 1 .9h6.5a1 1 0 0 0 1-.9L15 6.5" />
+      <path d="M8.5 9.5v4.5M11.5 9.5v4.5" />
+    </svg>
+  )
+}
 
 export const ArrowLeftIcon = (p: IconProps) => (
   <Stroke size={18} {...p}>

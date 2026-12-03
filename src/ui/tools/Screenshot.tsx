@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion, useTransform } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { canCopyImages, copyBlobToClipboard, downloadBlob, nodeToPngBlob } from '../../core/export.ts'
 import {
@@ -19,7 +19,7 @@ import { ImageIcon, TiltIcon, WindowIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
-import { MOVE } from '../motion.ts'
+import { ENTER, EXIT, MOVE } from '../motion.ts'
 import { nextPaint, useSmooth, useSmoothNumber } from '../useSmooth.ts'
 import { aspectBox, frameSections, SCALES, useElementSize } from './frame.tsx'
 import type { ToolProps } from './types.ts'
@@ -70,17 +70,32 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
   // Every slider-driven value eases into place (same springs as code to image).
   const card = useElementSize(cardRef)
   const target = aspectBox(card, state.padding, state.aspect)
+  // Slider values are Motion values bound straight to styles, so easing them
+  // doesn't re-render the tool each frame (that is what made it feel laggy).
   const padding = useSmooth(state.padding)
-  const [radius, settleRadius] = useSmoothNumber(state.cardRadius)
-  const [inset, settleInset] = useSmoothNumber(state.inset)
-  const [imgZoom, settleZoom] = useSmoothNumber(state.zoom)
-  const [shadowBlur, settleBlur] = useSmoothNumber(state.shadowBlur)
-  const [shadowOpacity, settleOpacity] = useSmoothNumber(state.shadowOpacity)
-  const [shadowOffset, settleOffset] = useSmoothNumber(state.shadowOffset)
+  const radius = useSmooth(state.cardRadius)
+  const inset = useSmooth(state.inset)
+  const imgScale = useTransform(useSmooth(state.zoom), (z) => z / 100)
+  const blur = useSmooth(state.shadowBlur)
+  const opacity = useSmooth(state.shadowOpacity)
+  const offset = useSmooth(state.shadowOffset)
+  const ring = BORDER_RING[state.border]
+  const cardShadow = useTransform([blur, opacity, offset], ([b, o, y]: number[]) => {
+    const drop = o > 0.5 ? `0 ${y}px ${b}px ${-b / 4}px rgb(0 0 0 / ${o / 100})` : null
+    return [ring && `0 0 0 1px ${ring}`, drop].filter(Boolean).join(', ') || 'none'
+  })
+  // Inner corners follow the card's, minus half the inset.
+  const innerRadius = useTransform([radius, inset], ([r, i]: number[]) => (i > 0 ? Math.max(0, r - i / 2) : 0))
+  // The aspect box changes rarely (ratio, image or padding), so React state is fine here.
   const [frameMinW, settleMinW] = useSmoothNumber(target.width)
   const [frameMinH, settleMinH] = useSmoothNumber(target.height)
-  const settleAll = () =>
-    [settleRadius, settleInset, settleZoom, settleBlur, settleOpacity, settleOffset, settleMinW, settleMinH].forEach((f) => f())
+  const springs = [radius, inset, blur, opacity, offset]
+  const targets = [state.cardRadius, state.inset, state.shadowBlur, state.shadowOpacity, state.shadowOffset]
+  const settleAll = () => {
+    springs.forEach((v, i) => v.jump(targets[i]))
+    settleMinW()
+    settleMinH()
+  }
 
   // Paste an image from the clipboard anywhere in the tool.
   useEffect(() => {
@@ -268,12 +283,6 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
     },
   ].filter((s) => s.id !== 'browser' || state.chrome === 'browser')
 
-  const ring = BORDER_RING[state.border]
-  const drop =
-    shadowOpacity > 0.5
-      ? `0 ${shadowOffset}px ${shadowBlur}px ${-shadowBlur / 4}px rgb(0 0 0 / ${shadowOpacity / 100})`
-      : null
-  const cardShadow = [ring && `0 0 0 1px ${ring}`, drop].filter(Boolean).join(', ') || 'none'
   const tilt = TILTS[state.tilt]
 
   const canvas = (
@@ -311,28 +320,57 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
           >
             <motion.div
               ref={cardRef}
-              className="overflow-hidden bg-white"
+              className="overflow-hidden bg-white will-change-transform"
               style={{ borderRadius: radius, boxShadow: cardShadow }}
               initial={false}
               animate={tilt}
               transition={MOVE}
             >
-              {state.chrome !== 'none' && <ChromeBar chrome={state.chrome} url={state.url} />}
-              <div style={{ padding: inset }}>
-                <div className="overflow-hidden" style={{ width: display.width, height: display.height, borderRadius: inset ? Math.max(0, radius - inset / 2) : 0 }}>
-                  {image ? (
-                    <img
-                      src={image}
-                      alt=""
-                      draggable={false}
-                      className="block size-full object-cover"
-                      style={{ transform: `scale(${imgZoom / 100})` }}
-                    />
-                  ) : (
-                    <EmptyDrop onChoose={() => fileInput.current?.click()} />
-                  )}
-                </div>
-              </div>
+              {/* The title bar folds open/closed instead of popping the card's height. */}
+              <AnimatePresence initial={false}>
+                {state.chrome !== 'none' && (
+                  <motion.div
+                    key="chrome"
+                    className="overflow-hidden"
+                    initial={{ height: 0 }}
+                    animate={{ height: 'auto' }}
+                    exit={{ height: 0 }}
+                    transition={MOVE}
+                  >
+                    <ChromeBar chrome={state.chrome} url={state.url} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <motion.div style={{ padding: inset }}>
+                <motion.div
+                  className="relative overflow-hidden"
+                  style={{ borderRadius: innerRadius }}
+                  // A new image eases the box to its size instead of popping.
+                  initial={false}
+                  animate={{ width: display.width, height: display.height }}
+                  transition={MOVE}
+                >
+                  {/* Image and empty state crossfade in the same box. */}
+                  <AnimatePresence initial={false}>
+                    {image ? (
+                      <motion.img
+                        key={image}
+                        src={image}
+                        alt=""
+                        draggable={false}
+                        decoding="async"
+                        className="absolute inset-0 block size-full object-cover"
+                        style={{ scale: imgScale }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1, transition: ENTER }}
+                        exit={{ opacity: 0, transition: EXIT }}
+                      />
+                    ) : (
+                      <EmptyDrop key="empty" onChoose={() => fileInput.current?.click()} />
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              </motion.div>
             </motion.div>
           </motion.div>
         </div>
@@ -380,13 +418,18 @@ function ChromeBar({ chrome, url }: { chrome: ShotChrome; url: string }) {
 
 function EmptyDrop({ onChoose }: { onChoose: () => void }) {
   return (
-    <div className="flex size-full flex-col items-center justify-center gap-4 bg-[#f7f7f6] text-[#6a6a66]">
+    <motion.div
+      className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#f7f7f6] text-[#6a6a66]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: ENTER }}
+      exit={{ opacity: 0, transition: EXIT }}
+    >
       <ImageIcon size={32} />
       <p className="m-0 text-[15px]">Drop, paste or choose a screenshot</p>
       <Button variant="primary" onClick={onChoose}>
         Choose image
       </Button>
-    </div>
+    </motion.div>
   )
 }
 
