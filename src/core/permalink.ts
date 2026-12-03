@@ -68,6 +68,13 @@ import {
   type Permalink,
   type ToolId,
   type ToolStateMap,
+  APP_ICON_MASKS,
+  ICON_FONTS,
+  ICON_SHAPES,
+  ICON_SOURCES,
+  SPRITE_MODES,
+  SVG_BACKDROPS,
+  SVG_VIEW_MODES,
 } from './types.ts'
 
 export const CURRENT_SCHEMA_VERSION = 1
@@ -122,6 +129,13 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   surface: {},
   button: {},
   clamp: {},
+  svgview: {},
+  svgo: {},
+  svgpng: {},
+  favicon: {},
+  appicon: {},
+  placeholder: {},
+  sprite: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -169,6 +183,13 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   surface: { style: SURFACE_STYLES, shape: NEU_SHAPE_IDS },
   button: { shadow: BUTTON_SHADOW_IDS },
   clamp: {},
+  svgview: { mode: SVG_VIEW_MODES, backdrop: SVG_BACKDROPS },
+  svgo: { backdrop: SVG_BACKDROPS },
+  svgpng: {},
+  favicon: { source: ICON_SOURCES, font: ICON_FONTS, shape: ICON_SHAPES },
+  appicon: { source: ICON_SOURCES, font: ICON_FONTS, mask: APP_ICON_MASKS },
+  placeholder: { font: ICON_FONTS },
+  sprite: { mode: SPRITE_MODES },
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -246,6 +267,13 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   surface: { radius: [0, 200], opacity: [0, 100], blur: [0, 64], saturation: [50, 300], border: [0, 100], distance: [0, 64], softness: [0, 128], intensity: [0, 100], borderWidth: [0, 16], offset: [0, 32] },
   button: { radius: [0, 99], padX: [0, 64], padY: [0, 48], fontSize: [10, 32], weight: [100, 900], border: [0, 8], hover: [0, 30] },
   clamp: { minSize: [0, 1000], maxSize: [0, 1000], minViewport: [100, 4000], maxViewport: [100, 4000], root: [8, 32], previewViewport: [100, 4000] },
+  svgview: {},
+  svgo: { precision: [0, 8] },
+  svgpng: { width: [1, 8192] },
+  favicon: { weight: [100, 900], textSize: [10, 120], padding: [0, 40] },
+  appicon: { weight: [100, 900], textSize: [10, 120], padding: [0, 40] },
+  placeholder: { width: [1, 4096], height: [1, 4096], textSize: [5, 100] },
+  sprite: { cell: [8, 512], gap: [0, 64], columns: [0, 64] },
 }
 
 const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
@@ -298,6 +326,10 @@ const ARRAYS: Partial<Record<ToolId, (s: RawState) => RawState>> = {
   surface: (s) => safeColors(s, 'surface', ['tint', 'base', 'fill', 'ink']),
   button: (s) => safeColors(s, 'button', ['bg', 'fg', 'borderColor']),
   clamp: (s) => ({ ...s, property: /^[a-z-]{1,40}$/.test(String(s.property)) ? s.property : DEFAULTS.clamp.property }),
+  svgpng: (s) => safeColors(s, 'svgpng', ['background']),
+  favicon: (s) => safeColors(s, 'favicon', ['fg', 'bg']),
+  appicon: (s) => safeColors(s, 'appicon', ['fg', 'bg']),
+  placeholder: (s) => safeColors(s, 'placeholder', ['fg', 'bg']),
   gitignore: (s) => ({ ...s, templates: Array.isArray(s.templates) ? s.templates.filter((t) => typeof t === 'string') : [] }),
 }
 

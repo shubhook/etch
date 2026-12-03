@@ -43,6 +43,7 @@ export function TextTool({
   exports: exportsOverride,
   inputView,
   wrapInput = false,
+  onDropFile,
 }: {
   toolId: string
   /** The document name from the title pill; names downloads. */
@@ -74,6 +75,8 @@ export function TextTool({
   inputView?: ReactNode
   /** Soft-wrap the input (long single-line values like tokens). */
   wrapInput?: boolean
+  /** Lets a file be dropped on the input textarea (e.g. an .svg file). */
+  onDropFile?: (file: File) => void
 }) {
   const filename = `${exportBaseName(docName, fallbackName)}.${extension}`
   const empty = !outputText || !!error
@@ -122,6 +125,17 @@ export function TextTool({
                 onInput?.(e.currentTarget.value)
               }}
               onChange={(e) => onInput?.(e.target.value)}
+              onDragOver={onDropFile ? (e) => e.dataTransfer.types.includes('Files') && e.preventDefault() : undefined}
+              onDrop={
+                onDropFile
+                  ? (e) => {
+                      const file = e.dataTransfer.files[0]
+                      if (!file) return
+                      e.preventDefault()
+                      onDropFile(file)
+                    }
+                  : undefined
+              }
               className={clsx(
                 'min-h-64 w-full flex-1 resize-none bg-sunken px-4 py-3 font-mono text-[13px] leading-relaxed outline-none placeholder:text-mute focus:shadow-[inset_2px_0_0_var(--primary)]',
                 wrapInput && 'break-all',

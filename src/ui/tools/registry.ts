@@ -138,6 +138,7 @@ const GEN = 'Generators & references'
 const TYPE = 'Typography & layout'
 const COLOR = 'Color'
 const CSSGEN = 'CSS generators'
+const SVG = 'SVG & icons'
 
 /** Developer and Design tools listed below the bento grid, grouped by section. */
 export const CATALOG: ToolDef[] = [
@@ -719,6 +720,91 @@ export const CATALOG: ToolDef[] = [
     View: lazyView('clamp', () => import('./css/ClampTool.tsx').then((m) => m.ClampTool)),
     describe: (s) => `${s.property} ${s.minSize}→${s.maxSize}px`,
     catalog: { category: 'design', section: CSSGEN, aliases: [{ name: 'CSS clamp() Generator' }] },
+  },
+  {
+    id: 'svgview',
+    name: 'SVG viewer',
+    description: 'Render SVG markup and inspect its size, elements, colors and ids.',
+    Icon: glyphIcon('svg'),
+    View: lazyView('svgview', () => import('./svg/SvgViewTool.tsx').then((m) => m.SvgViewTool)),
+    describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'design',
+      section: SVG,
+      aliases: [
+        { name: 'SVG Viewer', preset: { mode: 'view' } },
+        { name: 'SVG Inspector', preset: { mode: 'inspect' } },
+      ],
+    },
+  },
+  {
+    id: 'svgo',
+    name: 'SVG optimizer',
+    description: 'Shrink SVG files with svgo, with a before and after preview.',
+    Icon: glyphIcon('min'),
+    View: lazyView('svgo', () => import('./svg/SvgoTool.tsx').then((m) => m.SvgoTool)),
+    describe: (s) => `${s.precision} dp${s.multipass ? ', multipass' : ''}, ${chars(s.input.length)}`,
+    catalog: { category: 'design', section: SVG, aliases: [{ name: 'SVG Optimizer' }, { name: 'SVG Minifier' }] },
+  },
+  {
+    id: 'svgpng',
+    name: 'SVG to PNG',
+    description: 'Rasterize an SVG at any width, transparent or on a color.',
+    Icon: glyphIcon('png'),
+    View: lazyView('svgpng', () => import('./svg/SvgPngTool.tsx').then((m) => m.SvgPngTool)),
+    describe: (s) => `${s.width}px wide`,
+    catalog: { category: 'design', section: SVG, aliases: [{ name: 'SVG to PNG' }, { name: 'SVG Converter' }] },
+  },
+  {
+    id: 'favicon',
+    name: 'Favicon generator',
+    description: 'favicon.ico, SVG, Apple and manifest icons from a letter, emoji or image.',
+    Icon: glyphIcon('ico'),
+    View: lazyView('favicon', () => import('./svg/FaviconTool.tsx').then((m) => m.FaviconTool)),
+    describe: (s) => (s.source === 'text' ? `"${s.text}", ${s.shape}` : `image, ${s.shape}`),
+    catalog: {
+      category: 'design',
+      section: SVG,
+      aliases: [
+        { name: 'Favicon Generator', preset: { source: 'image', shape: 'none' } },
+        { name: 'Letter Favicon Generator', preset: { source: 'text', text: 'A', shape: 'rounded' } },
+        { name: 'Emoji Favicon Generator', preset: { source: 'text', text: '🔥', shape: 'none', textSize: 90 } },
+      ],
+    },
+  },
+  {
+    id: 'appicon',
+    name: 'App icon generator',
+    description: 'iOS, Android and web app icons in every size, zipped.',
+    Icon: glyphIcon('app'),
+    View: lazyView('appicon', () => import('./svg/AppIconTool.tsx').then((m) => m.AppIconTool)),
+    describe: (s) => [s.ios && 'iOS', s.android && 'Android', s.pwa && 'web'].filter(Boolean).join(', ') || 'no platforms',
+    catalog: { category: 'design', section: SVG, aliases: [{ name: 'App Icon Generator' }, { name: 'PWA Icon Generator' }] },
+  },
+  {
+    id: 'placeholder',
+    name: 'Placeholder image',
+    description: 'Sized placeholder images as PNG, SVG or a data URI.',
+    Icon: glyphIcon('ph'),
+    View: lazyView('placeholder', () => import('./svg/PlaceholderTool.tsx').then((m) => m.PlaceholderTool)),
+    describe: (s) => `${s.width} × ${s.height}`,
+    catalog: { category: 'design', section: SVG, aliases: [{ name: 'Placeholder Image Generator' }] },
+  },
+  {
+    id: 'sprite',
+    name: 'Sprite sheet generator',
+    description: 'Combine icons into an SVG symbol sprite or a PNG sheet with CSS.',
+    Icon: glyphIcon('spr'),
+    View: lazyView('sprite', () => import('./svg/SpriteTool.tsx').then((m) => m.SpriteTool)),
+    describe: (s) => (s.mode === 'symbol' ? 'SVG symbols' : `PNG sheet, ${s.cell}px cells`),
+    catalog: {
+      category: 'design',
+      section: SVG,
+      aliases: [
+        { name: 'Sprite Sheet Generator', preset: { mode: 'sheet' } },
+        { name: 'SVG Sprite Generator', preset: { mode: 'symbol' } },
+      ],
+    },
   },
 ]
 
