@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { INSET, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
+import { INSET, TOP_STRIP, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
@@ -65,12 +65,13 @@ export function ToolLayout({
         {canvas}
       </main>
 
-      {/* Tool name, floating at the top of the canvas. */}
+      {/* Tool name, a floating pill in the top strip. Wide: centered over the
+          canvas. Narrow: beside the back button, so the panel tabs keep the center. */}
       <div
-        className="pointer-events-none absolute top-3 z-[5] flex justify-center"
-        style={{ left: canvasLeft, right: canvasRight }}
+        className={clsx('pointer-events-none absolute z-40 flex', !narrow && 'justify-center')}
+        style={{ top: INSET - TOP_STRIP, ...(narrow ? { left: INSET + 48 + 8 } : { left: canvasLeft, right: canvasRight }) }}
       >
-        <h1 className="m-0 flex h-9 items-center rounded-full border border-line bg-panel px-4 text-[13px] font-medium shadow-panel">
+        <h1 className="m-0 flex h-12 items-center rounded-full border border-line bg-panel px-5 text-[14px] font-medium shadow-panel">
           {toolName}
         </h1>
       </div>
@@ -123,7 +124,7 @@ export function ToolLayout({
                 onClick={() => setOpenSide((s) => (s === side ? null : side))}
                 className={clsx(
                   'press h-9 rounded-control px-3 text-[13px]',
-                  openSide === side ? 'bg-ink font-medium text-on-ink' : 'text-mute hover:bg-sunken hover:text-ink',
+                  openSide === side ? 'bg-primary font-medium text-on-primary' : 'text-mute hover:bg-sunken hover:text-ink',
                 )}
               >
                 {SIDE_LABEL[side]}

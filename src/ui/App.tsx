@@ -9,7 +9,7 @@ import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
 import { IconButton } from './components/controls.tsx'
 import { ArrowLeftIcon, LinkIcon, Mark, MoonIcon, SunIcon } from './components/icons.tsx'
 import { Home } from './Home.tsx'
-import { MIN_APP_WIDTH, ShellContext } from './shell.ts'
+import { MIN_APP_WIDTH, ShellContext, TOP_STRIP } from './shell.ts'
 import { useTheme } from './theme.ts'
 import { getTool } from './tools/registry.ts'
 
@@ -116,7 +116,7 @@ function Shell() {
     <ShellContext.Provider
       value={{ exportSlot, panelTabsSlot, onExported, toolName: tool?.name ?? '', goHome }}
     >
-      <div className="grid h-full grid-rows-[72px_minmax(0,1fr)]" style={{ minWidth: MIN_APP_WIDTH }}>
+      <div className="grid h-full" style={{ minWidth: MIN_APP_WIDTH, gridTemplateRows: `${TOP_STRIP}px minmax(0, 1fr)` }}>
         {/* No bar: floating pills on the app background, like sombra.design's toolbars. */}
         <header className="z-30 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-3">
           <div className="flex min-w-0">
