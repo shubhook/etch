@@ -285,8 +285,9 @@ export function presetChipClass(selected: boolean): string {
 }
 
 /**
- * Single-choice color list, after sombra.design's layer list: 32px rows with a
- * 16px swatch and the name. The selected row gets a soft fill.
+ * Single-choice list, after sombra.design's layer list: 32px rows with a 16px
+ * swatch and the name. The selected row gets a soft fill. Used for colors and
+ * code themes; rows stay one height whatever the name length.
  */
 export function SwatchList<T extends string>({
   label,
@@ -296,7 +297,8 @@ export function SwatchList<T extends string>({
 }: {
   label: string
   value: T
-  options: { value: T; name: string }[]
+  /** `swatch` replaces the default color square, e.g. a theme's colors. */
+  options: { value: T; name: string; swatch?: ReactNode }[]
   onChange: (value: T) => void
 }) {
   return (
@@ -315,7 +317,9 @@ export function SwatchList<T extends string>({
               selected ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
             )}
           >
-            <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />
+            {o.swatch ?? (
+              <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />
+            )}
             <span className="truncate">{o.name}</span>
           </button>
         )

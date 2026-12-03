@@ -6,7 +6,6 @@ import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '.
 import { CODE_LANGS, CODE_THEMES, type CodeLang, type CodeState, type CodeTheme } from '../../core/types.ts'
 import {
   Button,
-  PresetGrid,
   Readout,
   Row,
   Select,
@@ -104,11 +103,11 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       title: 'Theme',
       controls: 1,
       content: (
-        <PresetGrid
+        <SwatchList
           label="Syntax theme"
           value={state.theme}
           onChange={(v) => set('theme', v)}
-          options={CODE_THEMES.map((t) => ({ value: t, name: THEME_NAMES[t], preview: <ThemeSwatch palette={palettes[t]} /> }))}
+          options={CODE_THEMES.map((t) => ({ value: t, name: THEME_NAMES[t], swatch: <ThemeSwatch palette={palettes[t]} /> }))}
         />
       ),
     },
@@ -325,14 +324,14 @@ function useHighlighted(state: CodeState) {
   return { html, colors }
 }
 
-/** Small theme chip: the theme background with three token-colored bars. */
+/** 16px theme swatch: the theme's background with a dot in its function-name color. */
 function ThemeSwatch({ palette }: { palette?: ThemePalette }) {
-  if (!palette) return <span className="size-full bg-sunken" />
   return (
-    <span className="flex size-full items-center gap-1 px-2" style={{ background: palette.bg }}>
-      <span className="h-1 w-3" style={{ background: palette.tokens[0] }} />
-      <span className="h-1 w-4" style={{ background: palette.tokens[1] }} />
-      <span className="h-1 w-2.5" style={{ background: palette.tokens[2] }} />
+    <span
+      className="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-black/10 bg-sunken"
+      style={palette ? { background: palette.bg } : undefined}
+    >
+      {palette && <span className="size-2 rounded-full" style={{ background: palette.tokens[1] }} />}
     </span>
   )
 }
