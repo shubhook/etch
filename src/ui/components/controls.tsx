@@ -122,14 +122,15 @@ export function Toggle({
 }: {
   label: string
   checked: boolean
-  onChange: (checked: boolean) => void
+  /** `track` is the switch itself, e.g. to start an animation from where it sits. */
+  onChange: (checked: boolean, track: HTMLElement) => void
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      onClick={() => onChange(!checked)}
+      onClick={(e) => onChange(!checked, e.currentTarget.lastElementChild as HTMLElement)}
       className="group flex h-9 w-full items-center justify-between rounded-control text-left text-[13px] text-mute hover:text-ink"
     >
       {label}

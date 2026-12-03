@@ -15,6 +15,7 @@ import { Button, Segmented } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
 import { SwapIcon } from '../components/icons.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
+import { OVERLAY_CLEARANCE } from '../shell.ts'
 import type { ToolProps } from './types.ts'
 
 const MODES: { value: DiffMode; label: string }[] = [
@@ -58,7 +59,7 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   ]
 
   const canvas = (
-    <div className="p-8">
+    <div className="px-8 pb-8" style={{ paddingTop: OVERLAY_CLEARANCE }}>
       <div className="mx-auto max-w-[1280px] overflow-hidden rounded-frame border border-line bg-panel shadow-frame">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <div className="w-40">

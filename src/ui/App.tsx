@@ -1,6 +1,5 @@
-import clsx from 'clsx'
 import { animateView } from 'motion'
-import { MotionConfig, motion } from 'motion/react'
+import { MotionConfig } from 'motion/react'
 import { flushSync } from 'react-dom'
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast, Toaster } from 'sonner'
@@ -9,12 +8,13 @@ import { copyTextToClipboard } from '../core/export.ts'
 import { saveHistoryIfChanged } from '../core/history.ts'
 import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } from '../core/permalink.ts'
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
-import { IconButton } from './components/controls.tsx'
-import { ArrowLeftIcon, LinkIcon, MoonIcon, SunIcon } from './components/icons.tsx'
+import { AppRail } from './components/AppRail.tsx'
+import { IconButton, Toggle } from './components/controls.tsx'
+import { ArrowLeftIcon, MoonIcon, SunIcon } from './components/icons.tsx'
 import { Mark, Wordmark } from './components/Logo.tsx'
 import { Home } from './Home.tsx'
-import { EASE_OUT, TAP, TAP_TRANSITION } from './motion.ts'
-import { ShellContext, useNarrow } from './shell.ts'
+import { EASE_OUT } from './motion.ts'
+import { ShellContext } from './shell.ts'
 import { useTheme } from './theme.ts'
 import { getTool, shareableState } from './tools/registry.ts'
 
@@ -22,10 +22,6 @@ const HASH_WRITE_DELAY = 250
 
 /** A permalink with the tool's secret fields reset (see ToolDef.transient). */
 const shareable = (link: Permalink) => ({ tool: link.tool, state: shareableState(link.tool, link.state) }) as Permalink
-
-/** Floating control group, the same surface as the panels. */
-export const PILL =
-  'flex h-13 min-w-0 items-center gap-1 rounded-pill border border-line bg-panel p-2 shadow-panel'
 
 /** No hash means the tools page; a permalink hash means that tool, with that state. */
 type View = 'home' | ToolId
@@ -53,10 +49,7 @@ export default function App() {
 function Shell() {
   const [{ view, states }, setApp] = useState(() => fromLocation(structuredClone(DEFAULTS)))
   const [theme, toggleTheme] = useTheme()
-  const [exportSlot, setExportSlot] = useState<HTMLElement | null>(null)
-  const [panelTabsSlot, setPanelTabsSlot] = useState<HTMLElement | null>(null)
-  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null)
-  const narrow = useNarrow()
+  const [railSlot, setRailSlot] = useState<HTMLElement | null>(null)
 
   const current: Permalink | null = view === 'home' ? null : ({ tool: view, state: states[view] } as Permalink)
 
@@ -138,9 +131,8 @@ function Shell() {
   return (
     <ShellContext.Provider
       value={{
-        exportSlot,
-        panelTabsSlot,
-        titleSlot,
+        railSlot,
+        copyLink,
         onExported,
         toolName: tool?.name ?? '',
         docName: tool ? states[tool.id].name : '',
@@ -148,65 +140,23 @@ function Shell() {
         goHome,
       }}
     >
-      {/* Rows size to content: one row of pills on wide screens; on narrow screens a
-          second row holds the Presets / Properties tabs. No minimum width, so the
-          shell never scrolls sideways. */}
-      <div className="grid h-full grid-rows-[auto_minmax(0,1fr)]">
-        {/* No bar: floating pills on the app background, like sombra.design's toolbars. */}
-        <header className={clsx('z-30 flex min-w-0 flex-col gap-2 pt-3 pb-3', tool && 'px-3')}>
-          <div
-            className={clsx(
-              'grid items-center gap-2',
-              narrow ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[1fr_auto_1fr]',
-              // Tools page: no pills; the row lines up with the bento grid's edges.
-              !tool && 'mx-auto w-full max-w-[1120px] px-3',
-            )}
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              {tool ? (
-                <motion.button
-                  whileTap={TAP}
-                  transition={TAP_TRANSITION}
-                  type="button"
-                  onClick={goHome}
-                  aria-label="Back to tools"
-                  title="Back to tools"
-                  className="flex size-13 shrink-0 items-center justify-center rounded-pill border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
-                >
-                  <ArrowLeftIcon />
-                </motion.button>
-              ) : (
-                <h1 className="m-0 flex h-13 items-center gap-2 text-[14px] font-normal">
-                  <Mark size={18} />
-                  <Wordmark size={18} />
-                </h1>
-              )}
-              {narrow && <div ref={setTitleSlot} className="flex min-w-0" />}
-            </div>
-
-            {!narrow && <div ref={setTitleSlot} className="flex justify-center" />}
-
-            <div className="flex justify-end">
-              <div className={tool ? PILL : 'flex h-13 items-center'}>
-                {tool && (
-                  <IconButton label="Copy share link" onClick={copyLink}>
-                    <LinkIcon />
-                  </IconButton>
-                )}
-                <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={(e) => switchTheme(e.currentTarget, toggleTheme)}>
-                  {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-                </IconButton>
-                {tool && <div ref={setExportSlot} className="ml-1" />}
-              </div>
-            </div>
-          </div>
-
-          <div ref={setPanelTabsSlot} className="flex justify-center empty:hidden" />
-        </header>
-
-        <div className="relative min-h-0">
-          {tool && View ? (
-            // Tool views load on first open; the shell stays up meanwhile.
+      {tool && View ? (
+        // A tool: no top bar. The rail on the left is the only chrome, and the rest
+        // of the window is the tool. No minimum width, so it never scrolls sideways.
+        <div className="flex h-full min-w-0">
+          <AppRail
+            top={
+              <IconButton label="Back to tools" onClick={goHome}>
+                <ArrowLeftIcon />
+              </IconButton>
+            }
+            slotRef={setRailSlot}
+            settings={
+              <Toggle label="Dark mode" checked={theme === 'dark'} onChange={(_, track) => switchTheme(track, toggleTheme)} />
+            }
+          />
+          <div className="relative min-w-0 flex-1">
+            {/* Tool views load on first open; the rail stays up meanwhile. */}
             <Suspense fallback={null}>
               <View
                 key={view}
@@ -216,11 +166,31 @@ function Shell() {
                 onAssetChange={tool.id === 'shot' ? setShotImage : undefined}
               />
             </Suspense>
-          ) : (
-            <Home states={states} onOpen={open} />
-          )}
+          </div>
         </div>
-      </div>
+      ) : (
+        // The tools page: no rail. A plain header lined up with the bento grid's
+        // edges, the mark and wordmark on the left and the theme toggle on the right.
+        <div className="grid h-full grid-rows-[auto_minmax(0,1fr)]">
+          <header className="z-30 pt-3 pb-3">
+            <div className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2 px-3">
+              <h1 className="m-0 flex h-13 items-center gap-2 text-[14px] font-normal">
+                <Mark size={18} />
+                <Wordmark size={18} />
+              </h1>
+              <IconButton
+                label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                onClick={(e) => switchTheme(e.currentTarget, toggleTheme)}
+              >
+                {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+              </IconButton>
+            </div>
+          </header>
+          <div className="relative min-h-0">
+            <Home states={states} onOpen={open} />
+          </div>
+        </div>
+      )}
       <Toaster
         theme={theme}
         position="bottom-right"
@@ -242,7 +212,7 @@ function Shell() {
 
 /**
  * Theme switch as a spread: the new theme is revealed by a circle growing from
- * the toggle button until it covers the window (Motion drives the browser's
+ * the toggle until it covers the window (Motion drives the browser's
  * view transition). The old theme stays fully opaque underneath, so nothing
  * dissolves. Falls back to an instant switch without View Transitions or with
  * reduced motion.

@@ -63,6 +63,15 @@ export const MoonIcon = (p: IconProps) => (
   </Stroke>
 )
 
+/** Settings: two slider tracks with their knobs. */
+export const SettingsIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <path d="M3 6.5h6.5M14.5 6.5H17M3 13.5h2.5M10.5 13.5H17" />
+    <circle cx="12" cy="6.5" r="2.25" />
+    <circle cx="8" cy="13.5" r="2.25" />
+  </Stroke>
+)
+
 export const ChevronIcon = (p: IconProps) => (
   <Stroke size={14} {...p}>
     <path d="m7 5 5 5-5 5" />

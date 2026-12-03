@@ -5,16 +5,22 @@ export const INSET = 12
 export const LEFT_PANEL_WIDTH = 256
 export const RIGHT_PANEL_WIDTH = 300
 export const MIN_CANVAS_WIDTH = 480
+/** Width of the app rail on the left: one 36px square button plus 8px padding each side. */
+export const RAIL_WIDTH = 52
+/**
+ * Room the tool name and Export pills take at the top of the canvas (12px
+ * inset, a 46px pill, 12px gap, on the 4px grid). Canvases whose content starts
+ * at the top, rather than centered, pad by this much.
+ */
+export const OVERLAY_CLEARANCE = 72
 /** Below this viewport width only one settings panel shows at a time. */
 export const NARROW_BELOW = 960
 
 export interface ShellContextValue {
-  /** Top-bar element where the active tool portals its Export menu. */
-  exportSlot: HTMLElement | null
-  /** Top-bar element where the narrow-layout panel tabs go. */
-  panelTabsSlot: HTMLElement | null
-  /** Top-bar element where the open tool's name pill goes. */
-  titleSlot: HTMLElement | null
+  /** Middle of the app rail, where the open tool portals its rail buttons. */
+  railSlot: HTMLElement | null
+  /** Copies the open document's share link (an item in the Export menu). */
+  copyLink: () => void
   /** Called after any export succeeds, so the shell can save the state to history. */
   onExported: () => void
   /** Name of the open tool, for the panel header. */
@@ -26,9 +32,8 @@ export interface ShellContextValue {
 }
 
 export const ShellContext = createContext<ShellContextValue>({
-  exportSlot: null,
-  panelTabsSlot: null,
-  titleSlot: null,
+  railSlot: null,
+  copyLink: () => {},
   onExported: () => {},
   toolName: '',
   docName: '',
