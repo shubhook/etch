@@ -17,7 +17,7 @@ const HASH_WRITE_DELAY = 250
 
 /** Floating control group, the same surface as the panels. */
 export const PILL =
-  'flex h-12 min-w-0 items-center gap-0.5 rounded-shell border border-line bg-panel px-1.5 shadow-panel'
+  'flex h-13 min-w-0 items-center gap-1 rounded-shell border border-line bg-panel p-2 shadow-panel'
 
 /** No hash means the tools page; a permalink hash means that tool, with that state. */
 type View = 'home' | ToolId
@@ -126,13 +126,13 @@ function Shell() {
                 onClick={goHome}
                 aria-label="Back to tools"
                 title="Back to tools"
-                className="press flex size-12 items-center justify-center rounded-full border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
+                className="press flex size-13 items-center justify-center rounded-full border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
               >
                 <ArrowLeftIcon />
               </button>
             ) : (
               <div className={PILL}>
-                <h1 className="m-0 flex h-9 items-center gap-2 pr-2.5 pl-2 text-[14px] font-normal">
+                <h1 className="m-0 flex h-9 items-center gap-2 px-2 text-[14px] font-normal">
                   <Mark size={16} />
                   <Wordmark />
                 </h1>

@@ -3,7 +3,9 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 /** Layout constants, in CSS pixels, measured from sombra.design at 1280 × 800. */
 export const INSET = 12
 /** Height of the strip above the canvas that holds the floating pills. */
-export const TOP_STRIP = 72
+export const TOP_STRIP = 76
+/** Size of the round back button and the height of every top pill. */
+export const BACK_BUTTON = 52
 export const LEFT_PANEL_WIDTH = 256
 export const RIGHT_PANEL_WIDTH = 300
 export const MIN_CANVAS_WIDTH = 480

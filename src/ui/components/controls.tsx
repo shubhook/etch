@@ -21,7 +21,7 @@ export function Row({ label, htmlFor, children }: { label: string; htmlFor?: str
 }
 
 const fieldClass =
-  'h-9 w-full rounded-control border border-line bg-sunken px-2.5 text-[13px] outline-none focus:border-accent'
+  'h-9 w-full rounded-control border border-line bg-sunken px-3 text-[13px] outline-none focus:border-accent'
 
 export function Select<T extends string>({
   id,
@@ -106,7 +106,7 @@ export function Segmented<T extends string>({
   label: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-9 rounded-control border border-line bg-sunken p-[3px]">
+    <div role="radiogroup" aria-label={label} className="flex h-9 rounded-control border border-line bg-sunken p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -256,7 +256,7 @@ export function PresetGrid<T extends string>({
   extra?: ReactNode
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-1.5">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-3 gap-2">
       {options.map((o) => (
         <button
           key={o.value}
@@ -268,7 +268,7 @@ export function PresetGrid<T extends string>({
           className={presetChipClass(o.value === value)}
         >
           <span className="flex h-6 items-center justify-center overflow-hidden rounded-[5px]">{o.preview}</span>
-          <span className="px-0.5 text-left text-[12px] leading-4 text-balance">{o.name}</span>
+          <span className="text-left text-[12px] leading-4 text-balance">{o.name}</span>
         </button>
       ))}
       {extra}

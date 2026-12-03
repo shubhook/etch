@@ -58,7 +58,7 @@ export function SettingsPanel({
       {header}
 
       {useTabs && (
-        <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-control bg-sunken p-[3px]">
+        <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-control bg-sunken p-1">
           {tabs.map((t) => (
             <button
               key={t}
@@ -98,7 +98,7 @@ export function SettingsPanel({
                 </button>
               </h3>
               {open && (
-                <div id={bodyId} className="flex flex-col gap-1.5 pt-1">
+                <div id={bodyId} className="flex flex-col gap-2 pt-1">
                   {section.content}
                 </div>
               )}

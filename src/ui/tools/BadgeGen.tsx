@@ -182,7 +182,7 @@ function ColorRow({
           value={pickerValue}
           onChange={(e) => onChange(e.target.value)}
           aria-label={`${label} color picker`}
-          className="h-9 w-10 shrink-0 cursor-pointer rounded-control border border-line bg-transparent p-0.5"
+          className="h-9 w-10 shrink-0 cursor-pointer rounded-control border border-line bg-transparent p-1"
         />
         <TextInput id={id} value={value} onChange={onChange} mono />
       </div>

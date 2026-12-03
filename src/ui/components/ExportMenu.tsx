@@ -64,7 +64,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
+        className="press inline-flex h-9 items-center gap-1 rounded-full bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
       >
         Export
         <motion.span
@@ -85,7 +85,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1, transition: { duration: 0.14, ease: EASE_OUT } }}
           exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1, ease: 'easeOut' } }}
-          className="absolute top-[calc(100%+12px)] right-0 z-40 w-56 origin-top-right rounded-[12px] border border-line bg-panel p-1 shadow-frame"
+          className="absolute top-[calc(100%+16px)] right-0 z-40 w-56 origin-top-right rounded-[12px] border border-line bg-panel p-1 shadow-frame"
         >
           {actions.map((action) => (
             <button
@@ -97,7 +97,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
                 setOpen(false)
                 run(action)
               }}
-              className="press flex h-9 w-full items-center rounded-control px-2.5 text-left text-[13px] hover:bg-sunken disabled:opacity-40"
+              className="press flex h-9 w-full items-center rounded-control px-3 text-left text-[13px] hover:bg-sunken disabled:opacity-40"
             >
               {action.label}
             </button>

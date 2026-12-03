@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { INSET, TOP_STRIP, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
+import { BACK_BUTTON, INSET, TOP_STRIP, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
@@ -69,9 +69,9 @@ export function ToolLayout({
           canvas. Narrow: beside the back button, so the panel tabs keep the center. */}
       <div
         className={clsx('pointer-events-none absolute z-40 flex', !narrow && 'justify-center')}
-        style={{ top: INSET - TOP_STRIP, ...(narrow ? { left: INSET + 48 + 8 } : { left: canvasLeft, right: canvasRight }) }}
+        style={{ top: INSET - TOP_STRIP, ...(narrow ? { left: INSET + BACK_BUTTON + 8 } : { left: canvasLeft, right: canvasRight }) }}
       >
-        <h1 className="m-0 flex h-12 items-center rounded-full border border-line bg-panel px-5 text-[14px] font-medium shadow-panel">
+        <h1 className="m-0 flex h-13 items-center rounded-full border border-line bg-panel px-5 text-[14px] font-medium shadow-panel">
           {toolName}
         </h1>
       </div>
@@ -115,7 +115,7 @@ export function ToolLayout({
 
       {narrow && sides.length > 0 && panelTabsSlot &&
         createPortal(
-          <div role="group" aria-label="Settings panels" className="flex h-12 items-center gap-0.5 rounded-shell border border-line bg-panel px-1.5 shadow-panel">
+          <div role="group" aria-label="Settings panels" className="flex h-13 items-center gap-1 rounded-shell border border-line bg-panel p-2 shadow-panel">
             {sides.map((side) => (
               <button
                 key={side}

@@ -51,10 +51,10 @@ export function Home({
                 <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-[14px] bg-sunken" aria-hidden="true">
                   <Preview state={states[tool.id]} />
                 </div>
-                <div className="flex items-start gap-2.5 px-2 pt-1.5 pb-1">
+                <div className="flex items-start gap-2 px-2 pt-2 pb-1">
                   <tool.Icon size={18} />
                   <div className="min-w-0">
-                    <div className="text-[14px] leading-[18px] font-semibold">{tool.name}</div>
+                    <div className="text-[14px] leading-5 font-semibold">{tool.name}</div>
                     <div className="truncate text-[13px] text-mute">{tool.description}</div>
                   </div>
                 </div>
@@ -99,7 +99,7 @@ function HistoryList({
           Nothing yet. Export from any tool and it shows up here.
         </p>
       ) : (
-        <ul className="m-0 list-none overflow-hidden rounded-shell border border-line bg-panel p-1.5 shadow-panel">
+        <ul className="m-0 list-none overflow-hidden rounded-shell border border-line bg-panel p-2 shadow-panel">
           {history.items.map((item) => (
             <HistoryRow key={item.id} item={item} onOpen={onOpen} onDelete={() => void history.remove(item.id)} />
           ))}

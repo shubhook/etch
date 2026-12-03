@@ -110,7 +110,7 @@ export function Stage({
 export function ZoomToolbar({ zoom }: { zoom: Zoom }) {
   const pct = `${Math.round(zoom.scale * 100)}%`
   return (
-    <div className="flex h-11 items-center gap-0.5 rounded-full border border-line bg-panel px-1 shadow-panel">
+    <div className="flex h-11 items-center gap-1 rounded-full border border-line bg-panel p-1 shadow-panel">
       <IconButton label="Zoom out" onClick={zoom.zoomOut} className="rounded-full">
         <MinusIcon />
       </IconButton>

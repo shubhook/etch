@@ -177,7 +177,7 @@
 }
 
 .code-editor.with-line-numbers textarea {
-  padding-left: calc(var(--ln-width, 2ch) + 1.5ch);
+  padding-left: calc(var(--ln-width, 2ch) + 12px);
 }
 
 .code-editor.with-line-numbers pre.shiki code {
@@ -189,7 +189,7 @@
   content: counter(line);
   display: inline-block;
   width: var(--ln-width, 2ch);
-  margin-right: 1.5ch;
+  margin-right: 12px;
   text-align: right;
   opacity: 0.35;
 }

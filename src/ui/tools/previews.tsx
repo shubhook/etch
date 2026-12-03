@@ -32,7 +32,7 @@ export function CodePreview({ state }: { state: CodeState }) {
         style={{ background: out?.bg, color: out?.fg }}
       >
         {state.windowChrome && (
-          <div className="flex h-6 items-center gap-1.5 px-3">
+          <div className="flex h-6 items-center gap-1 px-3">
             <span className="size-2 rounded-full bg-[#ff5f57]" />
             <span className="size-2 rounded-full bg-[#febc2e]" />
             <span className="size-2 rounded-full bg-[#28c840]" />
