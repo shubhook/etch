@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { animateView } from 'motion'
 import { MotionConfig, motion } from 'motion/react'
 import { flushSync } from 'react-dom'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast, Toaster } from 'sonner'
 import { DEFAULTS } from '../core/defaults.ts'
 import { copyTextToClipboard } from '../core/export.ts'
@@ -203,13 +203,16 @@ function Shell() {
 
         <div className="relative min-h-0">
           {tool && View ? (
-            <View
-              key={view}
-              state={states[tool.id]}
-              onChange={(s) => update(tool.id, s as never)}
-              asset={tool.id === 'shot' ? shotImage : undefined}
-              onAssetChange={tool.id === 'shot' ? setShotImage : undefined}
-            />
+            // Tool views load on first open; the shell stays up meanwhile.
+            <Suspense fallback={null}>
+              <View
+                key={view}
+                state={states[tool.id]}
+                onChange={(s) => update(tool.id, s as never)}
+                asset={tool.id === 'shot' ? shotImage : undefined}
+                onAssetChange={tool.id === 'shot' ? setShotImage : undefined}
+              />
+            </Suspense>
           ) : (
             <Home states={states} onOpen={open} />
           )}

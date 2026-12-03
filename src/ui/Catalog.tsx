@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import type { ToolId, ToolStateMap } from '../core/types.ts'
 import { SearchIcon } from './components/icons.tsx'
 import { LIFT, TAP, TAP_TRANSITION } from './motion.ts'
-import { CATALOG, TOOLS, type ToolDef } from './tools/registry.ts'
+import { CATALOG, preloadTool, TOOLS, type ToolDef } from './tools/registry.ts'
 
 const CATEGORIES = [
   { id: 'developer', title: 'Developer' },
@@ -147,6 +147,8 @@ function CardGrid({ entries, onOpen }: { entries: Entry[]; onOpen: (e: Entry) =>
           key={`${e.tool.id}:${e.title}`}
           type="button"
           onClick={() => onOpen(e)}
+          onPointerEnter={() => preloadTool(e.tool.id)}
+          onFocus={() => preloadTool(e.tool.id)}
           whileHover={{ y: -2, transition: LIFT }}
           whileTap={TAP}
           transition={TAP_TRANSITION}

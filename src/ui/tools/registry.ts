@@ -2,23 +2,32 @@
 // holds the Developer and Design tools listed below it. Adding a tool means
 // adding one entry; the tools page, search, history and links read from here.
 
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import type { ToolId, ToolStateMap } from '../../core/types.ts'
 import { BadgeIcon, CodeIcon, DiffIcon, ImageIcon } from '../components/icons.tsx'
-import { BadgeGen } from './BadgeGen.tsx'
+import { LANG_NAMES } from './langNames.ts'
 import { BadgePreview, CodePreview, DiffPreview, ShotPreview } from './previews.tsx'
-import { Screenshot } from './Screenshot.tsx'
-import { CodeToImage, LANG_NAMES } from './CodeToImage.tsx'
-import { DiffJson } from './DiffJson.tsx'
-import { CaseTool } from './text/CaseTool.tsx'
-import { EncodeTool } from './text/EncodeTool.tsx'
-import { CssTool, HtmlTool, SqlTool } from './text/FormatterTool.tsx'
-import { JsonTool } from './text/JsonTool.tsx'
 import { glyphIcon } from './text/kit.tsx'
-import { LoremTool } from './text/LoremTool.tsx'
-import { UnicodeTool } from './text/UnicodeTool.tsx'
-import { WhitespaceTool } from './text/WhitespaceTool.tsx'
 import type { ToolProps } from './types.ts'
+
+type Loader = () => Promise<ComponentType<never>>
+const loaders = new Map<ToolId, Loader>()
+
+/**
+ * A tool view that is downloaded the first time it's opened, so each tool is
+ * its own chunk and the tools page stays small. `preloadTool` starts the
+ * download early (on hover) so opening feels instant.
+ */
+function lazyView<K extends ToolId>(id: K, load: () => Promise<ComponentType<ToolProps<K>>>): ComponentType<ToolProps<K>> {
+  let pending: Promise<ComponentType<ToolProps<K>>> | null = null
+  const once = () => (pending ??= load())
+  loaders.set(id, once as unknown as Loader)
+  return lazy(() => once().then((c) => ({ default: c }))) as unknown as ComponentType<ToolProps<K>>
+}
+
+export function preloadTool(id: ToolId) {
+  void loaders.get(id)?.().catch(() => {})
+}
 
 /** Where a catalog tool lives on the tools page, and the names it is found by. */
 export interface CatalogInfo<K extends ToolId = ToolId> {
@@ -58,7 +67,7 @@ export const TOOLS: ToolDef[] = [
     size: 'lg',
     Preview: CodePreview,
     Icon: CodeIcon,
-    View: CodeToImage,
+    View: lazyView('code', () => import('./CodeToImage.tsx').then((m) => m.CodeToImage)),
     describe: (s) => `${LANG_NAMES[s.lang]}, ${s.code.split('\n').length} lines`,
   },
   {
@@ -68,7 +77,7 @@ export const TOOLS: ToolDef[] = [
     size: 'wide',
     Preview: DiffPreview,
     Icon: DiffIcon,
-    View: DiffJson,
+    View: lazyView('diff', () => import('./DiffJson.tsx').then((m) => m.DiffJson)),
     describe: (s) => `${s.mode}, ${s.left.length + s.right.length} chars`,
   },
   {
@@ -78,7 +87,7 @@ export const TOOLS: ToolDef[] = [
     size: 'sm',
     Preview: BadgePreview,
     Icon: BadgeIcon,
-    View: BadgeGen,
+    View: lazyView('badge', () => import('./BadgeGen.tsx').then((m) => m.BadgeGen)),
     describe: (s) => [s.label, s.message].filter(Boolean).join(' · ') || s.style,
   },
   {
@@ -88,7 +97,7 @@ export const TOOLS: ToolDef[] = [
     size: 'sm',
     Preview: ShotPreview,
     Icon: ImageIcon,
-    View: Screenshot,
+    View: lazyView('shot', () => import('./Screenshot.tsx').then((m) => m.Screenshot)),
     describe: (s) => `${{ none: 'No frame', mac: 'macOS window', browser: 'Browser' }[s.chrome]}, ${s.aspect === 'auto' ? 'fit' : s.aspect}`,
   },
 ]
@@ -115,7 +124,7 @@ export const CATALOG: ToolDef[] = [
     name: 'JSON',
     description: 'Format, minify, validate and browse JSON.',
     Icon: glyphs.json,
-    View: JsonTool,
+    View: lazyView('json', () => import('./text/JsonTool.tsx').then((m) => m.JsonTool)),
     describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
     catalog: {
       category: 'developer',
@@ -133,7 +142,7 @@ export const CATALOG: ToolDef[] = [
     name: 'HTML formatter',
     description: 'Pretty-print or minify HTML.',
     Icon: glyphs.html,
-    View: HtmlTool,
+    View: lazyView('html', () => import('./text/FormatterTool.tsx').then((m) => m.HtmlTool)),
     describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
     catalog: {
       category: 'developer',
@@ -149,7 +158,7 @@ export const CATALOG: ToolDef[] = [
     name: 'CSS formatter',
     description: 'Pretty-print or minify stylesheets.',
     Icon: glyphs.css,
-    View: CssTool,
+    View: lazyView('css', () => import('./text/FormatterTool.tsx').then((m) => m.CssTool)),
     describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
     catalog: {
       category: 'developer',
@@ -165,7 +174,7 @@ export const CATALOG: ToolDef[] = [
     name: 'SQL formatter',
     description: 'Lay out queries clause by clause, or minify them.',
     Icon: glyphs.sql,
-    View: SqlTool,
+    View: lazyView('sql', () => import('./text/FormatterTool.tsx').then((m) => m.SqlTool)),
     describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
     catalog: {
       category: 'developer',
@@ -181,7 +190,7 @@ export const CATALOG: ToolDef[] = [
     name: 'Encode / decode',
     description: 'Base64, URL, HTML, hex, binary, Base32, Morse and more.',
     Icon: glyphs.encode,
-    View: EncodeTool,
+    View: lazyView('encode', () => import('./text/EncodeTool.tsx').then((m) => m.EncodeTool)),
     describe: (s) => `${s.codec} ${s.direction}, ${chars(s.input.length)}`,
     catalog: {
       category: 'developer',
@@ -206,7 +215,7 @@ export const CATALOG: ToolDef[] = [
     name: 'Case converter',
     description: 'camelCase, snake_case, kebab-case, PascalCase and more.',
     Icon: glyphs.case,
-    View: CaseTool,
+    View: lazyView('case', () => import('./text/CaseTool.tsx').then((m) => m.CaseTool)),
     describe: (s) => `${s.style}, ${s.input.split('\n').length} lines`,
     catalog: {
       category: 'developer',
@@ -225,7 +234,7 @@ export const CATALOG: ToolDef[] = [
     name: 'Unicode inspector',
     description: 'See every character, code point and byte.',
     Icon: glyphs.unicode,
-    View: UnicodeTool,
+    View: lazyView('unicode', () => import('./text/UnicodeTool.tsx').then((m) => m.UnicodeTool)),
     describe: (s) => chars([...s.input].length),
     catalog: { category: 'developer', section: TEXT, aliases: [{ name: 'Unicode Inspector' }] },
   },
@@ -234,7 +243,7 @@ export const CATALOG: ToolDef[] = [
     name: 'Whitespace visualizer',
     description: 'Reveal tabs, line endings and invisible characters.',
     Icon: glyphs.whitespace,
-    View: WhitespaceTool,
+    View: lazyView('whitespace', () => import('./text/WhitespaceTool.tsx').then((m) => m.WhitespaceTool)),
     describe: (s) => chars(s.input.length),
     catalog: { category: 'developer', section: TEXT, aliases: [{ name: 'Whitespace Visualizer' }] },
   },
@@ -243,7 +252,7 @@ export const CATALOG: ToolDef[] = [
     name: 'Lorem ipsum',
     description: 'Placeholder paragraphs, sentences or words.',
     Icon: glyphs.lorem,
-    View: LoremTool,
+    View: lazyView('lorem', () => import('./text/LoremTool.tsx').then((m) => m.LoremTool)),
     describe: (s) => `${s.count} ${s.unit}`,
     catalog: { category: 'developer', section: TEXT, aliases: [{ name: 'Lorem Ipsum Generator' }] },
   },

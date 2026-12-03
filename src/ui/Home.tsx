@@ -5,7 +5,7 @@ import { HISTORY_LIMIT } from '../core/history.ts'
 import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
 import { TrashIcon } from './components/icons.tsx'
 import { Catalog } from './Catalog.tsx'
-import { getTool, TOOLS } from './tools/registry.ts'
+import { getTool, preloadTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
 import { ENTER, EXIT, LIFT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
 
@@ -51,6 +51,8 @@ export function Home({
                 key={tool.id}
                 type="button"
                 onClick={() => onOpen(tool.id)}
+                onPointerEnter={() => preloadTool(tool.id)}
+                onFocus={() => preloadTool(tool.id)}
                 className={clsx(
                   'group flex min-w-0 cursor-pointer flex-col gap-1 rounded-shell border border-line bg-panel p-2 text-left shadow-panel transition-[box-shadow,border-color] duration-200 ease-out hover:border-mute/40 hover:shadow-lift',
                   CARD_SPAN[tool.size ?? 'sm'],
@@ -161,6 +163,7 @@ function HistoryRow({
         transition={TAP_TRANSITION}
         type="button"
         onClick={() => onOpen(item.tool, item.state, item.asset)}
+        onPointerEnter={() => preloadTool(item.tool)}
         className="grid h-11 min-w-0 flex-1 cursor-pointer grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-float px-3 text-left"
       >
         <tool.Icon size={18} />
