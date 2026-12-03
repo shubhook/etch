@@ -18,9 +18,8 @@ const SIDE_LABEL: Record<Side, string> = { left: 'Presets', right: 'Properties' 
  * sections for each side, and export actions. A side with no sections mounts
  * no panel, and the canvas takes that width.
  *
- * Wide viewports show both panels at full height. Each collapses to a small
- * pill in its corner, and the canvas takes the space (instant, as on
- * sombra.design). Narrow viewports show one panel at a time, picked with tabs
+ * Wide viewports show both panels at full height. A hidden panel shrinks into
+ * a small reopen pill at the top of its own slot; the canvas does not resize. Narrow viewports show one panel at a time, picked with tabs
  * in the top bar, over a scrim.
  */
 export function ToolLayout({
@@ -50,8 +49,10 @@ export function ToolLayout({
   const showLeft = hasLeft && (narrow ? openSide === 'left' : !collapsed.left)
   const showRight = hasRight && (narrow ? openSide === 'right' : !collapsed.right)
 
-  const canvasLeft = narrow || !showLeft ? INSET : INSET + LEFT_PANEL_WIDTH + INSET
-  const canvasRight = narrow || !showRight ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+  // The canvas keeps its slot when a panel is hidden: the reopen pill sits in
+  // the empty slot, and nothing floats over the canvas.
+  const canvasLeft = narrow || !hasLeft ? INSET : INSET + LEFT_PANEL_WIDTH + INSET
+  const canvasRight = narrow || !hasRight ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
 
   // Narrow: the header button closes the overlay. Wide: it collapses the panel.
   const hide = (side: Side) => (narrow ? setOpenSide(null) : setCollapsed({ ...collapsed, [side]: true }))
@@ -111,7 +112,7 @@ export function ToolLayout({
       {/* Wide: both panels sit still. Narrow: the open one slides in 8px from its own edge. */}
       <AnimatePresence initial={false}>
         {showLeft && (
-          <PanelSlot key={`${toolId}-left`} side="left" animate={narrow}>
+          <PanelSlot key={`${toolId}-left`} side="left" narrow={narrow}>
             <SettingsPanel
               label={`${toolName} presets`}
               title={SIDE_LABEL.left}
@@ -122,7 +123,7 @@ export function ToolLayout({
           </PanelSlot>
         )}
         {showRight && (
-          <PanelSlot key={`${toolId}-right`} side="right" animate={narrow}>
+          <PanelSlot key={`${toolId}-right`} side="right" narrow={narrow}>
             <SettingsPanel
               label={`${toolName} properties`}
               title={SIDE_LABEL.right}
@@ -134,21 +135,28 @@ export function ToolLayout({
         )}
       </AnimatePresence>
 
-      {!narrow &&
-        sides
-          .filter((side) => collapsed[side])
-          .map((side) => (
-            <div
-              key={side}
-              className="absolute top-3 z-20 flex h-11 items-center gap-1 rounded-full border border-line bg-panel py-1 pr-1 pl-4 shadow-panel"
-              style={{ [side]: INSET + 12 }}
-            >
-              <span className="text-[14px] font-semibold">{SIDE_LABEL[side]}</span>
-              <IconButton label={`Show ${SIDE_LABEL[side].toLowerCase()} panel`} onClick={() => show(side)} className="rounded-full">
-                <SidebarIcon side={side} />
-              </IconButton>
-            </div>
-          ))}
+      {/* Reopen pills sit under the panels (z-10 < z-20), so a panel growing back covers its pill. */}
+      <AnimatePresence initial={false}>
+        {!narrow &&
+          sides
+            .filter((side) => collapsed[side])
+            .map((side) => (
+              <motion.div
+                key={`${toolId}-${side}-pill`}
+                className="absolute top-0 z-10 flex h-11 items-center gap-1 rounded-full border border-line bg-panel py-1 pr-1 pl-4 shadow-panel"
+                style={{ [side]: INSET, transformOrigin: `top ${side}` }}
+                // Appears as the panel finishes shrinking into it.
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1, transition: { ...ENTER, delay: 0.08 } }}
+                exit={{ opacity: 0, transition: { duration: 0 } }}
+              >
+                <span className="text-[14px] font-semibold">{SIDE_LABEL[side]}</span>
+                <IconButton label={`Show ${SIDE_LABEL[side].toLowerCase()} panel`} onClick={() => show(side)} className="rounded-full">
+                  <SidebarIcon side={side} />
+                </IconButton>
+              </motion.div>
+            ))}
+      </AnimatePresence>
 
       {narrow && sides.length > 0 && panelTabsSlot &&
         createPortal(
@@ -176,9 +184,17 @@ export function ToolLayout({
   )
 }
 
-/** Positions a panel on its side, full height from the top of the canvas to the bottom inset. */
-function PanelSlot({ side, animate, children }: { side: Side; animate: boolean; children: ReactNode }) {
-  const dx = side === 'left' ? -8 : 8
+/**
+ * Positions a panel on its side, full height from the top of the canvas to the
+ * bottom inset, and animates it in and out.
+ *   Wide: grows from / shrinks into its top corner, where the reopen pill sits.
+ *   Narrow: slides 8px in from / out to its own edge over the scrim.
+ * Ease-out on the way in, a shorter ease-in on the way out.
+ */
+function PanelSlot({ side, narrow, children }: { side: Side; narrow: boolean; children: ReactNode }) {
+  const hidden = narrow
+    ? { opacity: 0, x: side === 'left' ? -8 : 8 }
+    : { opacity: 0, scale: 0.96, x: side === 'left' ? -4 : 4, y: -4 }
   return (
     <motion.div
       className="absolute top-0 z-20 flex flex-col"
@@ -186,11 +202,12 @@ function PanelSlot({ side, animate, children }: { side: Side; animate: boolean; 
         [side]: INSET,
         bottom: INSET,
         width: side === 'left' ? LEFT_PANEL_WIDTH : RIGHT_PANEL_WIDTH,
+        transformOrigin: `top ${side}`,
         pointerEvents: 'none',
       }}
-      initial={animate ? { opacity: 0, x: dx } : false}
-      animate={{ opacity: 1, x: 0, transition: ENTER }}
-      exit={animate ? { opacity: 0, x: dx, transition: EXIT } : { opacity: 0, transition: { duration: 0 } }}
+      initial={hidden}
+      animate={{ opacity: 1, scale: 1, x: 0, y: 0, transition: ENTER }}
+      exit={{ ...hidden, transition: EXIT }}
     >
       <div className="pointer-events-auto flex h-full min-h-0 flex-col">{children}</div>
     </motion.div>

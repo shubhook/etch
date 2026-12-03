@@ -102,7 +102,7 @@ export function Toggle({
       >
         <span
           className={clsx(
-            'size-4 rounded-full bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none',
+            'size-4 rounded-full bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none',
             checked && 'translate-x-4',
           )}
         />

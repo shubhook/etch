@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
-import { ENTER } from '../motion.ts'
+import { MOVE } from '../motion.ts'
 import { IconButton } from './controls.tsx'
 import { ChevronIcon, SidebarIcon } from './icons.tsx'
 
@@ -103,7 +103,7 @@ export function SettingsPanel({
                   className="flex h-9 w-full items-center justify-between text-left text-[14px] font-semibold"
                 >
                   {section.title}
-                  <motion.span className="flex text-mute" initial={false} animate={{ rotate: open ? 90 : 0 }} transition={ENTER}>
+                  <motion.span className="flex text-mute" initial={false} animate={{ rotate: open ? 90 : 0 }} transition={MOVE}>
                     <ChevronIcon />
                   </motion.span>
                 </button>

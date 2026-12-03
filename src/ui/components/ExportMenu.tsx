@@ -3,7 +3,7 @@ import { useShell } from '../shell.ts'
 import { ChevronIcon } from './icons.tsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { toast } from 'sonner'
-import { EASE_OUT } from '../motion.ts'
+import { ENTER, EXIT, MOVE } from '../motion.ts'
 
 export interface ExportAction {
   id: string
@@ -71,7 +71,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
           className="flex"
           initial={false}
           animate={{ rotate: open ? -90 : 90 }}
-          transition={{ duration: 0.15, ease: EASE_OUT }}
+          transition={MOVE}
         >
           <ChevronIcon />
         </motion.span>
@@ -83,8 +83,8 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
           role="menu"
           // Grows from the button's corner; leaves faster than it arrives.
           initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1, transition: { duration: 0.14, ease: EASE_OUT } }}
-          exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.1, ease: 'easeOut' } }}
+          animate={{ opacity: 1, scale: 1, transition: ENTER }}
+          exit={{ opacity: 0, scale: 0.97, transition: EXIT }}
           className="absolute top-[calc(100%+16px)] right-0 z-40 w-56 origin-top-right rounded-[12px] border border-line bg-panel p-1 shadow-frame"
         >
           {actions.map((action) => (
