@@ -19,6 +19,9 @@
   --mute: #6a6a66;
   --accent: #ff5a1f;
   --on-ink: #ffffff;
+  --primary: #2b2b2f;
+  --primary-hover: #3a3a3f;
+  --on-primary: #ffffff;
   --scrim: rgb(24 24 26 / 0.28);
   --panel-shadow: 0 2px 4px rgb(0 0 0 / 0.04);
   --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 28px -12px rgb(0 0 0 / 0.22);
@@ -41,6 +44,9 @@
   --mute: #8f8f96;
   --accent: #ff6a33;
   --on-ink: #111113;
+  --primary: #dcdce0;
+  --primary-hover: #ececee;
+  --on-primary: #111113;
   --scrim: rgb(0 0 0 / 0.5);
   --panel-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
   --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -12px rgb(0 0 0 / 0.7);
@@ -62,6 +68,9 @@
   --color-mute: var(--mute);
   --color-accent: var(--accent);
   --color-on-ink: var(--on-ink);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
   --color-scrim: var(--scrim);
   --color-add-bg: var(--add-bg);
   --color-add-ink: var(--add-ink);

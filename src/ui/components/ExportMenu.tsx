@@ -64,7 +64,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="press inline-flex h-9 items-center gap-1.5 rounded-control bg-ink pr-2.5 pl-3.5 text-[13px] font-medium text-on-ink hover:opacity-90"
+        className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
       >
         Export
         <motion.span

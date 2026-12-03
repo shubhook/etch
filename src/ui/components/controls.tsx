@@ -116,7 +116,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={clsx(
             'press flex-1 rounded-[6px] px-2 text-[13px]',
-            o.value === value ? 'bg-ink text-on-ink' : 'text-mute hover:text-ink',
+            o.value === value ? 'bg-primary text-on-primary' : 'text-mute hover:text-ink',
           )}
         >
           {o.label}
@@ -137,7 +137,7 @@ export function Button({
       {...rest}
       className={clsx(
         'press inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 text-[13px] disabled:opacity-40',
-        variant === 'primary' && 'bg-ink font-medium text-on-ink hover:opacity-90',
+        variant === 'primary' && 'bg-primary font-medium text-on-primary hover:bg-primary-hover',
         variant === 'default' && 'border border-line bg-panel hover:bg-sunken',
         variant === 'ghost' && 'text-mute hover:bg-sunken hover:text-ink',
         className,

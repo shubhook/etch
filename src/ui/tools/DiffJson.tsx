@@ -57,7 +57,7 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   ]
 
   const canvas = (
-    <div className="p-8">
+    <div className="px-8 pt-16 pb-8">
       <div className="mx-auto max-w-[1280px] overflow-hidden rounded-frame border border-line bg-panel shadow-frame">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <div className="w-40">

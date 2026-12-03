@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom'
 import { INSET, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
-import { ArrowLeftIcon } from './icons.tsx'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
 
 type Side = 'left' | 'right'
@@ -35,7 +34,7 @@ export function ToolLayout({
   right: PanelSection[]
   exports: ExportAction[]
 }) {
-  const { exportSlot, panelTabsSlot, toolName, goHome: onBack } = useShell()
+  const { exportSlot, panelTabsSlot, toolName } = useShell()
   const narrow = useNarrow()
   const [openSide, setOpenSide] = useState<Side | null>(null)
 
@@ -56,30 +55,25 @@ export function ToolLayout({
     return () => document.removeEventListener('keydown', onKey)
   }, [narrow, openSide])
 
-  const panelHeader = (
-    <div className="flex h-12 shrink-0 items-center gap-1 border-b border-line pr-4 pl-1.5">
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Back to tools"
-        title="Back to tools"
-        className="press flex size-9 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink"
-      >
-        <ArrowLeftIcon />
-      </button>
-      <h2 className="m-0 truncate text-[14px] font-semibold">{toolName}</h2>
-    </div>
-  )
-
   return (
     <>
       <main
         aria-label="Canvas"
-        className="absolute top-0 overflow-auto rounded-b-shell bg-canvas"
+        className="absolute top-0 overflow-auto rounded-shell bg-canvas"
         style={{ left: canvasLeft, right: canvasRight, bottom: INSET }}
       >
         {canvas}
       </main>
+
+      {/* Tool name, floating at the top of the canvas. */}
+      <div
+        className="pointer-events-none absolute top-3 z-[5] flex justify-center"
+        style={{ left: canvasLeft, right: canvasRight }}
+      >
+        <h1 className="m-0 flex h-9 items-center rounded-full border border-line bg-panel px-4 text-[13px] font-medium shadow-panel">
+          {toolName}
+        </h1>
+      </div>
 
       {toolbar && (
         <div
@@ -108,7 +102,7 @@ export function ToolLayout({
       <AnimatePresence initial={false}>
         {showLeft && (
           <PanelSlot key={`${toolId}-left`} side="left" animate={narrow}>
-            <SettingsPanel label={`${toolName} presets`} header={panelHeader} sections={left} />
+            <SettingsPanel label={`${toolName} presets`} sections={left} />
           </PanelSlot>
         )}
         {showRight && (

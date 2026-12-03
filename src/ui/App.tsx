@@ -120,30 +120,24 @@ function Shell() {
         {/* No bar: floating pills on the app background, like sombra.design's toolbars. */}
         <header className="z-30 grid grid-cols-[1fr_auto_1fr] items-start gap-3 px-3 pt-3">
           <div className="flex min-w-0">
-            <div className={PILL}>
-              {tool ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={goHome}
-                    aria-label="Back to tools"
-                    className="press flex h-9 shrink-0 items-center gap-1.5 rounded-control pr-2 pl-1.5 text-mute hover:bg-sunken hover:text-ink"
-                  >
-                    <ArrowLeftIcon />
-                    <Wordmark />
-                  </button>
-                  <span className="text-mute" aria-hidden="true">
-                    ·
-                  </span>
-                  <h1 className="m-0 truncate pr-3 pl-1 text-[14px] font-normal">{tool.name}</h1>
-                </>
-              ) : (
+            {tool ? (
+              <button
+                type="button"
+                onClick={goHome}
+                aria-label="Back to tools"
+                title="Back to tools"
+                className="press flex size-12 items-center justify-center rounded-full border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
+              >
+                <ArrowLeftIcon />
+              </button>
+            ) : (
+              <div className={PILL}>
                 <h1 className="m-0 flex h-9 items-center gap-2 pr-2.5 pl-2 text-[14px] font-normal">
                   <Mark size={16} />
                   <Wordmark />
                 </h1>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           <div ref={setPanelTabsSlot} />
@@ -151,11 +145,11 @@ function Shell() {
           <div className="flex justify-end">
             <div className={PILL}>
               {tool && (
-                <IconButton label="Copy share link" onClick={copyLink}>
+                <IconButton label="Copy share link" onClick={copyLink} className="rounded-full">
                   <LinkIcon />
                 </IconButton>
               )}
-              <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
+              <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme} className="rounded-full">
                 {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
               </IconButton>
               {tool && <div ref={setExportSlot} className="ml-1" />}
