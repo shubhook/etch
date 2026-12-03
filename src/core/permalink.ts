@@ -54,6 +54,8 @@ import {
   RADIUS_UNITS,
   SHADOW_MODES,
   SURFACE_STYLES,
+  PLAYGROUND_TABS,
+  CSS_PLAYGROUND_TABS,
   SUBNET_MODES,
   SECRET_ENCODINGS,
   DIRECTIONS,
@@ -122,6 +124,9 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   surface: {},
   button: {},
   clamp: {},
+  playground: {},
+  cssplayground: {},
+  jsplayground: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -169,6 +174,9 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   surface: { style: SURFACE_STYLES, shape: NEU_SHAPE_IDS },
   button: { shadow: BUTTON_SHADOW_IDS },
   clamp: {},
+  playground: { tab: PLAYGROUND_TABS },
+  cssplayground: { tab: CSS_PLAYGROUND_TABS },
+  jsplayground: {},
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -246,6 +254,9 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   surface: { radius: [0, 200], opacity: [0, 100], blur: [0, 64], saturation: [50, 300], border: [0, 100], distance: [0, 64], softness: [0, 128], intensity: [0, 100], borderWidth: [0, 16], offset: [0, 32] },
   button: { radius: [0, 99], padX: [0, 64], padY: [0, 48], fontSize: [10, 32], weight: [100, 900], border: [0, 8], hover: [0, 30] },
   clamp: { minSize: [0, 1000], maxSize: [0, 1000], minViewport: [100, 4000], maxViewport: [100, 4000], root: [8, 32], previewViewport: [100, 4000] },
+  playground: {},
+  cssplayground: {},
+  jsplayground: {},
 }
 
 const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
