@@ -40,6 +40,7 @@ export async function saveHistory<T extends ToolId>(
   tool: T,
   state: ToolStateMap[T],
   label: string,
+  asset?: Blob,
 ): Promise<HistoryItem<T>> {
   const item: HistoryItem<T> = {
     id: crypto.randomUUID(),
@@ -47,6 +48,7 @@ export async function saveHistory<T extends ToolId>(
     label: label.trim() || defaultLabel(),
     createdAt: Date.now(),
     state: structuredClone(state),
+    ...(asset ? { asset } : {}),
   }
 
   const database = await db()
@@ -84,14 +86,22 @@ export async function listAllHistory(): Promise<HistoryItem[]> {
  * exporting the same thing twice does not fill history with copies.
  * Returns whether anything was written.
  */
-export async function saveHistoryIfChanged<T extends ToolId>(tool: T, state: ToolStateMap[T]): Promise<boolean> {
+export async function saveHistoryIfChanged<T extends ToolId>(
+  tool: T,
+  state: ToolStateMap[T],
+  asset?: Blob,
+): Promise<boolean> {
   const database = await db()
   const cursor = await database
     .transaction('history')
     .store.index('tool_createdAt')
     .openCursor(toolRange(tool), 'prev')
-  if (cursor && JSON.stringify(cursor.value.state) === JSON.stringify(state)) return false
-  await saveHistory(tool, state, '')
+  // Same settings and the same image (by size and type) means nothing new to keep.
+  const sameAsset = (a?: Blob, b?: Blob) => (a?.size ?? -1) === (b?.size ?? -1) && a?.type === b?.type
+  if (cursor && JSON.stringify(cursor.value.state) === JSON.stringify(state) && sameAsset(cursor.value.asset, asset)) {
+    return false
+  }
+  await saveHistory(tool, state, '', asset)
   return true
 }
 

@@ -1,4 +1,4 @@
-import type { BadgeState, CodeState, DiffState, ToolId, ToolStateMap } from './types.ts'
+import type { BadgeState, CodeState, DiffState, ShotState, ToolId, ToolStateMap } from './types.ts'
 
 export const DEFAULT_CODE: CodeState = {
   schemaVersion: 1,
@@ -59,10 +59,30 @@ export const DEFAULT_BADGE: BadgeState = {
   padding: 5,
 }
 
+export const DEFAULT_SHOT: ShotState = {
+  schemaVersion: 1,
+  name: '',
+  aspect: 'auto',
+  background: 'gradient:dusk',
+  padding: 64,
+  chrome: 'browser',
+  url: 'etch.app',
+  cardRadius: 12,
+  inset: 0,
+  zoom: 100,
+  tilt: 'flat',
+  border: 'light',
+  shadowBlur: 48,
+  shadowOpacity: 35,
+  shadowOffset: 20,
+  scale: 2,
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
   badge: DEFAULT_BADGE,
+  shot: DEFAULT_SHOT,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {

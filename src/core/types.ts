@@ -1,6 +1,6 @@
 // Shared types for every tool. Framework-free so a CLI can import them unchanged.
 
-export const TOOL_IDS = ['code', 'diff', 'badge'] as const
+export const TOOL_IDS = ['code', 'diff', 'badge', 'shot'] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
 export function isToolId(value: unknown): value is ToolId {
@@ -140,12 +140,51 @@ export interface BadgeState {
   padding: number
 }
 
+// ---- screenshot ----
+
+export const SHOT_CHROMES = ['none', 'mac', 'browser'] as const
+export type ShotChrome = (typeof SHOT_CHROMES)[number]
+export const SHOT_TILTS = ['flat', 'left', 'right', 'top'] as const
+export type ShotTilt = (typeof SHOT_TILTS)[number]
+export const SHOT_BORDERS = ['none', 'light', 'dark'] as const
+export type ShotBorder = (typeof SHOT_BORDERS)[number]
+
+/**
+ * Screenshot beautifier settings. The image itself is not part of the state:
+ * it is too large for a link, so it lives in memory and in local history.
+ */
+export interface ShotState {
+  schemaVersion: 1
+  name: string
+  aspect: CodeAspect
+  /** Same forms as CodeState.background (hex, "transparent", "gradient:<id>"). */
+  background: string
+  /** Space around the card, in px. */
+  padding: number
+  /** Window frame drawn around the screenshot. */
+  chrome: ShotChrome
+  /** Address shown in the browser chrome's URL bar. */
+  url: string
+  cardRadius: number
+  /** Space between the card edge and the image, in px. */
+  inset: number
+  /** Image zoom inside its card, in % (100 = fit, crops from the center above that). */
+  zoom: number
+  tilt: ShotTilt
+  border: ShotBorder
+  shadowBlur: number
+  shadowOpacity: number
+  shadowOffset: number
+  scale: number
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
   code: CodeState
   diff: DiffState
   badge: BadgeState
+  shot: ShotState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]
@@ -161,6 +200,8 @@ export interface HistoryItem<T extends ToolId = ToolId> {
   label: string
   createdAt: number
   state: ToolStateMap[T]
+  /** Binary payload that doesn't fit in the state, e.g. the screenshot image. */
+  asset?: Blob
 }
 
 /**

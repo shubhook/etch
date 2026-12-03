@@ -1,17 +1,13 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { canCopyImages, copyBlobToClipboard, downloadBlob, nodeToPngBlob } from '../../core/export.ts'
 import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '../../core/highlight.ts'
 import {
-  CODE_ASPECTS,
-  CODE_GRADIENTS,
   CODE_LANGS,
   CODE_THEMES,
   codeBackgroundCss,
   exportBaseName,
-  type CodeAspect,
-  type CodeGradient,
   type CodeLang,
   type CodeState,
   type CodeTheme,
@@ -27,44 +23,15 @@ import {
   TextInput,
 } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
-import { AspectIcon, FillIcon, GradientIcon, PlusIcon, ThemeIcon } from '../components/icons.tsx'
+import { ThemeIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
 import { nextPaint, useSmooth, useSmoothNumber } from '../useSmooth.ts'
+import { aspectBox, frameSections, SCALES, useElementSize } from './frame.tsx'
 import type { ToolProps } from './types.ts'
-import { MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
+import { MOVE } from '../motion.ts'
 
-const BACKGROUNDS = [
-  { value: '#d8dee9', name: 'Frost' },
-  { value: '#f4efe6', name: 'Paper' },
-  { value: '#ffffff', name: 'White' },
-  { value: '#e8dcc6', name: 'Sand' },
-  { value: '#cdebd8', name: 'Mint' },
-  { value: '#ddd3f2', name: 'Lilac' },
-  { value: '#f5c6cf', name: 'Rose' },
-  { value: '#ff8a5b', name: 'Coral' },
-  { value: '#2f6bff', name: 'Cobalt' },
-  { value: '#3b4252', name: 'Slate' },
-  { value: '#111111', name: 'Ink' },
-]
-const GRADIENT_NAMES: Record<CodeGradient, string> = {
-  dusk: 'Dusk',
-  lagoon: 'Lagoon',
-  peach: 'Peach',
-  meadow: 'Meadow',
-  orchid: 'Orchid',
-  steel: 'Steel',
-}
-const ASPECT_NAMES: Record<CodeAspect, string> = {
-  auto: 'Fit to code',
-  '1:1': 'Square',
-  '4:5': 'Portrait',
-  '16:9': 'Wide',
-  '3:2': 'Classic',
-  '9:16': 'Story',
-}
-const SCALES = [1, 2, 3, 4] as const
 export const LANG_NAMES: Record<CodeLang, string> = {
   typescript: 'TypeScript',
   javascript: 'JavaScript',
@@ -163,32 +130,17 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
 
   const { width, height } = zoom.size
   const palettes = useThemePalettes()
-  const isHex = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(state.background)
-  const isCustom = isHex && !BACKGROUNDS.some((bg) => bg.value === state.background)
-  const customValue = /^#[0-9a-f]{6}$/i.test(state.background) ? state.background : '#000000'
-  const customInput = useRef<HTMLInputElement>(null)
   const background = codeBackgroundCss(state.background)
 
+  const frame = frameSections({
+    aspect: state.aspect,
+    background: state.background,
+    fitLabel: 'Fit to code',
+    setAspect: (v) => set('aspect', v),
+    setBackground: (v) => set('background', v),
+  })
   const left: PanelSection[] = [
-    {
-      id: 'aspect',
-      icon: AspectIcon,
-      title: 'Aspect ratio',
-      controls: 1,
-      content: (
-        <SwatchList
-          label="Aspect ratio"
-          value={state.aspect}
-          onChange={(v) => set('aspect', v)}
-          options={CODE_ASPECTS.map((a) => ({
-            value: a,
-            name: ASPECT_NAMES[a],
-            hint: a === 'auto' ? undefined : a,
-            swatch: <AspectGlyph aspect={a} />,
-          }))}
-        />
-      ),
-    },
+    frame.aspect,
     {
       id: 'theme',
       icon: ThemeIcon,
@@ -203,72 +155,8 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
         />
       ),
     },
-    {
-      id: 'background',
-      icon: FillIcon,
-      title: 'Background',
-      controls: 1,
-      action: (
-        <motion.button
-          whileTap={TAP}
-          transition={TAP_TRANSITION}
-          type="button"
-          aria-label="Add custom background"
-          title="Custom color"
-          onClick={() => customInput.current?.click()}
-          className="flex size-8 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink"
-        >
-          <PlusIcon />
-        </motion.button>
-      ),
-      content: (
-        <>
-          <SwatchList
-            label="Background"
-            value={state.background}
-            onChange={(v) => set('background', v)}
-            options={[
-              { value: 'transparent', name: 'None', swatch: <span className="checker size-4 shrink-0 rounded-[4px] border border-black/10" /> },
-              ...BACKGROUNDS,
-              ...(isCustom ? [{ value: state.background, name: customValue.toUpperCase() }] : []),
-            ]}
-          />
-          {/* Opened by the "+" in the section header; kept in the layout (not display:none) so Safari opens it. */}
-          <input
-            ref={customInput}
-            type="color"
-            tabIndex={-1}
-            aria-hidden="true"
-            value={customValue}
-            onChange={(e) => set('background', e.target.value)}
-            className="pointer-events-none absolute size-0 opacity-0"
-          />
-        </>
-      ),
-    },
-    {
-      id: 'gradient',
-      icon: GradientIcon,
-      title: 'Gradient',
-      controls: 1,
-      content: (
-        <SwatchList
-          label="Gradient background"
-          value={state.background}
-          onChange={(v) => set('background', v)}
-          options={(Object.keys(CODE_GRADIENTS) as CodeGradient[]).map((g) => ({
-            value: `gradient:${g}`,
-            name: GRADIENT_NAMES[g],
-            swatch: (
-              <span
-                className="size-4 shrink-0 rounded-[4px] border border-black/10"
-                style={{ background: codeBackgroundCss(`gradient:${g}`) }}
-              />
-            ),
-          }))}
-        />
-      ),
-    },
+    frame.background,
+    frame.gradient,
   ]
 
   // More than 8 controls, so the panel groups sections into tabs.
@@ -526,47 +414,4 @@ function useThemePalettes(): Partial<Record<CodeTheme, ThemePalette>> {
     }
   }, [])
   return palettes
-}
-
-/** Untransformed size of an element (offsetWidth ignores the canvas zoom). */
-function useElementSize(ref: React.RefObject<HTMLElement | null>) {
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const measure = () => setSize({ width: el.offsetWidth, height: el.offsetHeight })
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [ref])
-  return size
-}
-
-/**
- * Minimum frame size for an aspect ratio: the card plus padding, grown along
- * one axis until the ratio holds. Never crops; "auto" adds nothing.
- */
-function aspectBox(card: { width: number; height: number }, padding: number, aspect: CodeAspect) {
-  if (aspect === 'auto' || !card.width) return { width: 0, height: 0 }
-  const [a, b] = aspect.split(':').map(Number)
-  const ratio = a / b
-  const w = card.width + padding * 2
-  const h = card.height + padding * 2
-  return w / h < ratio ? { width: Math.ceil(h * ratio), height: h } : { width: w, height: Math.ceil(w / ratio) }
-}
-
-/** 16px glyph: an outline rectangle in the ratio's proportions. */
-function AspectGlyph({ aspect }: { aspect: CodeAspect }) {
-  if (aspect === 'auto') {
-    return <span className="size-4 shrink-0 rounded-[4px] border border-dashed border-mute/60" />
-  }
-  const [a, b] = aspect.split(':').map(Number)
-  const w = a >= b ? 16 : Math.round((16 * a) / b)
-  const h = a >= b ? Math.round((16 * b) / a) : 16
-  return (
-    <span className="flex size-4 shrink-0 items-center justify-center">
-      <span className="rounded-[2px] border border-mute/70" style={{ width: w, height: h }} />
-    </span>
-  )
 }

@@ -57,8 +57,14 @@ function Shell() {
   const current: Permalink | null = view === 'home' ? null : ({ tool: view, state: states[view] } as Permalink)
 
   // Navigation pushes a browser history entry so Back returns to the tools page.
-  function open(tool: ToolId, state?: ToolStateMap[ToolId]) {
+  // The screenshot image: too big for the state or a link, so it's held here
+  // for the session and saved with history entries.
+  const [shotImage, setShotImage] = useState<Blob | null>(null)
+
+  function open(tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) {
     const next = state ?? states[tool]
+    // Restoring a history entry brings its image back with it.
+    if (tool === 'shot' && state) setShotImage(asset ?? null)
     setApp((prev) => ({ view: tool, states: { ...prev.states, [tool]: next } }))
     window.history.pushState(null, '', permalinkUrl({ tool, state: next } as Permalink))
   }
@@ -73,14 +79,14 @@ function Shell() {
   }
 
   // Exports save the open document to history (skipped when nothing changed).
-  const latest = useRef(current)
+  const latest = useRef({ link: current, shotImage })
   useLayoutEffect(() => {
-    latest.current = current
+    latest.current = { link: current, shotImage }
   })
   const onExported = useCallback(() => {
-    const link = latest.current
+    const { link, shotImage: image } = latest.current
     if (!link) return
-    saveHistoryIfChanged(link.tool, link.state).catch((err: unknown) =>
+    saveHistoryIfChanged(link.tool, link.state, link.tool === 'shot' ? (image ?? undefined) : undefined).catch((err: unknown) =>
       toast.error(`Not saved to history: ${err instanceof Error ? err.message : String(err)}`),
     )
   }, [])
@@ -116,7 +122,14 @@ function Shell() {
   }, [])
 
   const tool = view === 'home' ? null : getTool(view)
-  const View = tool?.View as React.ComponentType<{ state: unknown; onChange: (s: unknown) => void }> | undefined
+  const View = tool?.View as
+    | React.ComponentType<{
+        state: unknown
+        onChange: (s: unknown) => void
+        asset?: Blob | null
+        onAssetChange?: (asset: Blob | null) => void
+      }>
+    | undefined
 
   return (
     <ShellContext.Provider
@@ -184,7 +197,13 @@ function Shell() {
 
         <div className="relative min-h-0">
           {tool && View ? (
-            <View key={view} state={states[tool.id]} onChange={(s) => update(tool.id, s as never)} />
+            <View
+              key={view}
+              state={states[tool.id]}
+              onChange={(s) => update(tool.id, s as never)}
+              asset={tool.id === 'shot' ? shotImage : undefined}
+              onAssetChange={tool.id === 'shot' ? setShotImage : undefined}
+            />
           ) : (
             <Home states={states} onOpen={open} />
           )}

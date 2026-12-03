@@ -27,7 +27,7 @@ export function Home({
   onOpen,
 }: {
   states: ToolStateMap
-  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) => void
 }) {
   // Mounted each time the tools page shows, so the list includes recent exports.
   const history = useAllHistory()
@@ -83,7 +83,7 @@ function HistoryList({
   onOpen,
 }: {
   history: HistoryApi
-  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) => void
 }) {
   return (
     <section aria-labelledby="history-heading" className="flex flex-col gap-2">
@@ -119,7 +119,7 @@ function HistoryRow({
   onDelete,
 }: {
   item: HistoryItem
-  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
+  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) => void
   onDelete: () => void
 }) {
   const tool = getTool(item.tool)
@@ -130,7 +130,7 @@ function HistoryRow({
         whileTap={TAP}
         transition={TAP_TRANSITION}
         type="button"
-        onClick={() => onOpen(item.tool, item.state)}
+        onClick={() => onOpen(item.tool, item.state, item.asset)}
         className="grid h-11 min-w-0 flex-1 cursor-pointer grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-float px-3 text-left"
       >
         <tool.Icon size={18} />

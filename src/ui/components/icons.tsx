@@ -152,6 +152,27 @@ export const DropIcon = (p: IconProps) => (
   </Stroke>
 )
 
+export const ImageIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2" />
+    <circle cx="7.25" cy="8" r="1.25" />
+    <path d="m3.5 14.5 4.25-4 3 2.75 2.5-2.25 3.75 3.5" />
+  </Stroke>
+)
+
+export const WindowIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2" />
+    <path d="M2.75 7.75h14.5" />
+  </Stroke>
+)
+
+export const TiltIcon = (p: IconProps) => (
+  <Stroke size={18} {...p}>
+    <path d="M5.5 4.25 16 6v8L5.5 15.75Z" />
+  </Stroke>
+)
+
 export const ArrowLeftIcon = (p: IconProps) => (
   <Stroke size={18} {...p}>
     <path d="M16 10H4.5M9 5.5 4.5 10 9 14.5" />

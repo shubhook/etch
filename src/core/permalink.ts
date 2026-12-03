@@ -12,6 +12,9 @@ import {
   CODE_ASPECTS,
   CODE_LANGS,
   CODE_THEMES,
+  SHOT_BORDERS,
+  SHOT_CHROMES,
+  SHOT_TILTS,
   isToolId,
   type Permalink,
   type ToolId,
@@ -30,6 +33,7 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   code: {},
   diff: {},
   badge: {},
+  shot: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -37,6 +41,7 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   code: { lang: CODE_LANGS, theme: CODE_THEMES, aspect: CODE_ASPECTS },
   diff: { mode: ['text', 'json'] },
   badge: { style: BADGE_STYLES },
+  shot: { aspect: CODE_ASPECTS, chrome: SHOT_CHROMES, tilt: SHOT_TILTS, border: SHOT_BORDERS },
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -54,6 +59,16 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   },
   diff: {},
   badge: { fontSize: [9, 16], padding: [2, 16] },
+  shot: {
+    padding: [0, 256],
+    cardRadius: [0, 24],
+    inset: [0, 64],
+    zoom: [100, 200],
+    shadowBlur: [0, 96],
+    shadowOpacity: [0, 100],
+    shadowOffset: [0, 48],
+    scale: [1, 4],
+  },
 }
 
 export function encodePermalink(link: Permalink): string {
