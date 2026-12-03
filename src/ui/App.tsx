@@ -10,7 +10,8 @@ import { saveHistoryIfChanged } from '../core/history.ts'
 import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } from '../core/permalink.ts'
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
 import { IconButton } from './components/controls.tsx'
-import { ArrowLeftIcon, LinkIcon, Mark, MoonIcon, SunIcon } from './components/icons.tsx'
+import { ArrowLeftIcon, LinkIcon, MoonIcon, SunIcon } from './components/icons.tsx'
+import { Mark, Wordmark } from './components/Logo.tsx'
 import { Home } from './Home.tsx'
 import { EASE_OUT, TAP, TAP_TRANSITION } from './motion.ts'
 import { ShellContext, useNarrow } from './shell.ts'
@@ -149,8 +150,15 @@ function Shell() {
           shell never scrolls sideways. */}
       <div className="grid h-full grid-rows-[auto_minmax(0,1fr)]">
         {/* No bar: floating pills on the app background, like sombra.design's toolbars. */}
-        <header className="z-30 flex min-w-0 flex-col gap-2 px-3 pt-3 pb-3">
-          <div className={clsx('grid items-center gap-2', narrow ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[1fr_auto_1fr]')}>
+        <header className={clsx('z-30 flex min-w-0 flex-col gap-2 pt-3 pb-3', tool && 'px-3')}>
+          <div
+            className={clsx(
+              'grid items-center gap-2',
+              narrow ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-[1fr_auto_1fr]',
+              // Tools page: no pills; the row lines up with the bento grid's edges.
+              !tool && 'mx-auto w-full max-w-[1120px] px-3',
+            )}
+          >
             <div className="flex min-w-0 items-center gap-2">
               {tool ? (
                 <motion.button
@@ -165,12 +173,10 @@ function Shell() {
                   <ArrowLeftIcon />
                 </motion.button>
               ) : (
-                <div className={PILL}>
-                  <h1 className="m-0 flex h-9 items-center gap-2 px-2 text-[14px] font-normal">
-                    <Mark size={16} />
-                    <Wordmark />
-                  </h1>
-                </div>
+                <h1 className="m-0 flex h-13 items-center gap-2 text-[14px] font-normal">
+                  <Mark size={18} />
+                  <Wordmark size={18} />
+                </h1>
               )}
               {narrow && <div ref={setTitleSlot} className="flex min-w-0" />}
             </div>
@@ -178,7 +184,7 @@ function Shell() {
             {!narrow && <div ref={setTitleSlot} className="flex justify-center" />}
 
             <div className="flex justify-end">
-              <div className={PILL}>
+              <div className={tool ? PILL : 'flex h-13 items-center'}>
                 {tool && (
                   <IconButton label="Copy share link" onClick={copyLink}>
                     <LinkIcon />
@@ -226,10 +232,6 @@ function Shell() {
       />
     </ShellContext.Provider>
   )
-}
-
-function Wordmark() {
-  return <span className="font-mark text-[16px] font-semibold tracking-[-0.02em] text-ink">etch</span>
 }
 
 /**

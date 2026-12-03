@@ -202,14 +202,3 @@ export const ArrowLeftIcon = (p: IconProps) => (
   </Stroke>
 )
 
-/**
- * The etch mark: a flat block with one corner cut away. Placeholder until the
- * corner-cut versus groove-cut variant is locked.
- */
-export function Mark({ size = 18, className }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 18 18" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M0 0h11l7 7v11H0Z" />
-    </svg>
-  )
-}
