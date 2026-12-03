@@ -268,7 +268,7 @@ export function PresetGrid<T extends string>({
           onClick={() => onChange(o.value)}
           className={presetChipClass(o.value === value)}
         >
-          <span className="flex h-6 items-center justify-center overflow-hidden rounded-control">{o.preview}</span>
+          <span className="flex h-6 items-center justify-center overflow-hidden rounded-small">{o.preview}</span>
           <span className="text-left text-[12px] leading-4 text-balance">{o.name}</span>
         </button>
       ))}
@@ -279,7 +279,7 @@ export function PresetGrid<T extends string>({
 
 export function presetChipClass(selected: boolean): string {
   return clsx(
-    'press flex min-w-0 flex-col justify-start gap-1 rounded-float border bg-panel p-1 hover:bg-sunken',
+    'press flex min-w-0 flex-col justify-start gap-1 rounded-pill border bg-panel p-1 hover:bg-sunken',
     selected ? 'border-accent shadow-[inset_0_0_0_1px_var(--primary)]' : 'border-line',
   )
 }

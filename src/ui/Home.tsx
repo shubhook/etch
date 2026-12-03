@@ -48,7 +48,7 @@ export function Home({
                   CARD_SPAN[tool.size],
                 )}
               >
-                <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-float bg-sunken" aria-hidden="true">
+                <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-pill bg-sunken" aria-hidden="true">
                   <Preview state={states[tool.id]} />
                 </div>
                 <div className="flex items-start gap-2 px-2 pt-2 pb-1">
