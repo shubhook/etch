@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { INSET, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
-import { IconButton } from './controls.tsx'
+import { ActivePill, IconButton } from './controls.tsx'
 import { SidebarIcon } from './icons.tsx'
 import { LeftRail, RAIL_WIDTH } from './LeftRail.tsx'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
@@ -198,11 +198,14 @@ export function ToolLayout({
                 aria-pressed={openSide === side}
                 onClick={() => setOpenSide((s) => (s === side ? null : side))}
                 className={clsx(
-                  'press h-9 rounded-control px-3 text-[13px]',
-                  openSide === side ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:bg-sunken hover:text-ink',
+                  'press group relative h-9 rounded-control px-3 text-[13px] font-medium',
+                  openSide !== side && 'hover:bg-sunken',
                 )}
               >
-                {SIDE_LABEL[side]}
+                {openSide === side && <ActivePill group="narrow-panels" />}
+                <span className={clsx('relative transition-colors duration-200 ease-in-out', openSide === side ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
+                  {SIDE_LABEL[side]}
+                </span>
               </button>
             ))}
           </div>,

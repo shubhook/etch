@@ -1,8 +1,8 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { ENTER, EXIT, MOVE } from '../motion.ts'
-import { IconButton } from './controls.tsx'
+import { ActivePill, IconButton } from './controls.tsx'
 import { ChevronIcon, CloseIcon, SidebarIcon } from './icons.tsx'
 
 export interface PanelSection {
@@ -57,6 +57,7 @@ export function SettingsPanel({
   const [tab, setTab] = useState(tabs[0])
   const [openState, setOpenState] = useState<Record<string, boolean>>({})
   const reduce = useReducedMotion()
+  const pillGroup = useId()
 
   const visible = useTabs ? sections.filter((s) => (s.tab ?? DEFAULT_TAB) === tab) : sections
   const collapseMost = visible.length > COLLAPSE_THRESHOLD
@@ -89,11 +90,13 @@ export function SettingsPanel({
               aria-selected={t === tab}
               onClick={() => setTab(t)}
               className={clsx(
-                'press h-9 flex-1 rounded-control text-[13px]',
-                t === tab ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:text-ink',
+                'press group relative h-9 flex-1 rounded-control text-[13px] font-medium',
               )}
             >
-              {t}
+              {t === tab && <ActivePill group={pillGroup} />}
+              <span className={clsx('relative transition-colors duration-200 ease-in-out', t === tab ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
+                {t}
+              </span>
             </button>
           ))}
         </div>

@@ -3,6 +3,9 @@
 // are at least 36px tall.
 
 import clsx from 'clsx'
+import { motion } from 'motion/react'
+import { useId } from 'react'
+import { MOVE } from '../motion.ts'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 export function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
@@ -102,6 +105,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void
   label: string
 }) {
+  const group = useId()
   return (
     <div role="radiogroup" aria-label={label} className="flex h-9 rounded-float border border-line bg-sunken p-1">
       {options.map((o) => (
@@ -112,11 +116,14 @@ export function Segmented<T extends string>({
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'press flex-1 rounded-control px-2 text-[13px]',
-            o.value === value ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:text-ink',
+            'press group relative flex-1 rounded-control px-2 text-[13px] font-medium',
           )}
         >
-          {o.label}
+          {o.value === value && <ActivePill group={group} />}
+          {/* The label recolors over the same 200ms the pill slides. */}
+          <span className={clsx('relative transition-colors duration-200 ease-in-out', o.value === value ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
+            {o.label}
+          </span>
         </button>
       ))}
     </div>
@@ -274,5 +281,21 @@ export function SwatchList<T extends string>({
         )
       })}
     </div>
+  )
+}
+
+/**
+ * The selected-tab fill. Rendered inside the active button with a layoutId
+ * shared by its group, so changing the selection slides the fill from the old
+ * tab to the new one (ease-in-out, on-screen movement).
+ */
+export function ActivePill({ group }: { group: string }) {
+  return (
+    <motion.span
+      layoutId={`active-pill-${group}`}
+      transition={MOVE}
+      className="raised-primary absolute inset-0 rounded-control bg-primary"
+      aria-hidden="true"
+    />
   )
 }
