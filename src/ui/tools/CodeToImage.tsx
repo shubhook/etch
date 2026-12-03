@@ -106,7 +106,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
           extra={
             <label className={clsx(presetChipClass(!isPreset), 'cursor-pointer')} title="Custom color">
               <span
-                className={clsx('relative flex h-6 overflow-hidden rounded-[5px] border border-black/10', isPreset && 'bg-fill')}
+                className={clsx('relative flex h-6 overflow-hidden rounded-control border border-black/10', isPreset && 'bg-fill')}
                 style={isPreset ? undefined : { background: customValue }}
               >
                 <input
@@ -302,9 +302,9 @@ function ThemeSwatch({ palette }: { palette?: ThemePalette }) {
   if (!palette) return <span className="size-full bg-sunken" />
   return (
     <span className="flex size-full items-center gap-1 px-2" style={{ background: palette.bg }}>
-      <span className="h-1 w-3 rounded-full" style={{ background: palette.tokens[0] }} />
-      <span className="h-1 w-4 rounded-full" style={{ background: palette.tokens[1] }} />
-      <span className="h-1 w-2.5 rounded-full" style={{ background: palette.tokens[2] }} />
+      <span className="h-1 w-3" style={{ background: palette.tokens[0] }} />
+      <span className="h-1 w-4" style={{ background: palette.tokens[1] }} />
+      <span className="h-1 w-2.5" style={{ background: palette.tokens[2] }} />
     </span>
   )
 }

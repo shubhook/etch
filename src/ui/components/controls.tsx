@@ -96,13 +96,13 @@ export function Toggle({
       <span
         aria-hidden="true"
         className={clsx(
-          'flex h-6 w-10 shrink-0 items-center rounded-full p-1 transition-colors duration-150 ease-out',
+          'flex h-6 w-10 shrink-0 items-center rounded-float p-1 transition-colors duration-150 ease-out',
           checked ? 'raised-primary bg-primary' : 'bg-fill',
         )}
       >
         <span
           className={clsx(
-            'size-4 rounded-full bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none',
+            'size-4 rounded-control bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-none',
             checked && 'translate-x-4',
           )}
         />
@@ -123,7 +123,7 @@ export function Segmented<T extends string>({
   label: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-9 rounded-control border border-line bg-sunken p-1">
+    <div role="radiogroup" aria-label={label} className="flex h-9 rounded-float border border-line bg-sunken p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -132,7 +132,7 @@ export function Segmented<T extends string>({
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            'press flex-1 rounded-[6px] px-2 text-[13px]',
+            'press flex-1 rounded-control px-2 text-[13px]',
             o.value === value ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:text-ink',
           )}
         >
@@ -221,7 +221,7 @@ export function Slider({
     <div className="group relative h-9 overflow-hidden rounded-control bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
       <div className="absolute inset-y-0 left-0 bg-fill" style={{ width: `${pct}%` }} />
       <div
-        className="absolute inset-y-2 w-1 -translate-x-full rounded-full bg-accent/40 opacity-0 transition-opacity duration-100 ease-out group-hover:opacity-100"
+        className="absolute inset-y-2 w-1 -translate-x-full bg-accent/40 opacity-0 transition-opacity duration-100 ease-out group-hover:opacity-100"
         style={{ left: `${pct}%` }}
       />
       <label
@@ -284,7 +284,7 @@ export function PresetGrid<T extends string>({
           onClick={() => onChange(o.value)}
           className={presetChipClass(o.value === value)}
         >
-          <span className="flex h-6 items-center justify-center overflow-hidden rounded-[5px]">{o.preview}</span>
+          <span className="flex h-6 items-center justify-center overflow-hidden rounded-control">{o.preview}</span>
           <span className="text-left text-[12px] leading-4 text-balance">{o.name}</span>
         </button>
       ))}
@@ -295,7 +295,7 @@ export function PresetGrid<T extends string>({
 
 export function presetChipClass(selected: boolean): string {
   return clsx(
-    'press flex min-w-0 flex-col justify-start gap-1 rounded-[9px] border bg-panel p-1 hover:bg-sunken',
+    'press flex min-w-0 flex-col justify-start gap-1 rounded-float border bg-panel p-1 hover:bg-sunken',
     selected ? 'border-accent shadow-[inset_0_0_0_1px_var(--primary)]' : 'border-line',
   )
 }

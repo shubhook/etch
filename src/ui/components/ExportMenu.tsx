@@ -64,7 +64,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="press raised-primary inline-flex h-9 items-center gap-1 rounded-full bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
+        className="press raised-primary inline-flex h-9 items-center gap-1 rounded-control bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
       >
         Export
         <motion.span
@@ -85,7 +85,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1, transition: ENTER }}
           exit={{ opacity: 0, scale: 0.97, transition: EXIT }}
-          className="absolute top-[calc(100%+16px)] right-0 z-40 w-56 origin-top-right rounded-[12px] border border-line bg-panel p-1 shadow-frame"
+          className="absolute top-[calc(100%+16px)] right-0 z-40 w-56 origin-top-right rounded-float border border-line bg-panel p-1 shadow-frame"
         >
           {actions.map((action) => (
             <button

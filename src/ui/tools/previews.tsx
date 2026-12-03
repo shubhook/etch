@@ -54,7 +54,7 @@ export function DiffPreview({ state }: { state: DiffState }) {
   const shown = rows.slice(first, first + DIFF_PREVIEW_ROWS)
   return (
     <div className="flex size-full items-start p-4">
-      <div className="w-full overflow-hidden rounded-[8px] border border-line bg-panel font-mono text-[11px] leading-[18px]">
+      <div className="w-full overflow-hidden rounded-control border border-line bg-panel font-mono text-[11px] leading-[18px]">
         {shown.map((row, i) => (
           <div
             key={i}

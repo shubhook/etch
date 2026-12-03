@@ -63,13 +63,13 @@ export function SettingsPanel({
     >
       <div className="flex shrink-0 items-center justify-between pt-2 pr-2 pl-4">
         <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>
-        <IconButton label={`Hide ${title.toLowerCase()} panel`} onClick={onCollapse} className="rounded-full">
+        <IconButton label={`Hide ${title.toLowerCase()} panel`} onClick={onCollapse}>
           <SidebarIcon side={side} />
         </IconButton>
       </div>
 
       {useTabs && (
-        <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-control bg-sunken p-1">
+        <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-float bg-sunken p-1">
           {tabs.map((t) => (
             <button
               key={t}
@@ -78,7 +78,7 @@ export function SettingsPanel({
               aria-selected={t === tab}
               onClick={() => setTab(t)}
               className={clsx(
-                'press h-9 flex-1 rounded-[6px] text-[13px]',
+                'press h-9 flex-1 rounded-control text-[13px]',
                 t === tab ? 'raised-primary bg-primary font-medium text-on-primary' : 'text-mute hover:text-ink',
               )}
             >

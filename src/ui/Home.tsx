@@ -48,7 +48,7 @@ export function Home({
                   CARD_SPAN[tool.size],
                 )}
               >
-                <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-[14px] bg-sunken" aria-hidden="true">
+                <div className="pointer-events-none min-h-0 flex-1 overflow-hidden rounded-control bg-sunken" aria-hidden="true">
                   <Preview state={states[tool.id]} />
                 </div>
                 <div className="flex items-start gap-2 px-2 pt-2 pb-1">
@@ -121,11 +121,11 @@ function HistoryRow({
   const tool = getTool(item.tool)
   const summary = (tool.describe as (s: unknown) => string)(item.state)
   return (
-    <li className="group flex items-center rounded-[14px] hover:bg-sunken">
+    <li className="group flex items-center rounded-control hover:bg-sunken">
       <button
         type="button"
         onClick={() => onOpen(item.tool, item.state)}
-        className="press grid h-11 min-w-0 flex-1 grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] px-3 text-left"
+        className="press grid h-11 min-w-0 flex-1 grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-control px-3 text-left"
       >
         <tool.Icon size={18} />
         <span className="min-w-0 truncate text-[13px]">

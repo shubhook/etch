@@ -83,12 +83,16 @@
   --color-del-bg: var(--del-bg);
   --color-del-ink: var(--del-ink);
   --color-warn: var(--warn);
-  /* Floating panels, the canvas container and bento cards share this radius. */
-  --radius-shell: 22px;
+  /* Radius scale, multiples of 4 and kept low. Nested corners are concentric:
+     inner radius = outer radius - padding. */
+  /* Panels, canvas, bento cards, top pills. */
+  --radius-shell: 12px;
+  /* Small floating containers: menus, toasts, zoom pill, reopen pills, segmented groups. */
+  --radius-float: 8px;
   /* Controls, chips and fields inside panels. */
-  --radius-control: 8px;
+  --radius-control: 4px;
   /* The output frame shown on the canvas. */
-  --radius-frame: 8px;
+  --radius-frame: 4px;
   --shadow-panel: var(--panel-shadow);
   --shadow-frame: var(--frame-shadow);
   --font-mark: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;

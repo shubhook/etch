@@ -126,7 +126,7 @@ function Shell() {
                 onClick={goHome}
                 aria-label="Back to tools"
                 title="Back to tools"
-                className="press flex size-13 items-center justify-center rounded-full border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
+                className="press flex size-13 items-center justify-center rounded-shell border border-line bg-panel text-mute shadow-panel hover:bg-sunken hover:text-ink"
               >
                 <ArrowLeftIcon />
               </button>
@@ -145,11 +145,11 @@ function Shell() {
           <div className="flex justify-end">
             <div className={PILL}>
               {tool && (
-                <IconButton label="Copy share link" onClick={copyLink} className="rounded-full">
+                <IconButton label="Copy share link" onClick={copyLink}>
                   <LinkIcon />
                 </IconButton>
               )}
-              <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme} className="rounded-full">
+              <IconButton label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
                 {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
               </IconButton>
               {tool && <div ref={setExportSlot} className="ml-1" />}
@@ -174,7 +174,7 @@ function Shell() {
             background: 'var(--panel)',
             color: 'var(--ink)',
             border: '1px solid var(--line)',
-            borderRadius: 12,
+            borderRadius: 8,
             boxShadow: 'var(--frame-shadow)',
             fontSize: 13,
             fontFamily: 'var(--font-sans)',

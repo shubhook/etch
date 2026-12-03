@@ -81,7 +81,7 @@ export function ToolLayout({
         className={clsx('pointer-events-none absolute z-40 flex', !narrow && 'justify-center')}
         style={{ top: INSET - TOP_STRIP, ...(narrow ? { left: INSET + BACK_BUTTON + 8 } : { left: canvasLeft, right: canvasRight }) }}
       >
-        <h1 className="m-0 flex h-13 items-center rounded-full border border-line bg-panel px-5 text-[14px] font-medium shadow-panel">
+        <h1 className="m-0 flex h-13 items-center rounded-shell border border-line bg-panel px-5 text-[14px] font-medium shadow-panel">
           {toolName}
         </h1>
       </div>
@@ -143,7 +143,7 @@ export function ToolLayout({
             .map((side) => (
               <motion.div
                 key={`${toolId}-${side}-pill`}
-                className="absolute top-0 z-10 flex h-11 items-center gap-1 rounded-full border border-line bg-panel py-1 pr-1 pl-4 shadow-panel"
+                className="absolute top-0 z-10 flex h-11 items-center gap-1 rounded-float border border-line bg-panel py-1 pr-1 pl-4 shadow-panel"
                 style={{ [side]: INSET, transformOrigin: `top ${side}` }}
                 // Appears as the panel finishes shrinking into it.
                 initial={{ opacity: 0, scale: 0.9 }}
@@ -151,7 +151,7 @@ export function ToolLayout({
                 exit={{ opacity: 0, transition: { duration: 0 } }}
               >
                 <span className="text-[14px] font-semibold">{SIDE_LABEL[side]}</span>
-                <IconButton label={`Show ${SIDE_LABEL[side].toLowerCase()} panel`} onClick={() => show(side)} className="rounded-full">
+                <IconButton label={`Show ${SIDE_LABEL[side].toLowerCase()} panel`} onClick={() => show(side)}>
                   <SidebarIcon side={side} />
                 </IconButton>
               </motion.div>
