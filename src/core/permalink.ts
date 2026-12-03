@@ -7,6 +7,7 @@
 // lz-string is CommonJS; the default import works in both Vite and Node ESM.
 import LZString from 'lz-string'
 import { isSafeColor } from './color/color.ts'
+import type { ShadowLayer } from './css/generators.ts'
 import { MOCK_TYPES, type MockField } from './gen/mock.ts'
 import { DEFAULTS, defaultState } from './defaults.ts'
 import {
@@ -47,6 +48,12 @@ import {
   PATTERN_KIND_IDS,
   RADIAL_SHAPES,
   VISION_IDS,
+  BUTTON_SHADOW_IDS,
+  NEU_SHAPE_IDS,
+  RADIUS_MODES,
+  RADIUS_UNITS,
+  SHADOW_MODES,
+  SURFACE_STYLES,
   SUBNET_MODES,
   SECRET_ENCODINGS,
   DIRECTIONS,
@@ -110,6 +117,11 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   imagecolors: {},
   gradient: {},
   pattern: {},
+  shadow: {},
+  radius: {},
+  surface: {},
+  button: {},
+  clamp: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -152,6 +164,11 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   imagecolors: { mode: IMAGE_COLOR_MODES, vision: VISION_IDS, format: PALETTE_FORMAT_IDS },
   gradient: { kind: GRADIENT_KIND_IDS, shape: RADIAL_SHAPES, interpolation: INTERPOLATION_IDS },
   pattern: { kind: PATTERN_KIND_IDS },
+  shadow: { mode: SHADOW_MODES },
+  radius: { mode: RADIUS_MODES, unit: RADIUS_UNITS },
+  surface: { style: SURFACE_STYLES, shape: NEU_SHAPE_IDS },
+  button: { shadow: BUTTON_SHADOW_IDS },
+  clamp: {},
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -224,7 +241,14 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   imagecolors: { count: [2, 12] },
   gradient: { angle: [0, 360], centerX: [0, 100], centerY: [0, 100], seed: [0, 2 ** 31], width: [16, 4096], height: [16, 4096] },
   pattern: { size: [4, 200], thickness: [1, 50], opacity: [0, 100], grain: [1, 10], width: [16, 4096], height: [16, 4096] },
+  shadow: { radius: [0, 200] },
+  radius: { tl: [0, 500], tr: [0, 500], br: [0, 500], bl: [0, 500], seed: [0, 2 ** 31], wobble: [0, 45] },
+  surface: { radius: [0, 200], opacity: [0, 100], blur: [0, 64], saturation: [50, 300], border: [0, 100], distance: [0, 64], softness: [0, 128], intensity: [0, 100], borderWidth: [0, 16], offset: [0, 32] },
+  button: { radius: [0, 99], padX: [0, 64], padY: [0, 48], fontSize: [10, 32], weight: [100, 900], border: [0, 8], hover: [0, 30] },
+  clamp: { minSize: [0, 1000], maxSize: [0, 1000], minViewport: [100, 4000], maxViewport: [100, 4000], root: [8, 32], previewViewport: [100, 4000] },
 }
+
+const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 
 function safeColors(s: RawState, tool: ToolId, keys: string[]): RawState {
   const out = { ...s }
@@ -255,6 +279,25 @@ const ARRAYS: Partial<Record<ToolId, (s: RawState) => RawState>> = {
   contrast: (s) => safeColors(s, 'contrast', ['fg', 'bg']),
   palette: (s) => safeColors(s, 'palette', ['base']),
   color: (s) => safeColors(s, 'color', ['value']),
+  shadow: (s) => {
+    const layers = (Array.isArray(s.layers) ? s.layers : [])
+      .filter((l): l is ShadowLayer => !!l && typeof l === 'object' && typeof l.color === 'string' && isSafeColor(l.color) && ['x', 'y', 'blur', 'spread', 'opacity'].every((k) => Number.isFinite(l[k])))
+      .slice(0, 8)
+      .map((l) => ({
+        x: clampN(l.x, -200, 200),
+        y: clampN(l.y, -200, 200),
+        blur: clampN(l.blur, 0, 300),
+        spread: clampN(l.spread, -100, 100),
+        color: l.color,
+        opacity: clampN(l.opacity, 0, 100),
+        inset: l.inset === true,
+      }))
+    return { ...safeColors(s, 'shadow', ['surface', 'backdrop']), layers }
+  },
+  radius: (s) => safeColors(s, 'radius', ['color']),
+  surface: (s) => safeColors(s, 'surface', ['tint', 'base', 'fill', 'ink']),
+  button: (s) => safeColors(s, 'button', ['bg', 'fg', 'borderColor']),
+  clamp: (s) => ({ ...s, property: /^[a-z-]{1,40}$/.test(String(s.property)) ? s.property : DEFAULTS.clamp.property }),
   gitignore: (s) => ({ ...s, templates: Array.isArray(s.templates) ? s.templates.filter((t) => typeof t === 'string') : [] }),
 }
 

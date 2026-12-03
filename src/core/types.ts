@@ -1,6 +1,7 @@
 import { BRANCH_PREFIXES, COMMIT_TYPES } from './gen/git.ts'
 import { MOCK_FORMATS, type MockField } from './gen/mock.ts'
 import type { GradientStop } from './color/background.ts'
+import type { ShadowLayer } from './css/generators.ts'
 import { CASES } from './text/case.ts'
 import { CODECS } from './text/encode.ts'
 
@@ -51,6 +52,12 @@ export const TOOL_IDS = [
   'imagecolors',
   'gradient',
   'pattern',
+  // Design catalog, group H (CSS generators)
+  'shadow',
+  'radius',
+  'surface',
+  'button',
+  'clamp',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -635,6 +642,92 @@ export interface PatternState {
   height: number
 }
 
+// ---- CSS generators (group H) ----
+
+export const SHADOW_MODES = ['box', 'text'] as const
+export const RADIUS_MODES = ['corners', 'blob'] as const
+export const RADIUS_UNITS = ['px', '%'] as const
+export const SURFACE_STYLES = ['glass', 'neu', 'brutal'] as const
+export const NEU_SHAPE_IDS = ['flat', 'concave', 'convex', 'pressed'] as const
+export const BUTTON_SHADOW_IDS = ['none', 'soft', 'raised', 'hard'] as const
+
+export interface ShadowState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof SHADOW_MODES)[number]
+  layers: ShadowLayer[]
+  /** Preview colors. */
+  surface: string
+  backdrop: string
+  text: string
+  radius: number
+}
+
+export interface RadiusState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof RADIUS_MODES)[number]
+  tl: number
+  tr: number
+  br: number
+  bl: number
+  linked: boolean
+  unit: (typeof RADIUS_UNITS)[number]
+  seed: number
+  wobble: number
+  color: string
+}
+
+export interface SurfaceState {
+  schemaVersion: 1
+  name: string
+  style: (typeof SURFACE_STYLES)[number]
+  radius: number
+  tint: string
+  opacity: number
+  blur: number
+  saturation: number
+  border: number
+  base: string
+  distance: number
+  softness: number
+  intensity: number
+  shape: (typeof NEU_SHAPE_IDS)[number]
+  fill: string
+  ink: string
+  borderWidth: number
+  offset: number
+}
+
+export interface ButtonState {
+  schemaVersion: 1
+  name: string
+  label: string
+  bg: string
+  fg: string
+  radius: number
+  padX: number
+  padY: number
+  fontSize: number
+  weight: number
+  border: number
+  borderColor: string
+  shadow: (typeof BUTTON_SHADOW_IDS)[number]
+  hover: number
+}
+
+export interface ClampState {
+  schemaVersion: 1
+  name: string
+  property: string
+  minSize: number
+  maxSize: number
+  minViewport: number
+  maxViewport: number
+  root: number
+  previewViewport: number
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -676,6 +769,11 @@ export interface ToolStateMap {
   imagecolors: ImageColorsState
   gradient: GradientState
   pattern: PatternState
+  shadow: ShadowState
+  radius: RadiusState
+  surface: SurfaceState
+  button: ButtonState
+  clamp: ClampState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

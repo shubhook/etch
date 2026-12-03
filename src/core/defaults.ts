@@ -9,6 +9,11 @@ import type {
   IdsState,
   ChmodState,
   BrowserState,
+  ButtonState,
+  ClampState,
+  RadiusState,
+  ShadowState,
+  SurfaceState,
   ColorState,
   ContrastState,
   GradientState,
@@ -449,6 +454,86 @@ export const DEFAULT_PATTERN: PatternState = {
   height: 900,
 }
 
+export const DEFAULT_SHADOW: ShadowState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'box',
+  layers: [
+    { x: 0, y: 1, blur: 2, spread: 0, color: '#0f172a', opacity: 6, inset: false },
+    { x: 0, y: 4, blur: 8, spread: -2, color: '#0f172a', opacity: 10, inset: false },
+    { x: 0, y: 12, blur: 24, spread: -4, color: '#0f172a', opacity: 14, inset: false },
+  ],
+  surface: '#ffffff',
+  backdrop: '#f1f2f4',
+  text: 'Shadow',
+  radius: 16,
+}
+
+export const DEFAULT_RADIUS: RadiusState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'corners',
+  tl: 24,
+  tr: 24,
+  br: 24,
+  bl: 24,
+  linked: true,
+  unit: 'px',
+  seed: 4,
+  wobble: 30,
+  color: '#6366f1',
+}
+
+export const DEFAULT_SURFACE: SurfaceState = {
+  schemaVersion: 1,
+  name: '',
+  style: 'glass',
+  radius: 20,
+  tint: '#ffffff',
+  opacity: 18,
+  blur: 16,
+  saturation: 160,
+  border: 35,
+  base: '#e0e5ec',
+  distance: 10,
+  softness: 20,
+  intensity: 35,
+  shape: 'flat',
+  fill: '#ffde59',
+  ink: '#111111',
+  borderWidth: 3,
+  offset: 6,
+}
+
+export const DEFAULT_BUTTON: ButtonState = {
+  schemaVersion: 1,
+  name: '',
+  label: 'Get started',
+  bg: '#2b2b2f',
+  fg: '#ffffff',
+  radius: 12,
+  padX: 20,
+  padY: 12,
+  fontSize: 15,
+  weight: 600,
+  border: 0,
+  borderColor: '#111111',
+  shadow: 'raised',
+  hover: 6,
+}
+
+export const DEFAULT_CLAMP: ClampState = {
+  schemaVersion: 1,
+  name: '',
+  property: 'font-size',
+  minSize: 32,
+  maxSize: 56,
+  minViewport: 375,
+  maxViewport: 1280,
+  root: 16,
+  previewViewport: 800,
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -488,6 +573,11 @@ export const DEFAULTS: ToolStateMap = {
   imagecolors: DEFAULT_IMAGECOLORS,
   gradient: DEFAULT_GRADIENT,
   pattern: DEFAULT_PATTERN,
+  shadow: DEFAULT_SHADOW,
+  radius: DEFAULT_RADIUS,
+  surface: DEFAULT_SURFACE,
+  button: DEFAULT_BUTTON,
+  clamp: DEFAULT_CLAMP,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {
