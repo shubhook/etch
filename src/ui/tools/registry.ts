@@ -6,7 +6,7 @@ import type { ToolId, ToolStateMap } from '../../core/types.ts'
 import { BadgeIcon, CodeIcon, DiffIcon } from '../components/icons.tsx'
 import { BadgeGen } from './BadgeGen.tsx'
 import { BadgePreview, CodePreview, DiffPreview } from './previews.tsx'
-import { CodeToImage } from './CodeToImage.tsx'
+import { CodeToImage, LANG_NAMES } from './CodeToImage.tsx'
 import { DiffJson } from './DiffJson.tsx'
 import type { ToolProps } from './types.ts'
 
@@ -35,7 +35,7 @@ export const TOOLS: ToolDef[] = [
     Preview: CodePreview,
     Icon: CodeIcon,
     View: CodeToImage,
-    describe: (s) => `${s.lang}, ${s.code.split('\n').length} lines`,
+    describe: (s) => `${LANG_NAMES[s.lang]}, ${s.code.split('\n').length} lines`,
   },
   {
     id: 'diff',

@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { canCopyImages, copyBlobToClipboard, downloadBlob, nodeToPngBlob } from '../../core/export.ts'
 import { highlightToHtml, themeColors, themePalette, type ThemePalette } from '../../core/highlight.ts'
-import { CODE_LANGS, CODE_THEMES, type CodeState, type CodeTheme } from '../../core/types.ts'
+import { CODE_LANGS, CODE_THEMES, type CodeLang, type CodeState, type CodeTheme } from '../../core/types.ts'
 import {
   Button,
   presetChipClass,
@@ -28,6 +28,22 @@ const BACKGROUNDS = [
   { value: '#2f6bff', name: 'Cobalt' },
   { value: '#111111', name: 'Ink' },
 ]
+export const LANG_NAMES: Record<CodeLang, string> = {
+  typescript: 'TypeScript',
+  javascript: 'JavaScript',
+  tsx: 'TSX',
+  jsx: 'JSX',
+  python: 'Python',
+  json: 'JSON',
+  html: 'HTML',
+  css: 'CSS',
+  bash: 'Bash',
+  go: 'Go',
+  rust: 'Rust',
+  sql: 'SQL',
+  yaml: 'YAML',
+  markdown: 'Markdown',
+}
 const THEME_NAMES: Record<CodeTheme, string> = {
   nord: 'Nord',
   dracula: 'Dracula',
@@ -133,7 +149,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
       content: (
         <>
           <Row label="Language" htmlFor="code-lang">
-            <Select id="code-lang" value={state.lang} options={CODE_LANGS} onChange={(v) => set('lang', v)} />
+            <Select id="code-lang" value={state.lang} options={CODE_LANGS} labels={LANG_NAMES} onChange={(v) => set('lang', v)} />
           </Row>
           <Toggle label="Line numbers" checked={state.showLineNumbers} onChange={(v) => set('showLineNumbers', v)} />
         </>

@@ -91,6 +91,12 @@ export const SwapIcon = (p: IconProps) => (
   </Stroke>
 )
 
+export const CheckIcon = (p: IconProps) => (
+  <Stroke size={16} {...p}>
+    <path d="m4.5 10.5 3.5 3.5 7.5-8" />
+  </Stroke>
+)
+
 export const CloseIcon = (p: IconProps) => (
   <Stroke size={14} {...p}>
     <path d="m5 5 10 10M15 5 5 15" />

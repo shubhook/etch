@@ -23,27 +23,7 @@ export function Row({ label, htmlFor, children }: { label: string; htmlFor?: str
 const fieldClass =
   'h-9 w-full rounded-control border border-line bg-sunken px-3 text-[13px] outline-none focus:border-mute/50 focus:bg-panel'
 
-export function Select<T extends string>({
-  id,
-  value,
-  options,
-  onChange,
-}: {
-  id?: string
-  value: T
-  options: readonly T[]
-  onChange: (value: T) => void
-}) {
-  return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value as T)} className={fieldClass}>
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o}
-        </option>
-      ))}
-    </select>
-  )
-}
+export { Select } from './Select.tsx'
 
 export function TextInput({
   id,
