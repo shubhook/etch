@@ -1,7 +1,7 @@
 import clsx from 'clsx'
-import { motion } from 'motion/react'
-import { useState, type ReactNode } from 'react'
-import { MOVE } from '../motion.ts'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useRef, useState, type ReactNode } from 'react'
+import { ENTER, EXIT, MOVE } from '../motion.ts'
 import { IconButton } from './controls.tsx'
 import { ChevronIcon, CloseIcon, SidebarIcon } from './icons.tsx'
 
@@ -54,6 +54,7 @@ export function SettingsPanel({
 
   const [tab, setTab] = useState(tabs[0])
   const [openState, setOpenState] = useState<Record<string, boolean>>({})
+  const reduce = useReducedMotion()
 
   const visible = useTabs ? sections.filter((s) => (s.tab ?? DEFAULT_TAB) === tab) : sections
   const collapseMost = visible.length > COLLAPSE_THRESHOLD
@@ -116,11 +117,15 @@ export function SettingsPanel({
                 </button>
                 {section.action && <span className="ml-auto flex">{section.action}</span>}
               </h3>
-              {open && (
-                <div id={bodyId} className="flex flex-col gap-2 pt-1">
-                  {section.content}
-                </div>
-              )}
+              {/* Height + opacity: ease-out open, shorter ease-in close. Clipped only while
+                  moving, so focus rings aren't cut off once it settles. */}
+              <AnimatePresence initial={false}>
+                {open && (
+                  <SectionBody key="body" id={bodyId} reduce={!!reduce}>
+                    {section.content}
+                  </SectionBody>
+                )}
+              </AnimatePresence>
             </section>
           )
         })}
@@ -139,5 +144,28 @@ function Chevron({ open }: { open: boolean }) {
     >
       <ChevronIcon />
     </motion.span>
+  )
+}
+
+/**
+ * Disclosure body. Animates height + opacity (ease-out open, ease-in close)
+ * and clips only while moving, so focus rings show once it settles.
+ */
+function SectionBody({ id, reduce, children }: { id: string; reduce: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const setOverflow = (value: string) => ref.current && (ref.current.style.overflow = value)
+  return (
+    <motion.div
+      ref={ref}
+      id={id}
+      style={{ overflow: 'hidden' }}
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1, transition: reduce ? { duration: 0 } : ENTER }}
+      exit={{ height: 0, opacity: 0, transition: reduce ? { duration: 0 } : EXIT }}
+      onAnimationStart={() => setOverflow('hidden')}
+      onAnimationComplete={() => setOverflow('visible')}
+    >
+      <div className="flex flex-col gap-2 pt-1">{children}</div>
+    </motion.div>
   )
 }
