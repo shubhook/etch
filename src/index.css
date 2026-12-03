@@ -105,6 +105,7 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* ---- base ---- */
@@ -214,22 +215,56 @@
   outline: none;
 }
 
+/* Line numbers. The gutter is always rendered, collapsed to zero width when
+   off, so toggling animates: the numbers slide in from the left and fade up
+   while the code (and the caret layer above it) eases over to make room.
+   On-screen movement, so ease-in-out, 200ms. */
+.code-editor pre.shiki code {
+  counter-reset: line;
+}
+
+.code-editor pre.shiki .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  overflow: hidden;
+  width: 0;
+  margin-right: 0;
+  text-align: right;
+  vertical-align: top;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    width 200ms var(--ease-in-out),
+    margin-right 200ms var(--ease-in-out),
+    opacity 200ms var(--ease-in-out),
+    transform 200ms var(--ease-in-out);
+}
+
+.code-editor.with-line-numbers pre.shiki .line::before {
+  width: var(--ln-width, 2ch);
+  margin-right: 12px;
+  opacity: 0.35;
+  transform: none;
+}
+
+.code-editor textarea {
+  transition: padding-left 200ms var(--ease-in-out);
+}
+
 .code-editor.with-line-numbers textarea {
   padding-left: calc(var(--ln-width, 2ch) + 12px);
 }
 
-.code-editor.with-line-numbers pre.shiki code {
-  counter-reset: line;
-}
+@media (prefers-reduced-motion: reduce) {
+  .code-editor pre.shiki .line::before {
+    transition: opacity 200ms ease;
+    transform: none;
+  }
 
-.code-editor.with-line-numbers pre.shiki .line::before {
-  counter-increment: line;
-  content: counter(line);
-  display: inline-block;
-  width: var(--ln-width, 2ch);
-  margin-right: 12px;
-  text-align: right;
-  opacity: 0.35;
+  .code-editor textarea {
+    transition: none;
+  }
 }
 
 /* ---- motion: CSS handles hover and press; enter/exit animations use motion (src/ui/motion.ts) ---- */
