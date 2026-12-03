@@ -36,6 +36,13 @@ export const TOOL_IDS = [
   'git',
   'httpref',
   'browser',
+  // Design catalog, group I (typography and layout)
+  'typescale',
+  'units',
+  'spacing',
+  'ratio',
+  'print',
+  'fonts',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -456,6 +463,94 @@ export interface BrowserState {
   ua: string
 }
 
+// ---- typography and layout (group I) ----
+
+export const SCALE_NAMINGS = ['step', 'tshirt'] as const
+export const CSS_UNIT_IDS = ['px', 'rem', 'em', '%', 'vw', 'vh', 'vmin', 'vmax', 'pt', 'pc', 'in', 'cm', 'mm'] as const
+export const SPACING_STYLE_IDS = ['multiples', 'tshirt', 'doubling', 'fibonacci'] as const
+export const SNAP_MODE_IDS = ['nearest', 'down', 'up'] as const
+export const TOKEN_FORMAT_IDS = ['css', 'scss', 'json', 'tailwind'] as const
+export const LENGTH_UNITS = ['px', 'rem'] as const
+export const RATIO_MODES = ['aspect', 'golden'] as const
+export const RATIO_SIDES = ['width', 'height'] as const
+export const FONT_MODES = ['preview', 'pairing'] as const
+export const FONT_CATEGORY_IDS = ['all', 'sans', 'serif', 'mono', 'display', 'handwriting'] as const
+
+export interface TypeScaleState {
+  schemaVersion: 1
+  name: string
+  base: number
+  ratio: number
+  stepsUp: number
+  stepsDown: number
+  root: number
+  fluid: boolean
+  minViewport: number
+  maxViewport: number
+  maxBase: number
+  maxRatio: number
+  naming: (typeof SCALE_NAMINGS)[number]
+  sample: string
+  /** Fluid only: the viewport width the preview renders at. */
+  previewViewport: number
+}
+
+export interface UnitsState {
+  schemaVersion: 1
+  name: string
+  value: number
+  unit: (typeof CSS_UNIT_IDS)[number]
+  root: number
+  parent: number
+  viewportWidth: number
+  viewportHeight: number
+}
+
+export interface SpacingState {
+  schemaVersion: 1
+  name: string
+  base: number
+  style: (typeof SPACING_STYLE_IDS)[number]
+  count: number
+  unit: (typeof LENGTH_UNITS)[number]
+  format: (typeof TOKEN_FORMAT_IDS)[number]
+  prefix: string
+  /** Values to snap to the grid. */
+  check: string
+  snapMode: (typeof SNAP_MODE_IDS)[number]
+}
+
+export interface RatioState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof RATIO_MODES)[number]
+  width: number
+  height: number
+  target: number
+  targetSide: (typeof RATIO_SIDES)[number]
+  golden: number
+}
+
+export interface PrintState {
+  schemaVersion: 1
+  name: string
+  width: number
+  height: number
+  dpi: number
+}
+
+export interface FontsState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof FONT_MODES)[number]
+  category: (typeof FONT_CATEGORY_IDS)[number]
+  text: string
+  size: number
+  weight: number
+  heading: string
+  body: string
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -485,6 +580,12 @@ export interface ToolStateMap {
   git: GitState
   httpref: HttpRefState
   browser: BrowserState
+  typescale: TypeScaleState
+  units: UnitsState
+  spacing: SpacingState
+  ratio: RatioState
+  print: PrintState
+  fonts: FontsState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

@@ -4,7 +4,7 @@
 
 import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { MOVE, SLIDE, TAP, TAP_TRANSITION } from '../motion.ts'
 import type { ReactNode } from 'react'
 
@@ -51,6 +51,63 @@ export function TextInput({
       onChange={(e) => onChange(e.target.value)}
       className={clsx(fieldClass, mono && 'font-mono')}
     />
+  )
+}
+
+/**
+ * A free-form number (widths, DPI) where a slider's range would be arbitrary.
+ * Keeps what you type while it isn't a number yet ("", "1."), commits every
+ * valid value, and clamps to min/max when the field loses focus.
+ */
+export function NumberInput({
+  id,
+  value,
+  onChange,
+  min = -Infinity,
+  max = Infinity,
+  step,
+  unit,
+}: {
+  id?: string
+  value: number
+  onChange: (value: number) => void
+  min?: number
+  max?: number
+  step?: number
+  unit?: string
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const clamp = (n: number) => Math.min(max, Math.max(min, n))
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        value={draft ?? String(value)}
+        spellCheck={false}
+        autoComplete="off"
+        onChange={(e) => {
+          setDraft(e.target.value)
+          const n = Number(e.target.value)
+          if (e.target.value.trim() && Number.isFinite(n) && n >= min && n <= max) onChange(n)
+        }}
+        onBlur={() => {
+          const n = Number(draft)
+          if (draft !== null && draft.trim() && Number.isFinite(n)) onChange(clamp(n))
+          setDraft(null)
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+          e.preventDefault()
+          const delta = (step ?? 1) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1)
+          setDraft(null)
+          onChange(clamp(Math.round((value + delta) * 1e6) / 1e6))
+        }}
+        className={clsx(fieldClass, 'font-mono tabular-nums', unit && 'pr-10')}
+      />
+      {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[12px] text-mute">{unit}</span>}
+    </div>
   )
 }
 

@@ -28,6 +28,16 @@ import {
   GIT_MODES,
   HTTP_REFS,
   MOCK_FORMATS,
+  CSS_UNIT_IDS,
+  FONT_CATEGORY_IDS,
+  FONT_MODES,
+  LENGTH_UNITS,
+  RATIO_MODES,
+  RATIO_SIDES,
+  SCALE_NAMINGS,
+  SNAP_MODE_IDS,
+  SPACING_STYLE_IDS,
+  TOKEN_FORMAT_IDS,
   SUBNET_MODES,
   SECRET_ENCODINGS,
   DIRECTIONS,
@@ -79,6 +89,12 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   git: {},
   httpref: {},
   browser: {},
+  typescale: {},
+  units: {},
+  spacing: {},
+  ratio: {},
+  print: {},
+  fonts: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -109,6 +125,12 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   git: { mode: GIT_MODES, type: COMMIT_TYPES, prefix: BRANCH_PREFIXES, separator: BRANCH_SEPARATORS },
   httpref: { ref: HTTP_REFS },
   browser: { mode: BROWSER_MODES },
+  typescale: { naming: SCALE_NAMINGS },
+  units: { unit: CSS_UNIT_IDS },
+  spacing: { style: SPACING_STYLE_IDS, unit: LENGTH_UNITS, format: TOKEN_FORMAT_IDS, snapMode: SNAP_MODE_IDS },
+  ratio: { mode: RATIO_MODES, targetSide: RATIO_SIDES },
+  print: {},
+  fonts: { mode: FONT_MODES, category: FONT_CATEGORY_IDS },
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -158,6 +180,23 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   git: { maxLength: [20, 120] },
   httpref: {},
   browser: {},
+  typescale: {
+    base: [8, 32],
+    ratio: [1, 2],
+    stepsUp: [0, 10],
+    stepsDown: [0, 5],
+    root: [8, 32],
+    minViewport: [200, 2000],
+    maxViewport: [300, 4000],
+    maxBase: [8, 40],
+    maxRatio: [1, 2],
+    previewViewport: [200, 4000],
+  },
+  units: { root: [1, 100], parent: [1, 200], viewportWidth: [1, 10000], viewportHeight: [1, 10000] },
+  spacing: { base: [1, 64], count: [1, 24] },
+  ratio: { width: [1, 100000], height: [1, 100000], target: [1, 100000], golden: [0.01, 100000] },
+  print: { width: [1, 100000], height: [1, 100000], dpi: [10, 2400] },
+  fonts: { size: [8, 160], weight: [100, 900] },
 }
 
 /** Array fields: the type check above only sees "object", so their items are checked here. */

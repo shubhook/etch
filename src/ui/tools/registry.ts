@@ -135,6 +135,7 @@ const FORMAT = 'Formatters'
 const CRYPTO = 'Crypto & IDs'
 const NET = 'Networking & system'
 const GEN = 'Generators & references'
+const TYPE = 'Typography & layout'
 
 /** Developer and Design tools listed below the bento grid, grouped by section. */
 export const CATALOG: ToolDef[] = [
@@ -480,6 +481,96 @@ export const CATALOG: ToolDef[] = [
         { name: 'Keyboard Inspector', preset: { mode: 'keyboard' } },
       ],
     },
+  },
+  {
+    id: 'typescale',
+    name: 'Type scale',
+    description: 'Modular font sizes, fixed or fluid with clamp().',
+    Icon: glyphIcon('Aa'),
+    View: lazyView('typescale', () => import('./design/TypeScaleTool.tsx').then((m) => m.TypeScaleTool)),
+    describe: (s) => `${s.base}px × ${s.ratio}${s.fluid ? ', fluid' : ''}`,
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'Type Scale Generator', preset: { fluid: false } },
+        { name: 'Responsive Font Calculator', preset: { fluid: true } },
+        { name: 'Fluid Typography (clamp)', preset: { fluid: true } },
+      ],
+    },
+  },
+  {
+    id: 'fonts',
+    name: 'Fonts',
+    description: 'Preview Google Fonts or your own files, and try pairings.',
+    Icon: glyphIcon('Ag'),
+    View: lazyView('fonts', () => import('./design/FontsTool.tsx').then((m) => m.FontsTool)),
+    describe: (s) => (s.mode === 'pairing' ? `${s.heading} + ${s.body}` : `Preview, ${s.category}`),
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'Font Preview', preset: { mode: 'preview' } },
+        { name: 'Font Pairing', preset: { mode: 'pairing' } },
+      ],
+    },
+  },
+  {
+    id: 'units',
+    name: 'CSS units',
+    description: 'px, rem, em, vw, vh, pt and more, converted.',
+    Icon: glyphIcon('rem'),
+    View: lazyView('units', () => import('./design/UnitsTool.tsx').then((m) => m.UnitsTool)),
+    describe: (s) => `${s.value}${s.unit}`,
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'px / rem / em Converter', preset: { unit: 'px' } },
+        { name: 'Viewport Unit Calculator', preset: { unit: 'vw' } },
+      ],
+    },
+  },
+  {
+    id: 'spacing',
+    name: 'Spacing scale',
+    description: 'Spacing tokens on a 4px or 8px grid, and snapping to it.',
+    Icon: glyphIcon('[ ]'),
+    View: lazyView('spacing', () => import('./design/SpacingTool.tsx').then((m) => m.SpacingTool)),
+    describe: (s) => `${s.base}px grid, ${s.count} steps`,
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'Spacing Calculator' },
+        { name: '8px Grid Calculator', preset: { base: 8 } },
+      ],
+    },
+  },
+  {
+    id: 'ratio',
+    name: 'Ratio calculator',
+    description: 'Aspect ratios, resizing, and golden-ratio proportions.',
+    Icon: glyphIcon('16:9'),
+    View: lazyView('ratio', () => import('./design/RatioTool.tsx').then((m) => m.RatioTool)),
+    describe: (s) => (s.mode === 'aspect' ? `${s.width} × ${s.height}` : `φ of ${s.golden}`),
+    catalog: {
+      category: 'design',
+      section: TYPE,
+      aliases: [
+        { name: 'Aspect Ratio Calculator', preset: { mode: 'aspect' } },
+        { name: 'Golden Ratio Calculator', preset: { mode: 'golden' } },
+      ],
+    },
+  },
+  {
+    id: 'print',
+    name: 'Print size',
+    description: 'Pixels to inches and cm at any DPI, with paper sizes.',
+    Icon: glyphIcon('DPI'),
+    View: lazyView('print', () => import('./design/PrintTool.tsx').then((m) => m.PrintTool)),
+    describe: (s) => `${s.width} × ${s.height} at ${s.dpi} DPI`,
+    catalog: { category: 'design', section: TYPE, aliases: [{ name: 'DPI and Print Size Calculator' }] },
   },
 ]
 

@@ -9,6 +9,12 @@ import type {
   IdsState,
   ChmodState,
   BrowserState,
+  FontsState,
+  PrintState,
+  RatioState,
+  SpacingState,
+  TypeScaleState,
+  UnitsState,
   GitignoreState,
   GitState,
   HttpRefState,
@@ -303,6 +309,79 @@ export const DEFAULT_BROWSER: BrowserState = {
   ua: '',
 }
 
+export const DEFAULT_TYPESCALE: TypeScaleState = {
+  schemaVersion: 1,
+  name: '',
+  base: 16,
+  ratio: 1.25,
+  stepsUp: 5,
+  stepsDown: 2,
+  root: 16,
+  fluid: false,
+  minViewport: 360,
+  maxViewport: 1280,
+  maxBase: 18,
+  maxRatio: 1.333,
+  naming: 'step',
+  sample: 'The quick brown fox jumps over the lazy dog',
+  previewViewport: 1280,
+}
+
+export const DEFAULT_UNITS: UnitsState = {
+  schemaVersion: 1,
+  name: '',
+  value: 24,
+  unit: 'px',
+  root: 16,
+  parent: 16,
+  viewportWidth: 1440,
+  viewportHeight: 900,
+}
+
+export const DEFAULT_SPACING: SpacingState = {
+  schemaVersion: 1,
+  name: '',
+  base: 8,
+  style: 'tshirt',
+  count: 10,
+  unit: 'px',
+  format: 'css',
+  prefix: 'space',
+  check: '13 22 37 50 6',
+  snapMode: 'nearest',
+}
+
+export const DEFAULT_RATIO: RatioState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'aspect',
+  width: 1920,
+  height: 1080,
+  target: 1280,
+  targetSide: 'width',
+  golden: 16,
+}
+
+export const DEFAULT_PRINT: PrintState = {
+  schemaVersion: 1,
+  name: '',
+  width: 3000,
+  height: 2000,
+  dpi: 300,
+}
+
+export const DEFAULT_FONTS: FontsState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'preview',
+  category: 'all',
+  text: 'Sphinx of black quartz, judge my vow',
+  size: 32,
+  weight: 400,
+  heading: 'Space Grotesk',
+  body: 'Inter',
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -330,6 +409,12 @@ export const DEFAULTS: ToolStateMap = {
   git: DEFAULT_GIT,
   httpref: DEFAULT_HTTPREF,
   browser: DEFAULT_BROWSER,
+  typescale: DEFAULT_TYPESCALE,
+  units: DEFAULT_UNITS,
+  spacing: DEFAULT_SPACING,
+  ratio: DEFAULT_RATIO,
+  print: DEFAULT_PRINT,
+  fonts: DEFAULT_FONTS,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {
