@@ -5,7 +5,7 @@ import clsx from 'clsx'
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { PLAYGROUND_CSP, SANDBOX_NO_SCRIPTS, SANDBOX_SCRIPTS, type PlaygroundDoc, type RuntimeMessage } from '../../../core/playground/sandbox.ts'
 import { Button } from '../../components/controls.tsx'
-import { OVERLAY_CLEARANCE } from '../../shell.ts'
+import { OVERLAY_CLEARANCE, useNarrow } from '../../shell.ts'
 import type { ConsoleEntry } from './run.ts'
 
 /** Navigations away from the document etch reloads before it gives up on a run. */
@@ -153,10 +153,11 @@ export const SandboxFrame = memo(function SandboxFrame({
  * the canvas is narrow. Same frame as the text tools.
  */
 export function PlaygroundCanvas({ editor, output }: { editor: ReactNode; output: ReactNode }) {
+  const narrow = useNarrow()
   return (
     <div className="@container h-full">
-      {/* The top padding clears the floating tool name and Export pills. */}
-      <div className="flex h-full min-h-0 flex-col px-3 pb-3 @xl:px-8 @xl:pb-8" style={{ paddingTop: OVERLAY_CLEARANCE }}>
+      {/* On narrow screens the top padding clears the floating tool name and Export pills. */}
+      <div className="flex h-full min-h-0 flex-col p-3 @xl:p-8" style={narrow ? { paddingTop: OVERLAY_CLEARANCE } : undefined}>
         <div className="grid min-h-[560px] flex-1 grid-rows-[minmax(280px,1fr)_minmax(320px,1fr)] overflow-hidden rounded-frame border border-line bg-panel shadow-frame @xl:grid-cols-2 @xl:grid-rows-1">
           {editor}
           <div className="flex min-h-0 min-w-0 flex-col border-t border-line @xl:border-t-0 @xl:border-l">{output}</div>
