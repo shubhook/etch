@@ -56,6 +56,19 @@ import type {
   ToolId,
   ToolStateMap,
   WhitespaceState,
+  YamlState,
+  XmlState,
+  JsonSchemaState,
+  JsonTsState,
+  SqlInsertState,
+  SqlInState,
+  JsonPathState,
+  RegexState,
+  SemverState,
+  CronState,
+  UrlCleanState,
+  UtmState,
+  QueryState,
 } from './types.ts'
 
 export const DEFAULT_CODE: CodeState = {
@@ -599,6 +612,187 @@ export const DEFAULT_CLAMP: ClampState = {
   previewViewport: 800,
 }
 
+const SAMPLE_JSON = `{
+  "id": 42,
+  "name": "Ada Lovelace",
+  "email": "ada@example.com",
+  "active": true,
+  "joined": "2024-03-01T09:30:00Z",
+  "address": { "city": "London", "zip": "N1 9GU" },
+  "roles": ["admin", "editor"],
+  "projects": [
+    { "id": 1, "title": "Analytical Engine", "stars": 1843 },
+    { "id": 2, "title": "Notes", "stars": 512, "archived": true }
+  ],
+  "manager": null
+}`
+
+export const DEFAULT_YAML: YamlState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'format',
+  input: `# Service config
+service:
+    name: etch
+    port: 8080
+    replicas:   3
+features: [diff, badge,   regex]
+database:
+    url: postgres://localhost/etch   # local only
+    pool: { min: 2, max: 10 }
+`,
+  indent: '2',
+}
+
+export const DEFAULT_XML: XmlState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'format',
+  input: '<?xml version="1.0" encoding="UTF-8"?><catalog><book id="bk101" lang="en"><author>Gambardella, Matthew</author><title>XML Developer\'s Guide</title><price currency="USD">44.95</price><description>An in-depth look at <em>XML</em> apps.</description></book><book id="bk102"><author>Ralls, Kim</author><title>Midnight Rain</title><price currency="USD">5.95</price></book></catalog>',
+  indent: '2',
+  keepComments: false,
+}
+
+export const DEFAULT_JSONSCHEMA: JsonSchemaState = {
+  schemaVersion: 1,
+  name: '',
+  input: SAMPLE_JSON,
+  draft: '2020-12',
+  title: 'User',
+  required: true,
+  strict: false,
+  formats: true,
+}
+
+export const DEFAULT_JSONTS: JsonTsState = {
+  schemaVersion: 1,
+  name: '',
+  input: SAMPLE_JSON,
+  rootName: 'User',
+  style: 'interface',
+  exported: true,
+  readonly: false,
+  optionalNulls: false,
+}
+
+export const DEFAULT_SQLINSERT: SqlInsertState = {
+  schemaVersion: 1,
+  name: '',
+  source: 'json',
+  input: `[
+  { "id": 1, "name": "Ada Lovelace", "email": "ada@example.com", "active": true },
+  { "id": 2, "name": "Grace Hopper", "email": "grace@example.com", "active": false },
+  { "id": 3, "name": "Alan O'Brien", "email": null, "active": true }
+]`,
+  table: 'users',
+  dialect: 'postgres',
+  batch: 0,
+  createTable: false,
+  detectTypes: true,
+}
+
+export const DEFAULT_SQLIN: SqlInState = {
+  schemaVersion: 1,
+  name: '',
+  input: 'ada@example.com\ngrace@example.com\nalan@example.com\nada@example.com',
+  column: 'email',
+  quote: 'auto',
+  negate: false,
+  dedupe: true,
+  chunk: 0,
+  multiline: false,
+}
+
+export const DEFAULT_JSONPATH: JsonPathState = {
+  schemaVersion: 1,
+  name: '',
+  input: `{
+  "store": {
+    "book": [
+      { "category": "reference", "author": "Nigel Rees", "title": "Sayings of the Century", "price": 8.95 },
+      { "category": "fiction", "author": "Evelyn Waugh", "title": "Sword of Honour", "price": 12.99 },
+      { "category": "fiction", "author": "Herman Melville", "title": "Moby Dick", "isbn": "0-553-21311-3", "price": 8.99 },
+      { "category": "fiction", "author": "J. R. R. Tolkien", "title": "The Lord of the Rings", "isbn": "0-395-19395-8", "price": 22.99 }
+    ],
+    "bicycle": { "color": "red", "price": 399 }
+  }
+}`,
+  path: '$.store.book[?@.price < 10].title',
+}
+
+export const DEFAULT_REGEX: RegexState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'test',
+  pattern: String.raw`(?<user>[\w.+-]+)@(?<domain>[\w-]+(?:\.[\w-]+)+)`,
+  flags: 'g',
+  text: 'Contact ada@example.com or grace.hopper@navy.mil.\nNot an address: @handle, user@, a@b',
+  group: '1',
+  unique: false,
+  literal: false,
+  trim: true,
+  removeEmpty: true,
+  escapeTarget: 'pattern',
+  query: '',
+}
+
+export const DEFAULT_SEMVER: SemverState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'version',
+  version: '1.4.2-beta.3',
+  compareTo: '1.4.2',
+  preid: 'beta',
+  range: '^1.2.0 || >=2.1.0 <3',
+  versions: '1.1.9\n1.2.0\n1.9.4\n2.0.0\n2.1.0-rc.1\n2.3.1\n3.0.0',
+  includePrerelease: false,
+  descending: false,
+}
+
+export const DEFAULT_CRON: CronState = {
+  schemaVersion: 1,
+  name: '',
+  expression: '*/15 9-17 * * 1-5',
+  utc: false,
+  use24Hour: true,
+  count: 10,
+}
+
+export const DEFAULT_URLCLEAN: UrlCleanState = {
+  schemaVersion: 1,
+  name: '',
+  input:
+    'https://shop.example.com/item/42?color=red&utm_source=newsletter&utm_medium=email&utm_campaign=spring&fbclid=IwAR3x\nhttps://example.com/article?id=7&gclid=Cj0KCQ&ref_src=twsrc#comments',
+  mode: 'tracking',
+  removeHash: false,
+  extra: '',
+}
+
+export const DEFAULT_UTM: UtmState = {
+  schemaVersion: 1,
+  name: '',
+  url: 'https://example.com/pricing',
+  source: 'newsletter',
+  medium: 'email',
+  campaign: 'spring-launch',
+  term: '',
+  content: 'header-cta',
+  id: '',
+  lowercase: true,
+}
+
+export const DEFAULT_QUERY: QueryState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'parse',
+  input: 'https://example.com/search?q=etch+tools&page=2&tags=dev&tags=web&filter[lang]=ts&filter[stars]=100&debug=true',
+  typed: true,
+  arrayFormat: 'repeat',
+  plusSpaces: false,
+  sort: false,
+  skipEmpty: false,
+}
+
 const SAMPLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
   <title>Etch sample</title>
   <!-- A rounded tile with a burin stroke -->
@@ -774,6 +968,21 @@ export const DEFAULTS: ToolStateMap = {
   surface: DEFAULT_SURFACE,
   button: DEFAULT_BUTTON,
   clamp: DEFAULT_CLAMP,
+  yaml: DEFAULT_YAML,
+  xml: DEFAULT_XML,
+  jsonschema: DEFAULT_JSONSCHEMA,
+  jsonts: DEFAULT_JSONTS,
+  sqlinsert: DEFAULT_SQLINSERT,
+  sqlin: DEFAULT_SQLIN,
+  jsonpath: DEFAULT_JSONPATH,
+  regex: DEFAULT_REGEX,
+  semver: DEFAULT_SEMVER,
+  cron: DEFAULT_CRON,
+  url: { schemaVersion: 1, name: '', input: 'https://user@例え.jp:8443/docs/getting%20started?lang=en&tab=api&tab=cli#install' },
+  github: { schemaVersion: 1, name: '', input: 'https://github.com/vitejs/vite/blob/main/packages/vite/package.json#L10-L24' },
+  urlclean: DEFAULT_URLCLEAN,
+  utm: DEFAULT_UTM,
+  query: DEFAULT_QUERY,
   svgview: DEFAULT_SVGVIEW,
   svgo: DEFAULT_SVGO,
   svgpng: DEFAULT_SVGPNG,

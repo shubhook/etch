@@ -1,0 +1,92 @@
+// Pieces shared by the parser tools (group B).
+
+import clsx from 'clsx'
+import type { ReactNode } from 'react'
+import type { TextToolError } from '../../components/TextTool.tsx'
+
+/** Run a computation that may throw; the error becomes the output pane's message. */
+export function attempt<T>(fn: () => T): { value: T; error: null } | { value: null; error: TextToolError } {
+  try {
+    return { value: fn(), error: null }
+  } catch (err) {
+    const e = err as { message?: string; line?: number; column?: number }
+    return { value: null, error: { message: e?.message ?? String(err), line: e?.line, column: e?.column } }
+  }
+}
+
+/** A large single-line mono field at the top of an input pane (URL, cron expression, version). */
+export function LineInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
+  invalid?: boolean
+}) {
+  return (
+    <input
+      aria-label={label}
+      aria-invalid={invalid || undefined}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      spellCheck={false}
+      autoComplete="off"
+      autoCapitalize="off"
+      autoCorrect="off"
+      className={clsx(
+        'h-12 w-full rounded-float border bg-panel px-4 font-mono text-[15px] outline-none focus:border-mute/50',
+        invalid ? 'border-del-ink/50' : 'border-line',
+      )}
+    />
+  )
+}
+
+/** A mono textarea that fills the rest of a form-style input pane. */
+export function FillTextarea({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <textarea
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      spellCheck={false}
+      autoCorrect="off"
+      autoCapitalize="off"
+      autoComplete="off"
+      wrap="off"
+      className="min-h-40 w-full flex-1 resize-none rounded-float border border-line bg-panel px-3 py-2 font-mono text-[13px] leading-relaxed outline-none placeholder:text-mute focus:border-mute/50"
+    />
+  )
+}
+
+/** Plain help text under an input. */
+export function Help({ children }: { children: ReactNode }) {
+  return <p className="m-0 text-[12px] leading-relaxed text-mute">{children}</p>
+}
+
+/** "Valid" / "Invalid" for a validation readout. */
+export function Status({ empty, ok, label }: { empty: boolean; ok: boolean; label: string }) {
+  if (empty) return <>—</>
+  return ok ? <span className="text-add-ink">{label}</span> : <span className="text-del-ink">Invalid</span>
+}
+
+/** A numbered list of short mono lines in an output pane. */
+export function NumberedList({ items, empty = 'Nothing to show yet.' }: { items: ReactNode[]; empty?: string }) {
+  if (!items.length) return <p className="m-0 px-4 py-3 text-[13px] text-mute">{empty}</p>
+  return (
+    <ol className="m-0 list-none p-0 font-mono text-[13px] leading-relaxed">
+      {items.map((item, i) => (
+        <li key={i} className="flex gap-4 border-b border-line px-4 py-2 last:border-b-0">
+          <span className="w-8 shrink-0 text-right text-mute tabular-nums select-none">{i + 1}</span>
+          <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] select-text">{item}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}

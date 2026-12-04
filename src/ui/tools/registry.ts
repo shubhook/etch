@@ -135,6 +135,10 @@ const FORMAT = 'Formatters'
 const CRYPTO = 'Crypto & IDs'
 const NET = 'Networking & system'
 const GEN = 'Generators & references'
+const DATA = 'Data & code'
+const REGEX = 'Regex'
+const URLS = 'URLs'
+const VERSIONS = 'Versions & schedules'
 const HTTP = 'HTTP & APIs'
 const TYPE = 'Typography & layout'
 const COLOR = 'Color'
@@ -209,6 +213,41 @@ export const CATALOG: ToolDef[] = [
       aliases: [
         { name: 'SQL Formatter', preset: { mode: 'format' } },
         { name: 'SQL Minifier', preset: { mode: 'minify' } },
+      ],
+    },
+  },
+  {
+    id: 'yaml',
+    name: 'YAML',
+    description: 'Format YAML, or convert between YAML and JSON.',
+    Icon: glyphIcon('yml'),
+    View: lazyView('yaml', () => import('./data/YamlTool.tsx').then((m) => m.YamlTool)),
+    describe: (s) => `${({ format: 'Format', tojson: 'YAML to JSON', fromjson: 'JSON to YAML' })[s.mode]}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'developer',
+      section: FORMAT,
+      aliases: [
+        { name: 'YAML Formatter', preset: { mode: 'format' } },
+        { name: 'YAML Validator', preset: { mode: 'format' } },
+        { name: 'YAML to JSON', preset: { mode: 'tojson' } },
+        { name: 'JSON to YAML', preset: { mode: 'fromjson' } },
+      ],
+    },
+  },
+  {
+    id: 'xml',
+    name: 'XML formatter',
+    description: 'Validate, pretty-print or minify XML.',
+    Icon: glyphIcon('<x>'),
+    View: lazyView('xml', () => import('./data/XmlTool.tsx').then((m) => m.XmlTool)),
+    describe: (s) => `${s.mode}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'developer',
+      section: FORMAT,
+      aliases: [
+        { name: 'XML Formatter', preset: { mode: 'format' } },
+        { name: 'XML Validator', preset: { mode: 'format' } },
+        { name: 'XML Minifier', preset: { mode: 'minify' } },
       ],
     },
   },
@@ -487,6 +526,171 @@ export const CATALOG: ToolDef[] = [
         { name: 'Browser Info', preset: { mode: 'info' } },
         { name: 'Keyboard Inspector', preset: { mode: 'keyboard' } },
       ],
+    },
+  },
+  {
+    id: 'jsonschema',
+    name: 'JSON Schema generator',
+    description: 'Infer a JSON Schema from sample JSON.',
+    Icon: glyphIcon('{$}'),
+    View: lazyView('jsonschema', () => import('./data/CodegenTools.tsx').then((m) => m.JsonSchemaTool)),
+    describe: (s) => `Draft ${s.draft}, ${chars(s.input.length)}`,
+    catalog: { category: 'developer', section: DATA, aliases: [{ name: 'JSON Schema Generator' }] },
+  },
+  {
+    id: 'jsonts',
+    name: 'JSON to TypeScript',
+    description: 'Interfaces or types from sample JSON.',
+    Icon: glyphIcon('TS'),
+    View: lazyView('jsonts', () => import('./data/CodegenTools.tsx').then((m) => m.JsonTsTool)),
+    describe: (s) => `${s.rootName || 'Root'} ${s.style}`,
+    catalog: { category: 'developer', section: DATA, aliases: [{ name: 'JSON to TypeScript' }] },
+  },
+  {
+    id: 'jsonpath',
+    name: 'JSONPath tester',
+    description: 'Run a JSONPath query (RFC 9535) against JSON.',
+    Icon: glyphIcon('$.'),
+    View: lazyView('jsonpath', () => import('./data/JsonPathTool.tsx').then((m) => m.JsonPathTool)),
+    describe: (s) => s.path || 'JSONPath',
+    catalog: { category: 'developer', section: DATA, aliases: [{ name: 'JSONPath Tester' }] },
+  },
+  {
+    id: 'sqlinsert',
+    name: 'SQL INSERT generator',
+    description: 'INSERT statements from JSON or CSV rows.',
+    Icon: glyphIcon('INS'),
+    View: lazyView('sqlinsert', () => import('./data/SqlTools.tsx').then((m) => m.SqlInsertTool)),
+    describe: (s) => `${s.source.toUpperCase()} to ${s.table || 'table'}, ${s.dialect}`,
+    catalog: {
+      category: 'developer',
+      section: DATA,
+      aliases: [
+        { name: 'JSON to SQL', preset: { source: 'json' } },
+        { name: 'CSV to SQL', preset: { source: 'csv' } },
+      ],
+    },
+  },
+  {
+    id: 'sqlin',
+    name: 'SQL IN clause',
+    description: 'Turn a list of values into an IN (...) clause.',
+    Icon: glyphIcon('IN'),
+    View: lazyView('sqlin', () => import('./data/SqlTools.tsx').then((m) => m.SqlInTool)),
+    describe: (s) => `${s.column || 'column'} ${s.negate ? 'NOT IN' : 'IN'}`,
+    catalog: { category: 'developer', section: DATA, aliases: [{ name: 'SQL IN Clause Builder' }] },
+  },
+  {
+    id: 'regex',
+    name: 'Regex',
+    description: 'Test, extract, split and escape with regular expressions.',
+    Icon: glyphIcon('.*'),
+    View: lazyView('regex', () => import('./regex/RegexTool.tsx').then((m) => m.RegexTool)),
+    describe: (s) => (s.mode === 'patterns' ? 'Patterns' : s.mode === 'escape' ? 'Escape' : `/${s.pattern}/${s.flags}`),
+    catalog: {
+      category: 'developer',
+      section: REGEX,
+      aliases: [
+        { name: 'Regex Tester', preset: { mode: 'test' } },
+        { name: 'Regex Match Extractor', preset: { mode: 'extract' } },
+        { name: 'Regex Splitter', preset: { mode: 'split' } },
+        { name: 'Regex Escape', preset: { mode: 'escape' } },
+        { name: 'Regex Patterns', preset: { mode: 'patterns' } },
+      ],
+    },
+  },
+  {
+    id: 'url',
+    name: 'URL parser',
+    description: 'Split a URL into scheme, host, path, query and fragment.',
+    Icon: glyphIcon('://'),
+    View: lazyView('url', () => import('./url/UrlTools.tsx').then((m) => m.UrlTool)),
+    describe: (s) => s.input.slice(0, 60) || 'URL',
+    catalog: { category: 'developer', section: URLS, aliases: [{ name: 'URL Parser' }] },
+  },
+  {
+    id: 'github',
+    name: 'GitHub URL parser',
+    description: 'Owner, repo, ref and path, plus clone, raw and API links.',
+    Icon: glyphIcon('gh'),
+    View: lazyView('github', () => import('./url/UrlTools.tsx').then((m) => m.GithubTool)),
+    describe: (s) => s.input.replace(/^https?:\/\/(www\.)?github\.com\//, '').slice(0, 60) || 'GitHub URL',
+    catalog: { category: 'developer', section: URLS, aliases: [{ name: 'GitHub URL Parser' }] },
+  },
+  {
+    id: 'urlclean',
+    name: 'URL cleaner',
+    description: 'Strip tracking parameters from links.',
+    Icon: glyphIcon('?✕'),
+    View: lazyView('urlclean', () => import('./url/UrlTools.tsx').then((m) => m.UrlCleanTool)),
+    describe: (s) => {
+      const n = s.input.split('\n').filter((l) => l.trim()).length
+      return `${n} ${n === 1 ? 'URL' : 'URLs'}`
+    },
+    catalog: {
+      category: 'developer',
+      section: URLS,
+      aliases: [
+        { name: 'URL Cleaner', preset: { mode: 'tracking' } },
+        { name: 'UTM Cleaner', preset: { mode: 'utm' } },
+        { name: 'Remove Query String', preset: { mode: 'all' } },
+      ],
+    },
+  },
+  {
+    id: 'utm',
+    name: 'UTM builder',
+    description: 'Tag a link with utm_source, utm_medium and utm_campaign.',
+    Icon: glyphIcon('utm'),
+    View: lazyView('utm', () => import('./url/UrlTools.tsx').then((m) => m.UtmTool)),
+    describe: (s) => [s.source, s.medium, s.campaign].filter(Boolean).join(' / ') || 'UTM link',
+    catalog: { category: 'developer', section: URLS, aliases: [{ name: 'UTM Builder' }] },
+  },
+  {
+    id: 'query',
+    name: 'Query string',
+    description: 'Parse a query string to JSON, or build one from JSON.',
+    Icon: glyphIcon('?&'),
+    View: lazyView('query', () => import('./url/UrlTools.tsx').then((m) => m.QueryTool)),
+    describe: (s) => `${s.mode === 'parse' ? 'Parse' : 'Build'}, ${chars(s.input.length)}`,
+    catalog: {
+      category: 'developer',
+      section: URLS,
+      aliases: [
+        { name: 'Query String Parser', preset: { mode: 'parse' } },
+        { name: 'Query String Builder', preset: { mode: 'build' } },
+      ],
+    },
+  },
+  {
+    id: 'semver',
+    name: 'SemVer',
+    description: 'Parse and bump versions, check ranges, sort lists.',
+    Icon: glyphIcon('1.2'),
+    View: lazyView('semver', () => import('./dev/SemverTool.tsx').then((m) => m.SemverTool)),
+    describe: (s) => (s.mode === 'range' ? s.range : s.mode === 'sort' ? 'Sort versions' : s.version),
+    catalog: {
+      category: 'developer',
+      section: VERSIONS,
+      aliases: [
+        { name: 'SemVer Calculator', preset: { mode: 'version' } },
+        { name: 'SemVer Parser', preset: { mode: 'version' } },
+        { name: 'SemVer Range Checker', preset: { mode: 'range' } },
+        { name: 'Version Sorter', preset: { mode: 'sort' } },
+      ],
+    },
+  },
+  {
+    id: 'cron',
+    name: 'Cron expression',
+    description: 'Read a cron schedule in English and see its next runs.',
+    Icon: glyphIcon('*/5'),
+    View: lazyView('cron', () => import('./dev/CronTool.tsx').then((m) => m.CronTool)),
+    describe: (s) => s.expression,
+    catalog: {
+      category: 'developer',
+      section: VERSIONS,
+      aliases: [{ name: 'Cron Expression Helper' }, { name: 'Cron Parser' }],
     },
   },
   {

@@ -65,6 +65,22 @@ export const TOOL_IDS = [
   'surface',
   'button',
   'clamp',
+  // Developer catalog, group B (parsers)
+  'yaml',
+  'xml',
+  'jsonschema',
+  'jsonts',
+  'sqlinsert',
+  'sqlin',
+  'jsonpath',
+  'regex',
+  'semver',
+  'cron',
+  'url',
+  'github',
+  'urlclean',
+  'utm',
+  'query',
   // Design catalog, group J (SVG and icons)
   'svgview',
   'svgo',
@@ -747,6 +763,179 @@ export interface ClampState {
   previewViewport: number
 }
 
+// ---- parsers (group B) ----
+
+export const YAML_MODES = ['format', 'tojson', 'fromjson'] as const
+export const YAML_INDENTS = ['2', '4'] as const
+export const SCHEMA_DRAFTS = ['2020-12', '2019-09', '07'] as const
+export type SchemaDraft = (typeof SCHEMA_DRAFTS)[number]
+export const TS_STYLES = ['interface', 'type'] as const
+export type TsStyle = (typeof TS_STYLES)[number]
+export const SQL_SOURCES = ['json', 'csv'] as const
+export const SQL_DIALECTS = ['postgres', 'mysql', 'sqlite', 'sqlserver'] as const
+export type SqlDialect = (typeof SQL_DIALECTS)[number]
+export const IN_QUOTES = ['auto', 'always', 'never'] as const
+export type InQuote = (typeof IN_QUOTES)[number]
+export const REGEX_MODES = ['test', 'extract', 'split', 'escape', 'patterns'] as const
+export const ESCAPE_TARGETS = ['pattern', 'js', 'string'] as const
+export type EscapeTarget = (typeof ESCAPE_TARGETS)[number]
+export const SEMVER_MODES = ['version', 'range', 'sort'] as const
+export const CLEAN_MODES = ['tracking', 'utm', 'all'] as const
+export type CleanMode = (typeof CLEAN_MODES)[number]
+export const QUERY_MODES = ['parse', 'build'] as const
+export const ARRAY_FORMATS = ['repeat', 'brackets', 'index', 'comma'] as const
+export type ArrayFormat = (typeof ARRAY_FORMATS)[number]
+
+export interface YamlState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof YAML_MODES)[number]
+  input: string
+  indent: (typeof YAML_INDENTS)[number]
+}
+
+export interface XmlState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof FORMAT_MODES)[number]
+  input: string
+  indent: Indent
+  keepComments: boolean
+}
+
+export interface JsonSchemaState {
+  schemaVersion: 1
+  name: string
+  input: string
+  draft: SchemaDraft
+  title: string
+  required: boolean
+  strict: boolean
+  formats: boolean
+}
+
+export interface JsonTsState {
+  schemaVersion: 1
+  name: string
+  input: string
+  rootName: string
+  style: TsStyle
+  exported: boolean
+  readonly: boolean
+  optionalNulls: boolean
+}
+
+export interface SqlInsertState {
+  schemaVersion: 1
+  name: string
+  source: (typeof SQL_SOURCES)[number]
+  input: string
+  table: string
+  dialect: SqlDialect
+  /** Rows per INSERT; 0 = all in one. */
+  batch: number
+  createTable: boolean
+  /** CSV only: numbers, booleans and empty cells as typed values. */
+  detectTypes: boolean
+}
+
+export interface SqlInState {
+  schemaVersion: 1
+  name: string
+  input: string
+  column: string
+  quote: InQuote
+  negate: boolean
+  dedupe: boolean
+  /** Values per list; 0 = no limit. */
+  chunk: number
+  multiline: boolean
+}
+
+export interface JsonPathState {
+  schemaVersion: 1
+  name: string
+  input: string
+  path: string
+}
+
+export interface RegexState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof REGEX_MODES)[number]
+  pattern: string
+  flags: string
+  text: string
+  /** Extract: 0, a group number or a group name. */
+  group: string
+  unique: boolean
+  /** Split: the separator is plain text. */
+  literal: boolean
+  trim: boolean
+  removeEmpty: boolean
+  escapeTarget: EscapeTarget
+  /** Patterns: search text. */
+  query: string
+}
+
+export interface SemverState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof SEMVER_MODES)[number]
+  version: string
+  compareTo: string
+  preid: string
+  range: string
+  /** One version per line, for range checks and sorting. */
+  versions: string
+  includePrerelease: boolean
+  descending: boolean
+}
+
+export interface CronState {
+  schemaVersion: 1
+  name: string
+  expression: string
+  utc: boolean
+  use24Hour: boolean
+  count: number
+}
+
+export interface UrlCleanState {
+  schemaVersion: 1
+  name: string
+  input: string
+  mode: CleanMode
+  removeHash: boolean
+  extra: string
+}
+
+export interface UtmState {
+  schemaVersion: 1
+  name: string
+  url: string
+  source: string
+  medium: string
+  campaign: string
+  term: string
+  content: string
+  id: string
+  lowercase: boolean
+}
+
+export interface QueryState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof QUERY_MODES)[number]
+  input: string
+  /** Parse: numbers, booleans and null as JSON values. */
+  typed: boolean
+  arrayFormat: ArrayFormat
+  plusSpaces: boolean
+  sort: boolean
+  skipEmpty: boolean
+}
+
 // ---- SVG and icons (group J) ----
 
 export const SVG_VIEW_MODES = ['view', 'inspect'] as const
@@ -978,6 +1167,21 @@ export interface ToolStateMap {
   surface: SurfaceState
   button: ButtonState
   clamp: ClampState
+  yaml: YamlState
+  xml: XmlState
+  jsonschema: JsonSchemaState
+  jsonts: JsonTsState
+  sqlinsert: SqlInsertState
+  sqlin: SqlInState
+  jsonpath: JsonPathState
+  regex: RegexState
+  semver: SemverState
+  cron: CronState
+  url: TextInputState
+  github: TextInputState
+  urlclean: UrlCleanState
+  utm: UtmState
+  query: QueryState
   svgview: SvgViewState
   svgo: SvgoState
   svgpng: SvgPngState
