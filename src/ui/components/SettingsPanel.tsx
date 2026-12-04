@@ -38,11 +38,14 @@ export function SettingsPanel({
   onCollapse,
   closeMode = false,
   sections,
+  header,
   className,
 }: {
   label: string
   /** Heading in the panel header, e.g. "Presets". */
   title: string
+  /** Replaces the heading, e.g. the tool name and Export in the right panel. */
+  header?: ReactNode
   side: 'left' | 'right'
   onCollapse: () => void
   /** Narrow layout: the header button closes the overlay (X) instead of collapsing to a pill. */
@@ -70,8 +73,8 @@ export function SettingsPanel({
         className,
       )}
     >
-      <div className="flex shrink-0 items-center justify-between pt-2 pr-2 pl-4">
-        <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>
+      <div className="flex shrink-0 items-center justify-between gap-1 pt-2 pr-2 pl-4">
+        {header ?? <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>}
         <IconButton
           label={closeMode ? `Close ${title.toLowerCase()} panel` : `Hide ${title.toLowerCase()} panel`}
           onClick={onCollapse}

@@ -8,9 +8,10 @@ export const MIN_CANVAS_WIDTH = 480
 /** Width of the app rail on the left: one 36px square button plus 8px padding each side. */
 export const RAIL_WIDTH = 52
 /**
- * Room the tool name and Export pills take at the top of the canvas (12px
- * inset, a 46px pill, 12px gap, on the 4px grid). Canvases whose content starts
- * at the top, rather than centered, pad by this much.
+ * Room the tool name and Export pills take at the top of the canvas on narrow
+ * screens (12px inset, a 46px pill, 12px gap, on the 4px grid). On wide screens
+ * they sit in the right panel header instead, so nothing floats over the canvas.
+ * Canvases whose content starts at the top pad by this much only when narrow.
  */
 export const OVERLAY_CLEARANCE = 72
 /** Below this viewport width only one settings panel shows at a time. */

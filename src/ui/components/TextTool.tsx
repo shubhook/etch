@@ -5,7 +5,7 @@ import { exportBaseName } from '../../core/types.ts'
 import { Button } from './controls.tsx'
 import type { ExportAction } from './ExportMenu.tsx'
 import type { PanelSection } from './SettingsPanel.tsx'
-import { OVERLAY_CLEARANCE } from '../shell.ts'
+import { OVERLAY_CLEARANCE, useNarrow } from '../shell.ts'
 import { ToolLayout } from './ToolLayout.tsx'
 
 export interface TextToolError {
@@ -92,12 +92,16 @@ export function TextTool({
     ...extraExports,
   ]
 
+  const narrow = useNarrow()
   const hasInput = (input !== undefined && onInput !== undefined) || inputView !== undefined
 
   const canvas = (
     <div className="@container h-full">
-      {/* The top padding clears the floating tool name and Export pills. */}
-      <div className="flex h-full min-h-0 flex-col px-3 pb-3 @xl:px-8 @xl:pb-8" style={{ paddingTop: OVERLAY_CLEARANCE }}>
+      {/* On narrow screens the top padding clears the floating tool name and Export pills. */}
+      <div
+        className="flex h-full min-h-0 flex-col p-3 @xl:p-8"
+        style={narrow ? { paddingTop: OVERLAY_CLEARANCE } : undefined}
+      >
       <div
         className={clsx(
           'grid min-h-[480px] flex-1 overflow-hidden rounded-frame border border-line bg-panel shadow-frame',
