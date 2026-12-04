@@ -73,7 +73,7 @@ export function SettingsPanel({
         className,
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-1 pt-2 pr-2 pl-4">
+      <div className={clsx('flex shrink-0 items-center justify-between gap-1 pt-2 pr-2', header ? 'pl-2' : 'pl-4')}>
         {header ?? <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>}
         <IconButton
           label={closeMode ? `Close ${title.toLowerCase()} panel` : `Hide ${title.toLowerCase()} panel`}
