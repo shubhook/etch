@@ -19,14 +19,17 @@ const SIDE_LABEL: Record<Side, string> = { left: 'Presets', right: 'Properties' 
  * sections for each side, and export actions. A side with no sections mounts
  * no panel, and the canvas takes that width.
  *
- * There is no top bar. The tool name and the Export menu float over the
- * canvas's top corners, in the same spot for every tool.
+ * There is no top bar. On wide viewports the tool name, document name and
+ * Export sit in the right panel's header. A tool with no right panel, or with
+ * the right panel hidden, keeps a small bar with the same three in the right
+ * column instead, so nothing floats over the canvas and the canvas keeps the
+ * same width either way. Narrow viewports float the document name and Export
+ * over the canvas's top corners.
  *
  * Wide viewports show both panels at full height. Hiding the left panel moves
  * its section buttons into the app rail (hover or click for a flyout) and the
- * canvas grows into the freed space. Hiding the right panel leaves a small
- * reopen pill in its slot and the canvas keeps its size. Narrow viewports show
- * one panel at a time, picked with buttons in the app rail, over a scrim.
+ * canvas grows into the freed space. Narrow viewports show one panel at a
+ * time, picked with buttons in the app rail, over a scrim.
  */
 export function ToolLayout({
   toolId,
@@ -56,9 +59,10 @@ export function ToolLayout({
   const showRight = hasRight && (narrow ? openSide === 'right' : !collapsed.right)
 
   // Left: the canvas grows into the space a collapsed panel frees, up to the app rail.
-  // Right: the canvas keeps its slot; the reopen pill sits in the empty slot.
+  // Right: the column always holds the panel or the title bar, so the canvas keeps its slot.
   const canvasLeft = narrow || !hasLeft || collapsed.left ? INSET : INSET + LEFT_PANEL_WIDTH + INSET
-  const canvasRight = narrow || !hasRight ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+  const canvasRight = narrow ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+  const title = <DocTitle toolName={toolName} docName={docName} setDocName={setDocName} showTool={!narrow} />
 
   // Narrow: the header button closes the overlay. Wide: it collapses the panel.
   const hide = (side: Side) => (narrow ? setOpenSide(null) : setCollapsed({ ...collapsed, [side]: true }))
@@ -84,32 +88,16 @@ export function ToolLayout({
         {canvas}
       </motion.main>
 
-      {/* Over the canvas's top corners: the tool and document name on the left,
-          Export on the right. Only the two pills take pointer events, so the
-          canvas stays usable around them. */}
-      <motion.div
-        className="pointer-events-none absolute z-5 flex items-start justify-between gap-2 p-3"
-        style={{ top: INSET, right: canvasRight }}
-        initial={false}
-        animate={{ left: canvasLeft }}
-        transition={MOVE}
-      >
-        <h1 className={clsx(OVERLAY_PILL, 'm-0 min-w-0 gap-1 text-[14px] font-medium', !narrow && 'pl-4')}>
-          {/* Below 960px there's only room for the document name. */}
-          {!narrow && (
-            <>
-              <span className="shrink-0 text-mute">{toolName}</span>
-              <span className="shrink-0 text-mute/60" aria-hidden="true">
-                /
-              </span>
-            </>
-          )}
-          <DocNameInput value={docName} onChange={setDocName} />
-        </h1>
-        <div className={clsx(OVERLAY_PILL, 'shrink-0')}>
-          <ExportMenu actions={exports} />
+      {/* Narrow only: the document name and Export over the canvas's top corners.
+          Only the two pills take pointer events, so the canvas stays usable around them. */}
+      {narrow && (
+        <div className="pointer-events-none absolute z-5 flex items-start justify-between gap-2 p-3" style={{ top: INSET, left: INSET, right: INSET }}>
+          <div className={clsx(OVERLAY_PILL, 'min-w-0')}>{title}</div>
+          <div className={clsx(OVERLAY_PILL, 'shrink-0')}>
+            <ExportMenu actions={exports} />
+          </div>
         </div>
-      </motion.div>
+      )}
 
       {toolbar && (
         <motion.div
@@ -160,32 +148,41 @@ export function ToolLayout({
               onCollapse={() => hide('right')}
               closeMode={narrow}
               sections={right}
+              header={
+                narrow ? undefined : (
+                  <>
+                    {title}
+                    <ExportMenu actions={exports} />
+                  </>
+                )
+              }
             />
           </PanelSlot>
         )}
       </AnimatePresence>
 
-      {/* Reopen pills sit under the panels (z-10 < z-20), so a panel growing back covers its pill. */}
+      {/* With no right panel, or with it hidden, the title bar holds the right column.
+          It sits under the panel (z-10 < z-20), so a panel growing back covers it. */}
       <AnimatePresence initial={false}>
-        {!narrow &&
-          sides
-            .filter((side) => side === 'right' && collapsed[side])
-            .map((side) => (
-              <motion.div
-                key={`${toolId}-${side}-pill`}
-                className="absolute z-10 flex h-11 items-center gap-1 rounded-float border border-line bg-panel py-1 pr-1 pl-4 shadow-panel"
-                style={{ top: INSET, [side]: INSET, transformOrigin: `top ${side}` }}
-                // Appears as the panel finishes shrinking into it.
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1, transition: { ...ENTER, delay: 0.08 } }}
-                exit={{ opacity: 0, transition: { duration: 0 } }}
-              >
-                <span className="text-[14px] font-semibold">{SIDE_LABEL[side]}</span>
-                <IconButton label={`Show ${SIDE_LABEL[side].toLowerCase()} panel`} onClick={() => show(side)}>
-                  <SidebarIcon side={side} />
-                </IconButton>
-              </motion.div>
-            ))}
+        {!narrow && !showRight && (
+          <motion.div
+            key={`${toolId}-title-bar`}
+            className="absolute z-10 flex h-12 items-center gap-1 rounded-pill border border-line bg-panel py-1 pr-1 pl-2 shadow-panel"
+            style={{ top: INSET, right: INSET, width: RIGHT_PANEL_WIDTH, transformOrigin: 'top right' }}
+            // Appears as the panel finishes shrinking into it.
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1, transition: { ...ENTER, delay: 0.08 } }}
+            exit={{ opacity: 0, transition: { duration: 0 } }}
+          >
+            {title}
+            <ExportMenu actions={exports} />
+            {hasRight && (
+              <IconButton label="Show properties panel" onClick={() => show('right')}>
+                <SidebarIcon side="right" />
+              </IconButton>
+            )}
+          </motion.div>
+        )}
       </AnimatePresence>
 
       {/* The app rail's middle: a collapsed left panel's section buttons (wide),
@@ -282,15 +279,36 @@ function useCollapsed(): [Record<Side, boolean>, (next: Record<Side, boolean>) =
 }
 
 /**
- * The document name in the title pill: plain text until you click it, then an
+ * "Tool / Document name". The tool name gives way first when space runs out;
+ * below 960px only the document name shows.
+ */
+/**
+ * The tool name over the document name, as the right panel header (and the bar
+ * that stands in for it). On narrow screens only the document name shows.
+ */
+function DocTitle({ toolName, docName, setDocName, showTool }: { toolName: string; docName: string; setDocName: (n: string) => void; showTool: boolean }) {
+  return (
+    <h1 className="m-0 flex min-w-0 flex-1 flex-col items-start text-[14px] font-medium">
+      {showTool && (
+        <span className="max-w-full truncate px-2 text-[12px] leading-4 text-mute" title={toolName}>
+          {toolName}
+        </span>
+      )}
+      <DocNameInput value={docName} onChange={setDocName} compact={showTool} />
+    </h1>
+  )
+}
+
+/**
+ * The document name next to the tool name: plain text until you click it, then an
  * input that grows with its content. Enter keeps the edit, Escape reverts it.
  * The name becomes the export file name.
  */
-function DocNameInput({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+function DocNameInput({ value, onChange, compact }: { value: string; onChange: (name: string) => void; compact: boolean }) {
   const before = useRef(value)
   return (
     // The hidden span sizes the grid cell, so the input is exactly as wide as its text.
-    <span className="inline-grid min-w-0 max-w-[280px]">
+    <span className={clsx('inline-grid min-w-0', compact ? 'max-w-full' : 'max-w-[280px]')}>
       <span aria-hidden="true" className="invisible col-start-1 row-start-1 truncate px-2 whitespace-pre">
         {value || 'Untitled'}
       </span>
@@ -316,7 +334,11 @@ function DocNameInput({ value, onChange }: { value: string; onChange: (name: str
           }
         }}
         onBlur={() => value !== value.trim() && onChange(value.trim())}
-        className="col-start-1 row-start-1 h-9 w-full min-w-0 rounded-control bg-transparent px-2 text-ink outline-none placeholder:text-ink hover:bg-sunken focus:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent"
+        className={clsx(
+          'col-start-1 row-start-1 w-full',
+          compact ? 'h-7' : 'h-9',
+          ' min-w-0 rounded-control bg-transparent px-2 text-ink outline-none placeholder:text-ink hover:bg-sunken focus:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent',
+        )}
       />
     </span>
   )
