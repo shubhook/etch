@@ -11,6 +11,19 @@ npm install
 npm run dev
 ```
 
+## Deploy
+
+The site is a static Vite build, deployed on Vercel. `vercel.json` pins the settings: `npm ci`, then `npm run build`, serving `dist/`. Tool state lives in the URL hash, so the host needs no rewrites or server routes.
+
+To deploy, import the repo in Vercel, or from the CLI:
+
+```sh
+npx vercel          # preview deployment
+npx vercel --prod   # production
+```
+
+Files under `/assets/` have hashed names, so Vercel serves them with a one-year immutable cache. `index.html` is always revalidated, so a new deploy shows up on the next page load.
+
 ## Use with coding agents
 
 `mcp/server.ts` is an [MCP](https://modelcontextprotocol.io) server that gives coding agents the text tools (Group A) and crypto tools (Group C) as MCP tools. It speaks stdio, makes no network calls and sends no telemetry. Each tool calls the same `src/core/` function as the web UI.
