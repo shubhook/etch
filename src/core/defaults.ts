@@ -16,6 +16,9 @@ import type {
   IdsState,
   ChmodState,
   BrowserState,
+  CurlConvState,
+  CurlGenState,
+  HttpClientState,
   ButtonState,
   ClampState,
   RadiusState,
@@ -325,6 +328,57 @@ export const DEFAULT_BROWSER: BrowserState = {
   name: '',
   mode: 'ua',
   ua: '',
+}
+
+export const DEFAULT_CURLCONV: CurlConvState = {
+  schemaVersion: 1,
+  name: '',
+  input: `curl -X POST https://api.example.com/v1/users \\
+  -H 'Content-Type: application/json' \\
+  -H 'Authorization: Bearer YOUR_TOKEN' \\
+  -d '{"name":"Ada Lovelace","email":"ada@example.com","roles":["admin"]}'`,
+  target: 'fetch',
+}
+
+export const DEFAULT_CURLGEN: CurlGenState = {
+  schemaVersion: 1,
+  name: '',
+  method: 'POST',
+  url: 'https://api.example.com/v1/users',
+  headers: 'Accept: application/json',
+  bodyType: 'json',
+  body: '{\n  "name": "Ada Lovelace",\n  "email": "ada@example.com"\n}',
+  auth: 'bearer',
+  token: 'YOUR_TOKEN',
+  username: '',
+  password: '',
+  followRedirects: true,
+  insecure: false,
+  compressed: false,
+  include: false,
+  silent: false,
+  fail: false,
+  verbose: false,
+  timeout: 0,
+  multiline: true,
+  longFlags: false,
+}
+
+export const DEFAULT_HTTPCLIENT: HttpClientState = {
+  schemaVersion: 1,
+  name: '',
+  method: 'GET',
+  // httpbin echoes the request back and allows cross-origin requests, so the first Send works.
+  url: 'https://httpbin.org/anything?hello=etch',
+  headers: 'Accept: application/json',
+  bodyType: 'none',
+  body: '{\n  "hello": "etch"\n}',
+  auth: 'none',
+  token: '',
+  username: '',
+  password: '',
+  credentials: 'omit',
+  timeout: 30,
 }
 
 export const DEFAULT_TYPESCALE: TypeScaleState = {
@@ -669,6 +723,9 @@ export const DEFAULTS: ToolStateMap = {
   git: DEFAULT_GIT,
   httpref: DEFAULT_HTTPREF,
   browser: DEFAULT_BROWSER,
+  curlconv: DEFAULT_CURLCONV,
+  curlgen: DEFAULT_CURLGEN,
+  httpclient: DEFAULT_HTTPCLIENT,
   typescale: DEFAULT_TYPESCALE,
   units: DEFAULT_UNITS,
   spacing: DEFAULT_SPACING,

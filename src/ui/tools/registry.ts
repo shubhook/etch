@@ -135,6 +135,7 @@ const FORMAT = 'Formatters'
 const CRYPTO = 'Crypto & IDs'
 const NET = 'Networking & system'
 const GEN = 'Generators & references'
+const HTTP = 'HTTP & APIs'
 const TYPE = 'Typography & layout'
 const COLOR = 'Color'
 const CSSGEN = 'CSS generators'
@@ -484,6 +485,52 @@ export const CATALOG: ToolDef[] = [
         { name: 'Keyboard Inspector', preset: { mode: 'keyboard' } },
       ],
     },
+  },
+  {
+    id: 'httpclient',
+    name: 'HTTP client',
+    description: 'Send requests from the browser to CORS-enabled APIs.',
+    Icon: glyphIcon('GET'),
+    View: lazyView('httpclient', () => import('./http/HttpClientTool.tsx').then((m) => m.HttpClientTool)),
+    describe: (s) => `${s.method} ${s.url}`,
+    transient: ['token', 'password'],
+    catalog: {
+      category: 'developer',
+      section: HTTP,
+      aliases: [{ name: 'HTTP Client' }, { name: 'REST Client' }, { name: 'API Tester' }],
+    },
+  },
+  {
+    id: 'curlconv',
+    name: 'cURL converter',
+    description: 'Turn a curl command into fetch, Axios, Python, Go or PHP.',
+    Icon: glyphIcon('cURL'),
+    View: lazyView('curlconv', () => import('./http/CurlConvTool.tsx').then((m) => m.CurlConvTool)),
+    describe: (s) => ({ fetch: 'fetch', axios: 'Axios', python: 'Python', go: 'Go', php: 'PHP' })[s.target],
+    // A pasted command often carries tokens and cookies.
+    transient: ['input'],
+    catalog: {
+      category: 'developer',
+      section: HTTP,
+      aliases: [
+        { name: 'cURL Converter' },
+        { name: 'cURL to fetch', preset: { target: 'fetch' } },
+        { name: 'cURL to Axios', preset: { target: 'axios' } },
+        { name: 'cURL to Python', preset: { target: 'python' } },
+        { name: 'cURL to Go', preset: { target: 'go' } },
+        { name: 'cURL to PHP', preset: { target: 'php' } },
+      ],
+    },
+  },
+  {
+    id: 'curlgen',
+    name: 'cURL generator',
+    description: 'Fill in a request and get the curl command for it.',
+    Icon: glyphIcon('$_'),
+    View: lazyView('curlgen', () => import('./http/CurlGenTool.tsx').then((m) => m.CurlGenTool)),
+    describe: (s) => `${s.method} ${s.url}`,
+    transient: ['token', 'password'],
+    catalog: { category: 'developer', section: HTTP, aliases: [{ name: 'cURL Generator' }, { name: 'cURL Builder' }] },
   },
   {
     id: 'typescale',
