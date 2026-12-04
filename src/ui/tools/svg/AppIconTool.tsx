@@ -8,7 +8,7 @@ import { Readout, Row, Toggle } from '../../components/controls.tsx'
 import type { ExportAction } from '../../components/ExportMenu.tsx'
 import type { PanelSection } from '../../components/SettingsPanel.tsx'
 import { ToolLayout } from '../../components/ToolLayout.tsx'
-import { OVERLAY_CLEARANCE } from '../../shell.ts'
+import { OVERLAY_CLEARANCE, useNarrow } from '../../shell.ts'
 import { optionSection } from '../text/kit.tsx'
 import type { ToolProps } from '../types.ts'
 import { bytesBlob, drawIcon, DropHint, dropHandlers, glyphSections, hexOf, iconContent, pngBytes, renderIconFiles, sourceSection, SvgImg, useIconSource } from './kit.tsx'
@@ -23,6 +23,7 @@ const MASK_INFO = {
 export function AppIconTool({ state, onChange }: ToolProps<'appicon'>) {
   const set = <K extends keyof AppIconState>(k: K, v: AppIconState[K]) => onChange({ ...state, [k]: v })
   const src = useIconSource()
+  const narrow = useNarrow()
   const content = iconContent(state, src)
   const draw = (size: number, shape: IconShape, scale = 1) => drawIcon(content!, state, size, shape, scale)
   const base = exportBaseName(state.name, 'app-icon')
@@ -55,7 +56,7 @@ export function AppIconTool({ state, onChange }: ToolProps<'appicon'>) {
   ]
 
   const canvas = (
-    <div className="flex min-h-full flex-col items-center justify-center gap-10 px-6 pb-12" style={{ paddingTop: OVERLAY_CLEARANCE }} {...(state.source === 'image' ? dropHandlers(src) : {})}>
+    <div className="flex min-h-full flex-col items-center justify-center gap-10 px-6 py-12" style={narrow ? { paddingTop: OVERLAY_CLEARANCE } : undefined} {...(state.source === 'image' ? dropHandlers(src) : {})}>
       {content ? (
         <>
           <SvgImg svg={draw(256, 'square')} alt="App icon" className="size-64 shadow-frame" style={{ borderRadius: MASK_INFO[state.mask].radius }} />
