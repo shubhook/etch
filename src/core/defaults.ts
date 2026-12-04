@@ -1,4 +1,15 @@
+import { CSS_STARTERS, JS_STARTERS, WEB_STARTERS } from './playground/starters.ts'
 import type {
+  AppIconState,
+  FaviconState,
+  PlaceholderState,
+  SpriteState,
+  SvgPngState,
+  SvgViewState,
+  SvgoState,
+  CssPlaygroundState,
+  JsPlaygroundState,
+  PlaygroundState,
   BadgeState,
   CaseState,
   CodeState,
@@ -782,6 +793,134 @@ export const DEFAULT_QUERY: QueryState = {
   skipEmpty: false,
 }
 
+const SAMPLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Etch sample</title>
+  <!-- A rounded tile with a burin stroke -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3f3f46"/>
+      <stop offset="1" stop-color="#18181b"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <rect x="4.000" y="4.000" width="88.000" height="88.000" rx="20.000" fill="url(#tile)"/>
+    <path d="M 28.000 66.000 L 44.000 30.000 L 52.000 30.000 L 68.000 66.000" fill="none" stroke="#fafafa" stroke-width="6.000" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="48" cy="56" r="4" fill="#f59e0b"/>
+  </g>
+</svg>
+`
+
+export const DEFAULT_SVGVIEW: SvgViewState = {
+  schemaVersion: 1,
+  name: '',
+  input: SAMPLE_SVG,
+  mode: 'view',
+  backdrop: 'checker',
+}
+
+export const DEFAULT_SVGO: SvgoState = {
+  schemaVersion: 1,
+  name: '',
+  input: SAMPLE_SVG,
+  precision: 3,
+  multipass: true,
+  pretty: false,
+  removeDimensions: false,
+  keepIds: false,
+  backdrop: 'checker',
+}
+
+export const DEFAULT_SVGPNG: SvgPngState = {
+  schemaVersion: 1,
+  name: '',
+  input: SAMPLE_SVG,
+  width: 512,
+  transparent: true,
+  background: '#ffffff',
+}
+
+export const DEFAULT_FAVICON: FaviconState = {
+  schemaVersion: 1,
+  name: '',
+  source: 'text',
+  text: 'E',
+  font: 'sans',
+  weight: 700,
+  textSize: 64,
+  fg: '#ffffff',
+  bg: '#18181b',
+  padding: 8,
+  shape: 'rounded',
+  appName: '',
+}
+
+export const DEFAULT_APPICON: AppIconState = {
+  schemaVersion: 1,
+  name: '',
+  source: 'text',
+  text: 'E',
+  font: 'sans',
+  weight: 700,
+  textSize: 56,
+  fg: '#ffffff',
+  bg: '#18181b',
+  padding: 18,
+  mask: 'squircle',
+  ios: true,
+  android: true,
+  pwa: true,
+}
+
+export const DEFAULT_PLACEHOLDER: PlaceholderState = {
+  schemaVersion: 1,
+  name: '',
+  width: 1200,
+  height: 630,
+  bg: '#e4e4e7',
+  fg: '#71717a',
+  text: '',
+  font: 'sans',
+  textSize: 40,
+}
+
+export const DEFAULT_SPRITE: SpriteState = {
+  schemaVersion: 1,
+  name: '',
+  mode: 'symbol',
+  prefix: 'icon',
+  cell: 32,
+  gap: 4,
+  columns: 0,
+  retina: true,
+}
+
+export const DEFAULT_PLAYGROUND: PlaygroundState = {
+  schemaVersion: 1,
+  name: '',
+  html: WEB_STARTERS[0].html,
+  css: WEB_STARTERS[0].css,
+  js: WEB_STARTERS[0].js,
+  tab: 'html',
+  autoRun: true,
+  console: true,
+}
+
+export const DEFAULT_CSS_PLAYGROUND: CssPlaygroundState = {
+  schemaVersion: 1,
+  name: '',
+  css: CSS_STARTERS[0].css,
+  html: CSS_STARTERS[0].html,
+  tab: 'css',
+}
+
+export const DEFAULT_JS_PLAYGROUND: JsPlaygroundState = {
+  schemaVersion: 1,
+  name: '',
+  js: JS_STARTERS[0].js,
+  autoRun: true,
+  showPage: false,
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -844,6 +983,16 @@ export const DEFAULTS: ToolStateMap = {
   urlclean: DEFAULT_URLCLEAN,
   utm: DEFAULT_UTM,
   query: DEFAULT_QUERY,
+  svgview: DEFAULT_SVGVIEW,
+  svgo: DEFAULT_SVGO,
+  svgpng: DEFAULT_SVGPNG,
+  favicon: DEFAULT_FAVICON,
+  appicon: DEFAULT_APPICON,
+  placeholder: DEFAULT_PLACEHOLDER,
+  sprite: DEFAULT_SPRITE,
+  playground: DEFAULT_PLAYGROUND,
+  cssplayground: DEFAULT_CSS_PLAYGROUND,
+  jsplayground: DEFAULT_JS_PLAYGROUND,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {

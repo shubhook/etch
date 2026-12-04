@@ -81,6 +81,18 @@ export const TOOL_IDS = [
   'urlclean',
   'utm',
   'query',
+  // Design catalog, group J (SVG and icons)
+  'svgview',
+  'svgo',
+  'svgpng',
+  'favicon',
+  'appicon',
+  'placeholder',
+  'sprite',
+  // Developer catalog, group K (playgrounds)
+  'playground',
+  'cssplayground',
+  'jsplayground',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -924,6 +936,153 @@ export interface QueryState {
   skipEmpty: boolean
 }
 
+// ---- SVG and icons (group J) ----
+
+export const SVG_VIEW_MODES = ['view', 'inspect'] as const
+export const SVG_BACKDROPS = ['checker', 'light', 'dark'] as const
+export const ICON_SOURCES = ['text', 'image'] as const
+export const ICON_FONTS = ['sans', 'serif', 'mono', 'rounded'] as const
+export const ICON_SHAPES = ['none', 'square', 'rounded', 'circle'] as const
+export const APP_ICON_MASKS = ['squircle', 'circle', 'square'] as const
+export const SPRITE_MODES = ['symbol', 'sheet'] as const
+
+/** SVG Viewer and SVG Inspector: markup in, a rendered preview out. */
+export interface SvgViewState {
+  schemaVersion: 1
+  name: string
+  input: string
+  mode: (typeof SVG_VIEW_MODES)[number]
+  backdrop: (typeof SVG_BACKDROPS)[number]
+}
+
+export interface SvgoState {
+  schemaVersion: 1
+  name: string
+  input: string
+  /** Decimal places kept in numbers and path data. */
+  precision: number
+  multipass: boolean
+  pretty: boolean
+  /** Drop width/height and keep the viewBox, so CSS sizes the icon. */
+  removeDimensions: boolean
+  /** Keep ids as written (CSS or scripts may target them). */
+  keepIds: boolean
+  backdrop: (typeof SVG_BACKDROPS)[number]
+}
+
+export interface SvgPngState {
+  schemaVersion: 1
+  name: string
+  input: string
+  /** Output width in pixels; the height follows the SVG's aspect ratio. */
+  width: number
+  transparent: boolean
+  background: string
+}
+
+/**
+ * What an icon shows: a letter or emoji drawn as text, or an image (SVG or
+ * raster) that stays in memory and is never saved to a link.
+ */
+interface IconGlyph {
+  source: (typeof ICON_SOURCES)[number]
+  text: string
+  font: (typeof ICON_FONTS)[number]
+  weight: number
+  /** Text size as a percentage of the icon. */
+  textSize: number
+  fg: string
+  bg: string
+  /** Space around an image, as a percentage of the icon on each side. */
+  padding: number
+}
+
+/** Favicon Generator and Letter/Emoji Favicon Generator. */
+export interface FaviconState extends IconGlyph {
+  schemaVersion: 1
+  name: string
+  shape: (typeof ICON_SHAPES)[number]
+  /** Name in the web manifest. */
+  appName: string
+}
+
+export interface AppIconState extends IconGlyph {
+  schemaVersion: 1
+  name: string
+  /** Preview only: how a launcher crops the square icon. */
+  mask: (typeof APP_ICON_MASKS)[number]
+  ios: boolean
+  android: boolean
+  pwa: boolean
+}
+
+export interface PlaceholderState {
+  schemaVersion: 1
+  name: string
+  width: number
+  height: number
+  bg: string
+  fg: string
+  /** Empty shows the size, e.g. "1200 × 630". */
+  text: string
+  font: (typeof ICON_FONTS)[number]
+  /** Text size as a percentage of the largest size that fits. */
+  textSize: number
+}
+
+/** Settings only: the icons stay in memory. */
+export interface SpriteState {
+  schemaVersion: 1
+  name: string
+  mode: (typeof SPRITE_MODES)[number]
+  /** Prefix for symbol ids and CSS class names. */
+  prefix: string
+  /** Sheet mode: the square cell each image is fitted into. */
+  cell: number
+  gap: number
+  /** 0 picks a near-square grid. */
+  columns: number
+  /** Sheet mode: export the PNG at 2x and size it down in CSS. */
+  retina: boolean
+}
+
+// ---- playgrounds (group K) ----
+
+export const PLAYGROUND_TABS = ['html', 'css', 'js'] as const
+export const CSS_PLAYGROUND_TABS = ['css', 'html'] as const
+
+export interface PlaygroundState {
+  schemaVersion: 1
+  name: string
+  html: string
+  css: string
+  js: string
+  /** The editor tab in view. */
+  tab: (typeof PLAYGROUND_TABS)[number]
+  /** Re-render shortly after typing stops; off means only the Run button renders. */
+  autoRun: boolean
+  /** Show the console under the preview. */
+  console: boolean
+}
+
+export interface CssPlaygroundState {
+  schemaVersion: 1
+  name: string
+  css: string
+  /** The markup the CSS styles. Scripts in it never run. */
+  html: string
+  tab: (typeof CSS_PLAYGROUND_TABS)[number]
+}
+
+export interface JsPlaygroundState {
+  schemaVersion: 1
+  name: string
+  js: string
+  autoRun: boolean
+  /** Show the page the script draws into, above the console. */
+  showPage: boolean
+}
+
 // ---- HTTP and APIs (group F) ----
 
 export { AUTH_TYPES, BODY_TYPES, CODE_TARGETS, CREDENTIALS, HTTP_METHODS }
@@ -1023,6 +1182,16 @@ export interface ToolStateMap {
   urlclean: UrlCleanState
   utm: UtmState
   query: QueryState
+  svgview: SvgViewState
+  svgo: SvgoState
+  svgpng: SvgPngState
+  favicon: FaviconState
+  appicon: AppIconState
+  placeholder: PlaceholderState
+  sprite: SpriteState
+  playground: PlaygroundState
+  cssplayground: CssPlaygroundState
+  jsplayground: JsPlaygroundState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]
