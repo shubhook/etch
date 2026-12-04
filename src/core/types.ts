@@ -4,6 +4,9 @@ import type { GradientStop } from './color/background.ts'
 import type { ShadowLayer } from './css/generators.ts'
 import { CASES } from './text/case.ts'
 import { CODECS } from './text/encode.ts'
+import { CREDENTIALS } from './http/client.ts'
+import { CODE_TARGETS } from './http/codegen.ts'
+import { AUTH_TYPES, BODY_TYPES, HTTP_METHODS, type RequestFields } from './http/request.ts'
 
 // Shared types for every tool. Framework-free so a CLI can import them unchanged.
 
@@ -38,6 +41,10 @@ export const TOOL_IDS = [
   'git',
   'httpref',
   'browser',
+  // Developer catalog, group F (HTTP and APIs)
+  'curlconv',
+  'curlgen',
+  'httpclient',
   // Design catalog, group I (typography and layout)
   'typescale',
   'units',
@@ -917,6 +924,41 @@ export interface QueryState {
   skipEmpty: boolean
 }
 
+// ---- HTTP and APIs (group F) ----
+
+export { AUTH_TYPES, BODY_TYPES, CODE_TARGETS, CREDENTIALS, HTTP_METHODS }
+
+export interface CurlConvState {
+  schemaVersion: 1
+  name: string
+  /** The pasted curl command. Often carries tokens and cookies, so it's transient. */
+  input: string
+  target: (typeof CODE_TARGETS)[number]
+}
+
+/** The request form shared by the cURL generator and the HTTP client. token and password are transient. */
+type RequestState = RequestFields & { schemaVersion: 1; name: string }
+
+export interface CurlGenState extends RequestState {
+  followRedirects: boolean
+  insecure: boolean
+  compressed: boolean
+  include: boolean
+  silent: boolean
+  fail: boolean
+  verbose: boolean
+  /** Seconds for -m; 0 leaves it out. */
+  timeout: number
+  multiline: boolean
+  longFlags: boolean
+}
+
+export interface HttpClientState extends RequestState {
+  credentials: (typeof CREDENTIALS)[number]
+  /** Seconds; 0 means no timeout. */
+  timeout: number
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
@@ -946,6 +988,9 @@ export interface ToolStateMap {
   git: GitState
   httpref: HttpRefState
   browser: BrowserState
+  curlconv: CurlConvState
+  curlgen: CurlGenState
+  httpclient: HttpClientState
   typescale: TypeScaleState
   units: UnitsState
   spacing: SpacingState
