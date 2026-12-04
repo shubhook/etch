@@ -59,6 +59,8 @@ import {
   RADIUS_UNITS,
   SHADOW_MODES,
   SURFACE_STYLES,
+  PLAYGROUND_TABS,
+  CSS_PLAYGROUND_TABS,
   SUBNET_MODES,
   SECRET_ENCODINGS,
   DIRECTIONS,
@@ -144,6 +146,9 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   appicon: {},
   placeholder: {},
   sprite: {},
+  playground: {},
+  cssplayground: {},
+  jsplayground: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -201,6 +206,9 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   appicon: { source: ICON_SOURCES, font: ICON_FONTS, mask: APP_ICON_MASKS },
   placeholder: { font: ICON_FONTS },
   sprite: { mode: SPRITE_MODES },
+  playground: { tab: PLAYGROUND_TABS },
+  cssplayground: { tab: CSS_PLAYGROUND_TABS },
+  jsplayground: {},
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -288,6 +296,9 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   appicon: { weight: [100, 900], textSize: [10, 120], padding: [0, 40] },
   placeholder: { width: [1, 4096], height: [1, 4096], textSize: [5, 100] },
   sprite: { cell: [8, 512], gap: [0, 64], columns: [0, 64] },
+  playground: {},
+  cssplayground: {},
+  jsplayground: {},
 }
 
 const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))

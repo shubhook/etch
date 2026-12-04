@@ -140,6 +140,9 @@ const TYPE = 'Typography & layout'
 const COLOR = 'Color'
 const CSSGEN = 'CSS generators'
 const SVG = 'SVG & icons'
+const PLAY = 'Playgrounds'
+const lines = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'line' : 'lines'}`
+const lineCount = (s: string) => (s ? s.split('\n').length : 0)
 
 /** Developer and Design tools listed below the bento grid, grouped by section. */
 export const CATALOG: ToolDef[] = [
@@ -850,6 +853,55 @@ export const CATALOG: ToolDef[] = [
       aliases: [
         { name: 'Sprite Sheet Generator', preset: { mode: 'sheet' } },
         { name: 'SVG Sprite Generator', preset: { mode: 'symbol' } },
+      ],
+    },
+  },
+  {
+    id: 'playground',
+    name: 'HTML/CSS/JS playground',
+    description: 'Write HTML, CSS and JavaScript and see it run, with a console.',
+    Icon: glyphIcon('</>'),
+    View: lazyView('playground', () => import('./playground/WebPlayground.tsx').then((m) => m.WebPlayground)),
+    describe: (s) => lines(lineCount(s.html) + lineCount(s.css) + lineCount(s.js)),
+    catalog: {
+      category: 'developer',
+      section: PLAY,
+      aliases: [
+        { name: 'HTML/CSS/JS Playground' },
+        { name: 'HTML Playground', preset: { tab: 'html' } },
+        { name: 'Live HTML Editor', preset: { tab: 'html' } },
+        { name: 'Web Sandbox' },
+      ],
+    },
+  },
+  {
+    id: 'cssplayground',
+    name: 'CSS playground',
+    description: 'Style some markup and watch the result as you type.',
+    Icon: glyphIcon('{ }'),
+    View: lazyView('cssplayground', () => import('./playground/CssPlayground.tsx').then((m) => m.CssPlayground)),
+    describe: (s) => `CSS, ${lines(lineCount(s.css))}`,
+    catalog: {
+      category: 'developer',
+      section: PLAY,
+      aliases: [{ name: 'CSS Playground' }, { name: 'CSS Sandbox' }, { name: 'Live CSS Editor' }],
+    },
+  },
+  {
+    id: 'jsplayground',
+    name: 'JavaScript playground',
+    description: 'Run JavaScript and read its console output.',
+    Icon: glyphIcon('JS'),
+    View: lazyView('jsplayground', () => import('./playground/JsPlayground.tsx').then((m) => m.JsPlayground)),
+    describe: (s) => `JavaScript, ${lines(lineCount(s.js))}`,
+    catalog: {
+      category: 'developer',
+      section: PLAY,
+      aliases: [
+        { name: 'JavaScript Playground' },
+        { name: 'JS Console' },
+        { name: 'JavaScript Sandbox' },
+        { name: 'JavaScript Runner' },
       ],
     },
   },

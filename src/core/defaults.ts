@@ -1,3 +1,4 @@
+import { CSS_STARTERS, JS_STARTERS, WEB_STARTERS } from './playground/starters.ts'
 import type {
   AppIconState,
   FaviconState,
@@ -6,6 +7,9 @@ import type {
   SvgPngState,
   SvgViewState,
   SvgoState,
+  CssPlaygroundState,
+  JsPlaygroundState,
+  PlaygroundState,
   BadgeState,
   CaseState,
   CodeState,
@@ -696,6 +700,33 @@ export const DEFAULT_SPRITE: SpriteState = {
   retina: true,
 }
 
+export const DEFAULT_PLAYGROUND: PlaygroundState = {
+  schemaVersion: 1,
+  name: '',
+  html: WEB_STARTERS[0].html,
+  css: WEB_STARTERS[0].css,
+  js: WEB_STARTERS[0].js,
+  tab: 'html',
+  autoRun: true,
+  console: true,
+}
+
+export const DEFAULT_CSS_PLAYGROUND: CssPlaygroundState = {
+  schemaVersion: 1,
+  name: '',
+  css: CSS_STARTERS[0].css,
+  html: CSS_STARTERS[0].html,
+  tab: 'css',
+}
+
+export const DEFAULT_JS_PLAYGROUND: JsPlaygroundState = {
+  schemaVersion: 1,
+  name: '',
+  js: JS_STARTERS[0].js,
+  autoRun: true,
+  showPage: false,
+}
+
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -750,6 +781,9 @@ export const DEFAULTS: ToolStateMap = {
   appicon: DEFAULT_APPICON,
   placeholder: DEFAULT_PLACEHOLDER,
   sprite: DEFAULT_SPRITE,
+  playground: DEFAULT_PLAYGROUND,
+  cssplayground: DEFAULT_CSS_PLAYGROUND,
+  jsplayground: DEFAULT_JS_PLAYGROUND,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {
