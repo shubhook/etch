@@ -65,6 +65,10 @@ export const TOOL_IDS = [
   'surface',
   'button',
   'clamp',
+  // Developer catalog, group K (playgrounds)
+  'playground',
+  'cssplayground',
+  'jsplayground',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -735,6 +739,43 @@ export interface ClampState {
   previewViewport: number
 }
 
+// ---- playgrounds (group K) ----
+
+export const PLAYGROUND_TABS = ['html', 'css', 'js'] as const
+export const CSS_PLAYGROUND_TABS = ['css', 'html'] as const
+
+export interface PlaygroundState {
+  schemaVersion: 1
+  name: string
+  html: string
+  css: string
+  js: string
+  /** The editor tab in view. */
+  tab: (typeof PLAYGROUND_TABS)[number]
+  /** Re-render shortly after typing stops; off means only the Run button renders. */
+  autoRun: boolean
+  /** Show the console under the preview. */
+  console: boolean
+}
+
+export interface CssPlaygroundState {
+  schemaVersion: 1
+  name: string
+  css: string
+  /** The markup the CSS styles. Scripts in it never run. */
+  html: string
+  tab: (typeof CSS_PLAYGROUND_TABS)[number]
+}
+
+export interface JsPlaygroundState {
+  schemaVersion: 1
+  name: string
+  js: string
+  autoRun: boolean
+  /** Show the page the script draws into, above the console. */
+  showPage: boolean
+}
+
 // ---- HTTP and APIs (group F) ----
 
 export { AUTH_TYPES, BODY_TYPES, CODE_TARGETS, CREDENTIALS, HTTP_METHODS }
@@ -819,6 +860,9 @@ export interface ToolStateMap {
   surface: SurfaceState
   button: ButtonState
   clamp: ClampState
+  playground: PlaygroundState
+  cssplayground: CssPlaygroundState
+  jsplayground: JsPlaygroundState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]
