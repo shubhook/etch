@@ -13,7 +13,7 @@ npm run dev
 
 ## Deploy
 
-The site is a static Vite build, deployed on Vercel. `vercel.json` pins the settings: `npm ci`, then `npm run build`, serving `dist/`. Tool state lives in the URL hash, so the host needs no rewrites. The files in `api/` deploy as Vercel functions (2 GB memory, 60 s limit) for the capture API below; set `ETCH_TOKEN` in the project's environment variables, or those routes answer 503.
+The site is a static Vite build, deployed on Vercel. `vercel.json` pins the settings: `npm ci`, then `npm run build`, serving `dist/`. Tool state lives in the URL hash, so the host needs no rewrites. The files in `api/` deploy as Vercel functions (2 GB memory, 60 s limit; 300 s for `api/video.ts`, which Hobby allows) for the capture API below; set `ETCH_TOKEN` in the project's environment variables, or those routes answer 503.
 
 To deploy, import the repo in Vercel, or from the CLI:
 
