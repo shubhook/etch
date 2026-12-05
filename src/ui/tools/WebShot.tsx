@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { copyTextToClipboard } from '../../core/export.ts'
 import type { ShotState, WebShotState } from '../../core/types.ts'
+import { BlockSkeleton, PageSkeleton } from '../components/PageSkeleton.tsx'
 import { Button, fieldClass, Readout, Row, Segmented, Slider, TextInput, Toggle } from '../components/controls.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { ENTER, EXIT } from '../motion.ts'
@@ -24,7 +25,7 @@ const VIEWPORTS = [
   { value: '390', label: 'Phone' },
 ]
 
-interface PageBlock {
+export interface PageBlock {
   n: number
   x: number
   y: number
@@ -34,7 +35,7 @@ interface PageBlock {
   label: string
 }
 
-interface LoadedPage {
+export interface LoadedPage {
   url: string
   title: string
   image: string
@@ -51,6 +52,8 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
   const [loaded, setLoaded] = useState<LoadedPage | null>(null)
   const [image, setImage] = useState<Blob | null>(null)
   const [busy, setBusy] = useState<'page' | 'shot' | null>(null)
+  /** The block being captured, shimmering in the picker until it arrives. */
+  const [pending, setPending] = useState('')
   const [error, setError] = useState('')
   const [mode, setMode] = useState<Mode>('pick')
 
@@ -96,6 +99,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
   async function captureBlock(select: string) {
     if (!pageOptions.url) return
     setBusy('shot')
+    setPending(select)
     setError('')
     try {
       const res = await request('/api/shot', { ...pageOptions, select, margin: state.margin, style: 'none', scale: Math.min(state.scale, 3) })
@@ -107,6 +111,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
       setError(message(err))
     } finally {
       setBusy(null)
+      setPending('')
     }
   }
 
@@ -275,31 +280,28 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
     },
   ]
 
-  const status = busy === 'page' ? 'Loading the page…' : busy === 'shot' ? 'Capturing the block…' : ''
-
   const picker = (
     <div className="relative min-h-full px-6 pb-6" style={{ paddingTop: OVERLAY_CLEARANCE + 44 }}>
-      {loaded ? (
-        <PagePicker page={loaded} selected={selected} busy={busy !== null} onPick={(b) => void captureBlock(b.select)} />
+      {busy === 'page' ? (
+        <PageSkeleton />
+      ) : loaded ? (
+        <PagePicker page={loaded} selected={selected} pending={pending} busy={busy !== null} onPick={(b) => void captureBlock(b.select)} />
       ) : (
         <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
-          <p className="m-0 text-[14px] font-medium">{busy ? status : 'Paste a public page to start'}</p>
-          {!busy && <p className="m-0 max-w-[360px] text-[13px] text-mute">Enter a URL in the Page section, then click the block you want. It's captured along its own edges.</p>}
+          <p className="m-0 text-[14px] font-medium">Paste a public page to start</p>
+          <p className="m-0 max-w-[360px] text-[13px] text-mute">Enter a URL in the Page section, then click the block you want. It's captured along its own edges.</p>
           {error && <p className="m-0 max-w-[420px] text-[13px] text-warn">{error}</p>}
         </div>
       )}
       <AnimatePresence>
-        {loaded && (status || error) && (
+        {loaded && error && !busy && (
           <motion.div
-            className={clsx(
-              'fixed bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-panel px-4 py-2 text-[13px] shadow-frame ring-1 ring-line',
-              error && !status && 'text-warn',
-            )}
+            className="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-panel px-4 py-2 text-[13px] text-warn shadow-frame ring-1 ring-line"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0, transition: ENTER }}
             exit={{ opacity: 0, y: 8, transition: EXIT }}
           >
-            {status || error}
+            {error}
           </motion.div>
         )}
       </AnimatePresence>
@@ -333,7 +335,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
         ),
         empty: (
           <div className="flex size-full items-center justify-center p-6 text-center text-[13px] text-mute">
-            {busy === 'shot' ? 'Capturing the block…' : 'Pick a block of the page to frame it here.'}
+            {busy === 'shot' ? <BlockSkeleton /> : 'Pick a block of the page to frame it here.'}
           </div>
         ),
       }}
@@ -345,14 +347,17 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
  * The loaded page at the canvas's width, with its blocks over it. Hovering
  * outlines the smallest block under the pointer; clicking captures it.
  */
-function PagePicker({
+export function PagePicker({
   page,
   selected,
+  pending = '',
   busy,
   onPick,
 }: {
   page: LoadedPage
   selected: PageBlock | undefined
+  /** Select rule of a block being captured: it shimmers until the capture arrives. */
+  pending?: string
   busy: boolean
   onPick: (block: PageBlock) => void
 }) {
@@ -402,6 +407,12 @@ function PagePicker({
           </span>
         </div>
       )}
+      {page.blocks
+        .filter((b) => b.select === pending)
+        .slice(0, 1)
+        .map((b) => (
+          <div key={b.n} className="skeleton pointer-events-none absolute rounded-[4px] opacity-60" style={place(b)} />
+        ))}
       {hover && hover !== selected && (
         <div className="pointer-events-none absolute rounded-[4px] bg-accent/8 outline-2 outline-accent/50 outline-dashed" style={place(hover)}>
           <span className="absolute -top-6 left-0 rounded-[4px] bg-panel px-1.5 text-[11px] leading-5 whitespace-nowrap shadow-panel ring-1 ring-line">{hover.label}</span>
@@ -412,7 +423,7 @@ function PagePicker({
 }
 
 /** The API token, kept in this browser only (never in the state, links or history). */
-function useToken(): [string, (t: string) => void] {
+export function useToken(): [string, (t: string) => void] {
   const [token, setState] = useState(() => {
     try {
       return localStorage.getItem(TOKEN_KEY) ?? ''
