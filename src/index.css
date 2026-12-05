@@ -36,6 +36,16 @@
   --del-bg: #fbe9e7;
   --del-ink: #b3261e;
   --warn: #9a5b00;
+  /* Tools page glass: two soft glows behind translucent cards with a bright top edge. */
+  --glow-a: rgb(255 255 255 / 0.9);
+  --glow-b: rgb(214 210 200 / 0.55);
+  --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.48));
+  --glass-line: rgb(0 0 0 / 0.06);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 18px 36px -20px rgb(0 0 0 / 0.22);
+  --chip-bg: rgb(255 255 255 / 0.7);
+  --chip-line: rgb(0 0 0 / 0.07);
+  --hush: rgb(0 0 0 / 0.04);
 }
 
 :root[data-theme='dark'] {
@@ -63,6 +73,15 @@
   --del-bg: #3a1714;
   --del-ink: #ff9a8f;
   --warn: #e8b04b;
+  --glow-a: rgb(130 130 142 / 0.3);
+  --glow-b: rgb(160 136 116 / 0.16);
+  --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.065), rgb(255 255 255 / 0.02));
+  --glass-line: rgb(255 255 255 / 0.07);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 48px -24px rgb(0 0 0 / 0.9);
+  --chip-bg: rgb(255 255 255 / 0.06);
+  --chip-line: rgb(255 255 255 / 0.09);
+  --hush: rgb(255 255 255 / 0.04);
 }
 
 @theme inline {
@@ -86,6 +105,10 @@
   --color-del-bg: var(--del-bg);
   --color-del-ink: var(--del-ink);
   --color-warn: var(--warn);
+  --color-glass-line: var(--glass-line);
+  --color-chip: var(--chip-bg);
+  --color-chip-line: var(--chip-line);
+  --color-hush: var(--hush);
   /* Radius scale, multiples of 4. Containers are soft; anything nested inside a
      rounded container is proportionally a little rounder than it (radius about
      a third of the element's height), which reads nicer than strict concentric
@@ -323,4 +346,33 @@
   -webkit-mask: linear-gradient(#000 0 0), var(--groove) 0 0 / 100% 100% no-repeat;
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) exclude, var(--groove) 0 0 / 100% 100% no-repeat;
+}
+
+/* ---- tools page glass ---- */
+
+.home-backdrop {
+  background:
+    radial-gradient(900px 600px at 18% -10%, var(--glow-a), transparent 70%),
+    radial-gradient(700px 500px at 70% 110%, var(--glow-b), transparent 70%),
+    var(--app);
+}
+
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.glass-chip {
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-line);
+  box-shadow: var(--glass-edge);
+}
+
+/* A bento preview fades out toward the card's label at the bottom. */
+.preview-fade {
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, rgb(0 0 0 / 0.35) 72%, transparent 92%);
+  mask-image: linear-gradient(180deg, #000 30%, rgb(0 0 0 / 0.35) 72%, transparent 92%);
 }

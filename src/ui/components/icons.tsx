@@ -218,3 +218,10 @@ export const ArrowLeftIcon = (p: IconProps) => (
   </Stroke>
 )
 
+
+/** Opens something: an arrow pointing up and to the right. */
+export const ArrowUpRightIcon = (p: IconProps) => (
+  <Stroke size={16} {...p}>
+    <path d="M6 14 14 6M7.5 6H14v6.5" />
+  </Stroke>
+)
