@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import clsx from 'clsx'
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HISTORY_LIMIT } from '../core/history.ts'
 import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
 import { BounceScroll } from './components/BounceScroll.tsx'
@@ -8,6 +8,7 @@ import { IconButton, Toggle } from './components/controls.tsx'
 import { ArrowUpRightIcon, ChevronIcon, CloseIcon, SettingsIcon, TrashIcon } from './components/icons.tsx'
 import { Mark, Wordmark } from './components/Logo.tsx'
 import { Catalog } from './Catalog.tsx'
+import { BentoArt, BentoIcon } from './tools/bento.tsx'
 import { getTool, preloadTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
 import { useDismiss } from './useDismiss.ts'
@@ -89,13 +90,17 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
         className="grid auto-rows-[172px] grid-cols-2 gap-3 min-[960px]:auto-rows-[max(196px,calc((100dvh-96px)/3))] min-[960px]:grid-cols-4"
       >
         {TOOLS.map((tool) => {
-          const Preview = tool.Preview as ComponentType<{ state: unknown }> | undefined
           const lg = tool.size === 'lg'
           return (
             <motion.button
               // Hover lifts the card 4px so it reads as clickable; pressing settles
-              // it slightly. Motion only fires hover for mouse, not touch.
-              whileHover={{ y: -4, transition: LIFT }}
+              // it slightly. Motion only fires hover for mouse, not touch. The
+              // "rest" / "hover" variants also drive the art and icon inside.
+              initial="rest"
+              animate="rest"
+              whileHover="hover"
+              whileFocus="hover"
+              variants={{ rest: { y: 0, transition: LIFT }, hover: { y: -4, transition: LIFT } }}
               whileTap={{ ...TAP_LG, y: -2 }}
               transition={TAP_TRANSITION}
               key={tool.id}
@@ -108,15 +113,12 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
                 CARD_SPAN[tool.size ?? 'sm'],
               )}
             >
-              {/* The live preview sits in an inset tile below the icon row and fades out above the label. */}
-              <div
-                className="preview-fade pointer-events-none absolute inset-x-3 top-14 bottom-3 overflow-hidden rounded-pill"
-                aria-hidden="true"
-              >
-                {Preview && <Preview state={states[tool.id]} />}
+              {/* The live art floats on the glass and fades out above the label. */}
+              <div className="preview-fade pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                <BentoArt id={tool.id} state={states[tool.id]} />
               </div>
-              <span className="glass-chip absolute top-3.5 left-3.5 flex size-8 items-center justify-center rounded-[10px] text-ink backdrop-blur-sm">
-                <tool.Icon size={18} />
+              <span className="absolute top-3.5 left-3.5 flex size-8 items-center justify-center rounded-[10px] bg-chip text-ink shadow-[var(--glass-edge)] backdrop-blur-sm">
+                <BentoIcon id={tool.id} fallback={<tool.Icon size={18} />} />
               </span>
               <ArrowUpRightIcon className="absolute top-4 right-4 text-mute transition-colors duration-150 group-hover:text-ink" />
               <span className="absolute inset-x-4 bottom-4 block">

@@ -1,10 +1,10 @@
 import clsx from 'clsx'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import type { ToolId, ToolStateMap } from '../core/types.ts'
 import { SearchIcon } from './components/icons.tsx'
 import { BounceScroll } from './components/BounceScroll.tsx'
-import { MOVE, TAP, TAP_TRANSITION } from './motion.ts'
+import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from './motion.ts'
 import { CATALOG, preloadTool, TOOLS, type ToolDef } from './tools/registry.ts'
 
 const CATEGORIES = [
@@ -83,6 +83,8 @@ export function Catalog({
 }) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>('all')
+  // +1 when the new tab is to the right of the old one, -1 to the left.
+  const [direction, setDirection] = useState(1)
   const index = useMemo(() => buildIndex(), [])
   const results = useMemo(() => search(index, query), [index, query])
   const open = (e: Entry) =>
@@ -121,7 +123,10 @@ export function Catalog({
                 type="button"
                 role="tab"
                 aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  setDirection(tabs.findIndex((x) => x.id === t.id) >= tabs.findIndex((x) => x.id === tab) ? 1 : -1)
+                  setTab(t.id)
+                }}
                 whileTap={TAP}
                 transition={TAP_TRANSITION}
                 className={clsx(
@@ -156,25 +161,42 @@ export function Catalog({
             <p className="m-0 px-2 pt-3 text-[13px] text-mute">No tool matches "{query.trim()}".</p>
           )
         ) : (
-          CATEGORIES.filter((c) => tab === 'all' || tab === c.id).map((cat) => {
-            const tools = CATALOG.filter((t) => t.catalog?.category === cat.id)
-            const sections = [...new Set(tools.map((t) => t.catalog!.section))]
-            return sections.map((section) => {
-              const inSection = tools.filter((t) => t.catalog!.section === section)
-              return (
-                <div key={section}>
-                  <h3 className="m-0 flex justify-between px-2 pt-3.5 pb-1 text-[12px] font-semibold text-mute">
-                    {section}
-                    <span className="font-mono font-normal">{inSection.length}</span>
-                  </h3>
-                  <RowList
-                    entries={inSection.map((tool) => ({ tool, title: tool.name, subtitle: tool.description, haystack: '' }))}
-                    onOpen={open}
-                  />
-                </div>
-              )
-            })
-          })
+          // Switching tabs slides the old list out and the new one in, toward the
+          // side of the clicked tab.
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.div
+              key={tab}
+              custom={direction}
+              variants={{
+                enter: (d: number) => ({ opacity: 0, x: d * 24 }),
+                shown: { opacity: 1, x: 0, transition: ENTER },
+                leave: (d: number) => ({ opacity: 0, x: d * -24, transition: EXIT }),
+              }}
+              initial="enter"
+              animate="shown"
+              exit="leave"
+            >
+              {CATEGORIES.filter((c) => tab === 'all' || tab === c.id).map((cat) => {
+                const tools = CATALOG.filter((t) => t.catalog?.category === cat.id)
+                const sections = [...new Set(tools.map((t) => t.catalog!.section))]
+                return sections.map((section) => {
+                  const inSection = tools.filter((t) => t.catalog!.section === section)
+                  return (
+                    <div key={section}>
+                      <h3 className="m-0 flex justify-between px-2 pt-3.5 pb-1 text-[12px] font-semibold text-mute">
+                        {section}
+                        <span className="font-mono font-normal">{inSection.length}</span>
+                      </h3>
+                      <RowList
+                        entries={inSection.map((tool) => ({ tool, title: tool.name, subtitle: tool.description, haystack: '' }))}
+                        onOpen={open}
+                      />
+                    </div>
+                  )
+                })
+              })}
+            </motion.div>
+          </AnimatePresence>
         )}
       </BounceScroll>
     </section>
