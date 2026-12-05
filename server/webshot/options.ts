@@ -57,7 +57,8 @@ export const CAPTURE_FIELDS = {
     .string()
     .default('auto')
     .describe(
-      'What to capture. "auto" (URL #anchor, else GitHub issue body, else the main article), "page", "viewport", "#id", ' +
+      'What to capture. "auto" (URL #anchor, else GitHub issue body, else the main article, else the biggest block on the first screen), ' +
+        '"page", "viewport", "box:x,y,width,height" (any area, CSS px), "#id", ' +
         '"github:issue-body", "github:title", "github:comment:N" (1 = issue body), "text:words in the block", ' +
         '"block:N" (from list_webpage_blocks), or a CSS selector ("css:..." or plain). Matches are widened to the bordered box around them.',
     ),

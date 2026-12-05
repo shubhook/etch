@@ -68,11 +68,12 @@ Generated keys and secrets are returned to the agent and not stored anywhere.
 
 ## Webpage capture API
 
-`api/shot.ts`, `api/blocks.ts` and `api/mcp.ts` load a public page in headless Chromium, pick one block of it, crop along that block's own border and draw it in the Screenshot tool's frame. The Webpage shot tool is the same thing with a picker: it shows the loaded page, you click a block, and it opens in the Screenshot frame. Its Export tab has the matching cURL call. `/api/blocks` also takes `"image": true` for the picker, which returns a JPEG of the page; the MCP tool leaves it out. A block is picked by rule, with no AI:
+`api/shot.ts`, `api/blocks.ts` and `api/mcp.ts` load a public page in headless Chromium, pick one block of it, crop along that block's own border and draw it in the Screenshot tool's frame. The Webpage shot tool is the same thing with a picker: it shows the loaded page, you click a block (or drag to draw any area), and it opens in the Screenshot frame. Its Export tab has the matching cURL call. `/api/blocks` also takes `"image": true` for the picker, which returns a JPEG of the page; the MCP tool leaves it out. Blocks are boxes that draw themselves (border, shadow or background), semantic boxes (sections, articles, figures, code, tables, media, list items, forms) and containers that open with a heading. A block is picked by rule, with no AI:
 
 | `select` | Picks |
 | --- | --- |
-| `auto` (default) | The URL's `#anchor` (e.g. `#issuecomment-123`, `#L10`), else the GitHub issue body, else the page's `article` |
+| `auto` (default) | The URL's `#anchor` (e.g. `#issuecomment-123`, `#L10`), else the GitHub issue body, else the page's `article`, else the biggest block on the first screen, else the first screen |
+| `box:x,y,width,height` | That area of the page, in CSS px; works on any page |
 | `#id` | That element |
 | `github:issue-body`, `github:title`, `github:comment:N` | GitHub presets; comment 1 is the issue body |
 | `text:some words` | The block around the first match |

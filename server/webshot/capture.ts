@@ -48,7 +48,8 @@ export async function capture(req: CaptureRequest): Promise<CaptureResult> {
       label = rule === 'page' ? 'Whole page' : 'Visible area'
     } else {
       if (!found.target) throw new SelectError(found.error ?? 'Nothing selected', found.blocks)
-      box = withMargin(found.target.box, req.margin, found.page)
+      // A dragged area (box:...) is taken exactly as drawn.
+      box = withMargin(found.target.box, rule.startsWith('box:') ? 0 : req.margin, found.page)
       // A rule the caller wrote (github:..., text:..., #id) is kept; "auto" reports what it found.
       select = rule === 'auto' ? found.target.select : rule
       label = found.target.label

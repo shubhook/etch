@@ -32,9 +32,13 @@ export interface InspectResult {
 }
 
 /**
- * Lists the visible content blocks (bordered or shadowed boxes, code blocks,
- * tables, articles) and resolves a select rule to one of them. Rules:
- * - "auto": the URL's #anchor, else a site preset (GitHub issue body), else the main article
+ * Lists the visible content blocks and resolves a select rule to one of them.
+ * A block is a box that draws itself (border, shadow, background), a semantic
+ * box (section, article, figure, code, table, media, list item, form), or a
+ * container that opens with a heading. Rules:
+ * - "auto": the URL's #anchor, else a site preset (GitHub issue body), else the
+ *   main article, else the biggest block on the first screen, else the visible area
+ * - "box:x,y,width,height": that area of the page, in CSS px (any page, any area)
  * - "#id" or "anchor:id": that element
  * - "github:issue-body", "github:title", "github:comment:N" (1 = the issue body)
  * - "text:Some words": the block around the first match
@@ -45,6 +49,7 @@ export interface InspectResult {
  */
 export function inspectPage(args: { rule: string; hash: string }): InspectResult {
   const MIN_W = 160
+  const MAX_BLOCKS = 200
   const MIN_H = 32
   const docW = document.documentElement.scrollWidth
   const docH = document.documentElement.scrollHeight
@@ -143,26 +148,41 @@ export function inspectPage(args: { rule: string; hash: string }): InspectResult
   }
 
   // ---- the block list ----
+  const SEMANTIC = /^(PRE|TABLE|ARTICLE|FIGURE|BLOCKQUOTE|SECTION|ASIDE|FORM|LI|HEADER|FOOTER|NAV|IMG|PICTURE|VIDEO|CANVAS|IFRAME|svg)$/
+  /** Paints a box of its own: a background color or image (gradients included). */
+  const painted = (el: Element) => {
+    const cs = getComputedStyle(el)
+    return !clear(cs.backgroundColor) || (cs.backgroundImage !== 'none' && cs.backgroundImage !== '')
+  }
+  /** A block-level box whose first or second child is a heading: a section of the page. */
+  const headed = (el: Element) => {
+    if (getComputedStyle(el).display.startsWith('inline')) return false
+    const kids = [...el.children].slice(0, 2)
+    return kids.some((k) => /^H[1-4]$/.test(k.tagName) || k.getAttribute('role') === 'heading')
+  }
   const isCandidate = (el: Element) => {
     if (!visible(el)) return false
     const b = pageBox(el)
     if (b.width < 200 || b.height < 40 || tooBig(b)) return false
+    // Off to the side (closed menus, carousel slides out of view).
+    if (b.x + b.width <= 0 || b.x >= docW) return false
     const pos = getComputedStyle(el).position
     if (pos === 'fixed' || pos === 'sticky') return false
-    return framed(el) || /^(PRE|TABLE|ARTICLE|FIGURE|BLOCKQUOTE)$/.test(el.tagName)
+    return framed(el) || SEMANTIC.test(el.tagName) || painted(el) || headed(el)
   }
   const found: Element[] = []
   for (const el of document.body.querySelectorAll('*')) if (isCandidate(el)) found.push(el)
+  const foundSet = new Set(found)
   // A box that fills its framed parent (within 4px) is the same block twice: keep the outer one.
   const same = (a: Box, b: Box) =>
     Math.abs(a.x - b.x) <= 4 && Math.abs(a.y - b.y) <= 4 && Math.abs(a.width - b.width) <= 8 && Math.abs(a.height - b.height) <= 8
   const kept = found.filter((el) => {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-      if (found.includes(p)) return !same(pageBox(el), pageBox(p))
+      if (foundSet.has(p)) return !same(pageBox(el), pageBox(p))
     }
     return true
   })
-  const blocks: Block[] = kept.slice(0, 80).map((el) => ({ ...pageBox(el), select: ruleFor(el), label: labelFor(el), tag: el.tagName.toLowerCase() }))
+  const blocks: Block[] = kept.slice(0, MAX_BLOCKS).map((el) => ({ ...pageBox(el), select: ruleFor(el), label: labelFor(el), tag: el.tagName.toLowerCase() }))
 
   // ---- the rule ----
   const pick = (el: Element | null): Element | null => {
@@ -202,7 +222,14 @@ export function inspectPage(args: { rule: string; hash: string }): InspectResult
       el = anchor ? pick(byId(anchor) ?? (line ? byId(`LC${line[1]}`) : null)) : null
       if (!el && location.hostname === 'github.com') el = pick(githubComments()[0] ?? null)
       if (!el) el = pick(document.querySelector('main article, article, [role=main] article'))
-      if (!el) error = 'auto found no anchor, preset or article; pick a block'
+      if (!el) {
+        // Any other page: the biggest block that starts on the first screen
+        // (usually the hero), else the visible area itself.
+        const first = blocks.filter((b) => b.y < innerHeight).sort((a, b) => b.width * b.height - a.width * a.height)[0]
+        const box = first ?? { x: 0, y: scrollY, width: innerWidth, height: innerHeight }
+        const select = first?.select ?? `box:0,${Math.round(scrollY)},${innerWidth},${innerHeight}`
+        return { page: { width: docW, height: docH }, blocks, target: { box, select, label: first?.label ?? 'Visible area' }, error: null }
+      }
     } else if (rule.startsWith('#') || rule.startsWith('anchor:')) {
       const id = rule.replace(/^anchor:|^#/, '')
       el = pick(byId(id))
@@ -222,6 +249,17 @@ export function inspectPage(args: { rule: string; hash: string }): InspectResult
       const text = rule.slice(5).trim()
       el = text ? pick(byText(text)) : null
       if (!el) error = `No visible text matches "${text}"`
+    } else if (rule.startsWith('box:')) {
+      const [x, y, width, height] = rule.slice(4).split(',').map(Number)
+      if (![x, y, width, height].every(Number.isFinite) || width < 1 || height < 1) {
+        error = `"${rule}" is not an area; write box:x,y,width,height in CSS px`
+      } else {
+        // Clamped to the page, so the capture never reaches past its edges.
+        const left = Math.min(Math.max(0, x), docW - 1)
+        const top = Math.min(Math.max(0, y), docH - 1)
+        const box = { x: left, y: top, width: Math.min(width, docW - left), height: Math.min(height, docH - top) }
+        return { page: { width: docW, height: docH }, blocks, target: { box, select: rule, label: 'Selected area' }, error: null }
+      }
     } else if (rule.startsWith('block:')) {
       const n = Number(rule.slice(6))
       const b = blocks[n - 1]
