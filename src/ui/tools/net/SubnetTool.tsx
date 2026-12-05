@@ -16,7 +16,7 @@ import {
   type Cidr,
 } from '../../../core/net/ip.ts'
 import { SUBNET_MODES, type SubnetState } from '../../../core/types.ts'
-import { Slider, SwatchList, Toggle } from '../../components/controls.tsx'
+import { mainFieldClass, Slider, SwatchList, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
 import { Glyph, optionSection, Stat } from '../text/kit.tsx'
@@ -127,7 +127,7 @@ export function SubnetTool({ state, onChange }: ToolProps<'subnet'>) {
         placeholder={isCidr ? '192.168.1.0/24' : '10.0.0.5 - 10.0.0.70'}
         spellCheck={false}
         autoComplete="off"
-        className="h-12 w-full rounded-float border border-line bg-panel px-4 font-mono text-[15px] outline-none focus:border-mute/50"
+        className={clsx(mainFieldClass, 'border-line outline-none focus:border-mute/50')}
       />
       <p className="m-0 text-[12px] leading-relaxed text-mute">
         {isCidr
@@ -256,7 +256,7 @@ function BitBar({ cidr }: { cidr: Cidr }) {
             <div className="flex w-full gap-px">
               {Array.from({ length: 8 }, (_, i) => {
                 const n = octet * 8 + i
-                return <span key={n} className={clsx('h-4 min-w-0 flex-1 rounded-[3px]', n < cidr.prefix ? 'bg-primary' : 'border border-line bg-panel')} />
+                return <span key={n} className={clsx('h-4 min-w-0 flex-1 rounded-[4px]', n < cidr.prefix ? 'bg-primary' : 'border border-line bg-panel')} />
               })}
             </div>
             <span className="font-mono text-[12px] tabular-nums">{value}</span>

@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useId, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
-import { ActivePill, IconButton } from './controls.tsx'
+import { ActivePill, IconButton, segmentClass, segmentedClass } from './controls.tsx'
 import { ChevronIcon, CloseIcon, SidebarIcon } from './icons.tsx'
 
 export interface PanelSection {
@@ -73,8 +73,8 @@ export function SettingsPanel({
         className,
       )}
     >
-      <div className={clsx('flex shrink-0 items-center justify-between gap-1 pt-2 pr-2', header ? 'pl-2' : 'pl-4')}>
-        {header ?? <h2 className="m-0 text-[15px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>}
+      <div className={clsx('flex h-header shrink-0 items-center justify-between gap-1 pr-1.5', header ? 'pl-2' : 'pl-4')}>
+        {header ?? <h2 className="m-0 text-[14px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>}
         <IconButton
           label={closeMode ? `Close ${title.toLowerCase()} panel` : `Hide ${title.toLowerCase()} panel`}
           onClick={onCollapse}
@@ -84,7 +84,7 @@ export function SettingsPanel({
       </div>
 
       {useTabs && (
-        <div role="tablist" className="mx-4 mt-3 flex shrink-0 gap-1 rounded-float bg-sunken p-1">
+        <div role="tablist" className={clsx(segmentedClass, 'mx-4 mt-2 shrink-0')}>
           {tabs.map((t) => (
             <motion.button
               whileTap={TAP}
@@ -94,9 +94,7 @@ export function SettingsPanel({
               type="button"
               aria-selected={t === tab}
               onClick={() => setTab(t)}
-              className={clsx(
-                'group relative h-9 flex-1 rounded-control text-[13px] font-medium',
-              )}
+              className={segmentClass}
             >
               {t === tab && <ActivePill group={pillGroup} />}
               <span className={clsx('relative transition-colors duration-200 ease-in-out', t === tab ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
@@ -113,14 +111,14 @@ export function SettingsPanel({
           const bodyId = `section-${section.id}`
           return (
             <section key={section.id}>
-              <h3 className="m-0 flex h-8 items-center gap-1">
+              <h3 className="m-0 flex h-control items-center gap-1">
                 {/* The chevron sits right after the title, not in the far corner. */}
                 <button
                   type="button"
                   aria-expanded={open}
                   aria-controls={bodyId}
                   onClick={() => setOpenState((s) => ({ ...s, [section.id]: !open }))}
-                  className="group flex h-8 min-w-0 items-center gap-1 text-left text-[13px] font-semibold"
+                  className="group flex h-control min-w-0 items-center gap-1 text-left text-[13px] font-semibold"
                 >
                   <span className="truncate">{section.title}</span>
                   <Chevron open={open} />

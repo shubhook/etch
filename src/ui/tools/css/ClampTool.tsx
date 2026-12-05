@@ -45,7 +45,7 @@ export function ClampTool({ state, onChange }: ToolProps<'clamp'>) {
                 Fluid heading
               </motion.span>
             ) : (
-              <motion.span className="block h-10 rounded-control bg-primary" initial={false} animate={{ width: size }} transition={SLIDE} />
+              <motion.span className="block h-bar rounded-control bg-primary" initial={false} animate={{ width: size }} transition={SLIDE} />
             )}
           </div>
           <PreviewHeading meta="size by viewport width">Curve</PreviewHeading>

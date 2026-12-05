@@ -122,11 +122,14 @@ export function Stage({
   )
 }
 
-/** Canvas-wide actions only: zoom and fit. */
+/**
+ * Canvas-wide actions only: zoom and fit. A 36px floating bar: 32px buttons
+ * with 2px padding; the hairline is an inset ring so it takes no room.
+ */
 export function ZoomToolbar({ zoom }: { zoom: Zoom }) {
   const pct = `${Math.round(zoom.scale * 100)}%`
   return (
-    <div className="flex h-11 items-center gap-1 rounded-float border border-line bg-panel p-1 shadow-panel">
+    <div className="flex h-bar items-center gap-0.5 rounded-float bg-panel p-0.5 shadow-panel ring-1 ring-line ring-inset">
       <IconButton label="Zoom out" onClick={zoom.zoomOut}>
         <MinusIcon />
       </IconButton>
@@ -136,7 +139,7 @@ export function ZoomToolbar({ zoom }: { zoom: Zoom }) {
         type="button"
         onClick={zoom.actual}
         title="Actual size"
-        className="h-9 min-w-16 rounded-control px-2 font-mono text-xs tabular-nums text-mute hover:bg-sunken hover:text-ink"
+        className="hit h-control min-w-16 rounded-control px-2 font-mono text-[13px] tabular-nums text-mute hover:bg-sunken hover:text-ink"
       >
         {pct}
       </motion.button>

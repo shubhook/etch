@@ -145,7 +145,7 @@ function Side({
 
   return (
     <div className={clsx('flex min-w-0 flex-col', divider && 'border-l border-line')}>
-      <div className="flex h-10 items-center justify-between pr-1 pl-3">
+      <div className="flex h-bar items-center justify-between pr-0.5 pl-3">
         <span className="text-[13px] font-semibold">{title}</span>
         {onFormat && (
           <Button variant="ghost" onClick={onFormat} disabled={!!error}>
@@ -172,7 +172,7 @@ function Side({
         )}
       />
       {error && (
-        <p className="m-0 px-3 py-2 text-xs text-del-ink">
+        <p className="m-0 px-3 py-2 text-[12px] leading-4 text-del-ink">
           {error.line !== undefined && `Line ${error.line}, col ${error.column}: `}
           {error.message}
         </p>

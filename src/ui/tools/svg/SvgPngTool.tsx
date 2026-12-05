@@ -4,7 +4,7 @@ import { forImage, svgSize, trySvg } from '../../../core/svg/svg.ts'
 import { exportBaseName, type SvgPngState } from '../../../core/types.ts'
 import { safeColor } from '../../../core/color/color.ts'
 import { ColorField } from '../../components/ColorField.tsx'
-import { Button, NumberInput, Readout, Row, Toggle } from '../../components/controls.tsx'
+import { NumberInput, Readout, Row, Segmented, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import { n } from '../design/kit.tsx'
 import type { ToolProps } from '../types.ts'
@@ -74,15 +74,14 @@ export function SvgPngTool({ state, onChange }: ToolProps<'svgpng'>) {
                 <NumberInput id="svgpng-w" value={state.width} min={1} max={MAX} unit="px" onChange={(v) => set('width', Math.round(v))} />
               </Row>
               {natural && (
-                <Row label="Scale">
-                  <div className="flex gap-1">
-                    {SCALES.map((k) => (
-                      <Button key={k} variant="ghost" className="flex-1 px-0 font-mono" onClick={() => set('width', Math.min(MAX, Math.round(natural.width * k)))}>
-                        {k}x
-                      </Button>
-                    ))}
-                  </div>
-                </Row>
+                // Full width: four 48px+ options don't fit the Row's control column.
+                // The current width selects its scale, if it is one.
+                <Segmented
+                  label="Scale"
+                  value={String(SCALES.find((k) => Math.min(MAX, Math.round(natural.width * k)) === state.width) ?? '')}
+                  options={SCALES.map((k) => ({ value: String(k), label: `${k}x` }))}
+                  onChange={(k) => set('width', Math.min(MAX, Math.round(natural.width * Number(k))))}
+                />
               )}
               {natural && <Readout label="SVG size" value={`${n(natural.width)} × ${n(natural.height)}`} />}
               {tooBig && <p className="m-0 text-[12px] text-del-ink">That's more than browsers can draw (about 16.7 million pixels). Pick a smaller width.</p>}

@@ -210,7 +210,7 @@ function SettingsMenu({
                 setOpen(false)
                 onOpenHistory()
               }}
-              className="flex h-9 w-full items-center justify-between rounded-control text-left text-[13px] text-mute hover:text-ink"
+              className="flex h-control w-full items-center justify-between rounded-control text-left text-[13px] text-mute hover:text-ink"
             >
               History
               <span className="flex items-center gap-1 text-[12px] tabular-nums">
@@ -248,7 +248,7 @@ function HistoryDialog({ history, onOpen, onClose }: { history: HistoryApi; onOp
         exit={{ opacity: 0, y: 8, scale: 0.98, transition: EXIT }}
         className="flex max-h-[70dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-shell border border-line bg-panel shadow-frame"
       >
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
+        <div className="flex h-header shrink-0 items-center justify-between border-b border-line pr-2 pl-4">
           <h2 id="history-heading" className="m-0 text-[14px] font-semibold">
             History <span className="ml-2 text-[12px] font-normal text-mute">{history.items.length} saved</span>
           </h2>
@@ -299,7 +299,7 @@ function HistoryRow({ item, onOpen, onDelete }: { item: HistoryItem; onOpen: Ope
         type="button"
         onClick={() => onOpen(item.tool, item.state, item.asset)}
         onPointerEnter={() => preloadTool(item.tool)}
-        className="grid h-10 min-w-0 flex-1 cursor-pointer grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-float px-3 text-left"
+        className="grid h-bar min-w-0 flex-1 cursor-pointer grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-float px-3 text-left"
       >
         <tool.Icon size={18} />
         <span className="min-w-0 truncate text-[13px]">
@@ -316,7 +316,7 @@ function HistoryRow({ item, onOpen, onDelete }: { item: HistoryItem; onOpen: Ope
         aria-label={`Delete ${summary}`}
         title="Delete"
         onClick={onDelete}
-        className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-control text-mute opacity-0 group-hover:opacity-100 hover:bg-del-bg hover:text-del-ink focus-visible:opacity-100"
+        className="hit mr-0.5 flex size-control shrink-0 items-center justify-center rounded-control text-mute opacity-0 group-hover:opacity-100 hover:bg-del-bg hover:text-del-ink focus-visible:opacity-100"
       >
         <TrashIcon />
       </motion.button>

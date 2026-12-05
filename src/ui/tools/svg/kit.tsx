@@ -12,7 +12,7 @@ import { svgDataUri, trySvg } from '../../../core/svg/svg.ts'
 import { ICON_FONTS, ICON_SOURCES, SVG_BACKDROPS, type FaviconState } from '../../../core/types.ts'
 import type { ZipEntry } from '../../../core/zip.ts'
 import { ColorField } from '../../components/ColorField.tsx'
-import { Button, Row, Select, Slider, TextInput } from '../../components/controls.tsx'
+import { Button, Row, Select, Slider, SwatchList, TextInput } from '../../components/controls.tsx'
 import { CHECKER } from '../../components/ColorField.tsx'
 import type { PanelSection } from '../../components/SettingsPanel.tsx'
 import { optionSection } from '../text/kit.tsx'
@@ -35,21 +35,16 @@ export function backdropSection(value: Backdrop, onChange: (v: Backdrop) => void
     title: 'Background',
     controls: 1,
     content: (
-      <div role="radiogroup" aria-label="Preview background" className="-mx-2 flex flex-col">
-        {SVG_BACKDROPS.map((b) => (
-          <button
-            key={b}
-            type="button"
-            role="radio"
-            aria-checked={value === b}
-            onClick={() => onChange(b)}
-            className={`flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium ${value === b ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink'}`}
-          >
-            <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={BACKDROP_STYLE[b]} />
-            {BACKDROP_NAME[b]}
-          </button>
-        ))}
-      </div>
+      <SwatchList
+        label="Preview background"
+        value={value}
+        onChange={onChange}
+        options={SVG_BACKDROPS.map((b) => ({
+          value: b,
+          name: BACKDROP_NAME[b],
+          swatch: <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={BACKDROP_STYLE[b]} />,
+        }))}
+      />
     ),
   }
 }

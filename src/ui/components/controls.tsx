@@ -1,6 +1,8 @@
 // Panel controls. Rows use a fixed 96px label column plus a control column,
-// except numeric values, which use the inline Slider. All interactive controls
-// are at least 36px tall.
+// except numeric values, which use the inline Slider. Size scale (2px grid):
+// every control is `h-control` (32px, the cap); anything nested inside one is
+// `h-inner` (28px). On touch screens `.hit` (index.css) widens the hit area to
+// 44px without changing how the control looks.
 
 import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
@@ -10,7 +12,7 @@ import type { ReactNode } from 'react'
 
 export function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-9 grid-cols-[96px_minmax(0,1fr)] items-center gap-2">
+    <div className="grid min-h-control grid-cols-[96px_minmax(0,1fr)] items-center gap-2">
       {htmlFor ? (
         <label htmlFor={htmlFor} className="truncate text-[13px] text-mute">
           {label}
@@ -23,8 +25,15 @@ export function Row({ label, htmlFor, children }: { label: string; htmlFor?: str
   )
 }
 
-const fieldClass =
-  'h-9 w-full rounded-control border border-line bg-sunken px-3 text-[13px] outline-none focus:border-mute/50 focus:bg-panel'
+export const fieldClass =
+  'h-control w-full rounded-control border border-line bg-sunken px-3 text-[13px] outline-none focus:border-mute/50 focus:bg-panel'
+
+/**
+ * The main input at the top of a tool (URL, CIDR, pattern, mode): 36px, 14px
+ * mono, up to 640px wide. Add the border color and focus style at the use site
+ * (an invalid value tints the border).
+ */
+export const mainFieldClass = 'h-bar w-full max-w-[640px] rounded-float border bg-panel px-3 font-mono text-[14px]'
 
 export { Select } from './Select.tsx'
 
@@ -131,26 +140,36 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       onClick={(e) => onChange(!checked, e.currentTarget.lastElementChild as HTMLElement)}
-      className="group flex h-9 w-full items-center justify-between rounded-control text-left text-[13px] text-mute hover:text-ink"
+      className="group flex h-control w-full items-center justify-between rounded-control text-left text-[13px] text-mute hover:text-ink"
     >
       {label}
       <span
         aria-hidden="true"
         className={clsx(
-          'flex h-6 w-10 shrink-0 items-center rounded-float p-1 transition-colors duration-150 ease-out',
+          'flex h-[18px] w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 ease-out',
           checked ? 'raised-primary bg-primary' : 'bg-fill',
         )}
       >
         <motion.span
-          className="size-4 rounded-control bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)]"
+          className="size-3.5 rounded-full bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)]"
           initial={false}
-          animate={{ x: checked ? 16 : 0 }}
+          animate={{ x: checked ? 14 : 0 }}
           transition={MOVE}
         />
       </span>
     </button>
   )
 }
+
+/**
+ * Outer track of a segmented group (also the settings panel's tab bar). The
+ * hairline is an inset ring rather than a border so 2px padding + 28px options
+ * land exactly on 32px.
+ */
+export const segmentedClass = 'flex h-control rounded-control bg-sunken p-0.5 ring-1 ring-line ring-inset'
+/** One option inside it: 28px, split evenly, at least 48px wide. */
+export const segmentClass =
+  'group relative h-inner min-w-12 flex-1 rounded-inner px-2 text-[13px] font-medium'
 
 export function Segmented<T extends string>({
   value,
@@ -165,7 +184,7 @@ export function Segmented<T extends string>({
 }) {
   const group = useId()
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-9 rounded-float border border-line bg-sunken p-1">
+    <div role="radiogroup" aria-label={label} className={segmentedClass}>
       {options.map((o) => (
         <motion.button
           whileTap={TAP}
@@ -175,9 +194,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className={clsx(
-            'group relative flex-1 rounded-control px-2 text-[13px] font-medium',
-          )}
+          className={segmentClass}
         >
           {o.value === value && <ActivePill group={group} />}
           {/* The label recolors over the same 200ms the pill slides. */}
@@ -202,7 +219,7 @@ export function Button({
       type="button"
       {...rest}
       className={clsx(
-        'inline-flex h-9 items-center justify-center gap-2 rounded-control px-3 text-[13px] disabled:opacity-40',
+        'hit inline-flex h-control min-w-16 max-w-[200px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3 text-[13px] disabled:opacity-40',
         variant === 'primary' && 'raised-primary bg-primary font-medium text-on-primary hover:bg-primary-hover',
         variant === 'default' && 'raised border border-line bg-panel font-medium hover:bg-sunken',
         variant === 'ghost' && 'text-mute hover:bg-sunken hover:text-ink',
@@ -226,7 +243,7 @@ export function IconButton({
       title={label}
       {...rest}
       className={clsx(
-        'inline-flex size-9 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink disabled:opacity-40',
+        'hit inline-flex size-control shrink-0 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink disabled:opacity-40',
         className,
       )}
     />
@@ -236,7 +253,7 @@ export function IconButton({
 /** Read-only key/value line for measurements in the Export section. */
 export function Readout({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="grid min-h-7 grid-cols-[96px_minmax(0,1fr)] items-center gap-2 text-[13px]">
+    <div className="grid min-h-inner grid-cols-[96px_minmax(0,1fr)] items-center gap-2 text-[13px]">
       <span className="text-mute">{label}</span>
       <span className="font-mono tabular-nums">{value}</span>
     </div>
@@ -244,7 +261,7 @@ export function Readout({ label, value }: { label: string; value: ReactNode }) {
 }
 
 /**
- * Numeric control, after sombra.design: one 36px track that fills left to
+ * Numeric control, after sombra.design: one 32px track that fills left to
  * right with the value. The label sits inside the track on the left, the value
  * on the right. A native range input covers the track for pointer and keyboard.
  */
@@ -269,7 +286,7 @@ export function Slider({
 }) {
   const pct = max === min ? 0 : ((value - min) / (max - min)) * 100
   return (
-    <div className="group relative h-9 overflow-hidden rounded-control bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+    <div className="group relative h-control overflow-hidden rounded-control bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
       {/* The fill is a full-width layer slid left by the unfilled share, so value
           changes animate on transform only (a short, interruptible transition
           that glides between steps while dragging). The marker rides its edge. */}
@@ -307,23 +324,32 @@ export function Slider({
 
 /**
  * Single-choice list, after sombra.design's layer list: 32px rows with a 16px
- * swatch and the name. The selected row gets a soft fill. Used for colors and
- * code themes; rows stay one height whatever the name length.
+ * swatch and the name. The selected row gets a soft fill. Used for colors,
+ * code themes and presets; rows stay one height whatever the name length.
+ *
+ * `actions` makes it a list of one-shot buttons instead of a radio group (e.g.
+ * presets that apply several values at once, with no single "selected" one);
+ * `value` then only highlights a row if it matches. `swatches={false}` drops the
+ * leading square for text-only rows.
  */
 export function SwatchList<T extends string>({
   label,
   value,
   options,
   onChange,
+  actions = false,
+  swatches = true,
 }: {
   label: string
-  value: T
+  value?: T | null
   /** `swatch` replaces the default color square, e.g. a theme's colors. */
-  options: { value: T; name: string; swatch?: ReactNode; hint?: string }[]
+  options: { value: T; name: string; swatch?: ReactNode; hint?: ReactNode; title?: string }[]
   onChange: (value: T) => void
+  actions?: boolean
+  swatches?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="-mx-2 flex flex-col">
+    <div role={actions ? 'group' : 'radiogroup'} aria-label={label} className="-mx-2 flex flex-col">
       {options.map((o) => {
         const selected = o.value === value
         return (
@@ -332,17 +358,16 @@ export function SwatchList<T extends string>({
             transition={TAP_TRANSITION}
             key={o.value}
             type="button"
-            role="radio"
-            aria-checked={selected}
+            title={o.title}
+            {...(actions ? {} : { role: 'radio', 'aria-checked': selected })}
             onClick={() => onChange(o.value)}
             className={clsx(
-              'flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium',
+              'flex h-control shrink-0 items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium',
               selected ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
             )}
           >
-            {o.swatch ?? (
-              <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />
-            )}
+            {swatches &&
+              (o.swatch ?? <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />)}
             <span className="min-w-0 flex-1 truncate">{o.name}</span>
             {o.hint && <span className="shrink-0 font-mono text-[12px] text-mute tabular-nums">{o.hint}</span>}
           </motion.button>
@@ -362,7 +387,7 @@ export function ActivePill({ group }: { group: string }) {
     <motion.span
       layoutId={`active-pill-${group}`}
       transition={MOVE}
-      className="raised-primary absolute inset-0 rounded-control bg-primary"
+      className="raised-primary absolute inset-0 rounded-inner bg-primary"
       aria-hidden="true"
     />
   )

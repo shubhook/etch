@@ -7,7 +7,6 @@ export function CopyButton({ text, label = 'Copy', what }: { text: string; label
   return (
     <Button
       variant="ghost"
-      className="h-8 shrink-0 px-2 text-[12px]"
       onClick={() =>
         copyTextToClipboard(text).then(
           () => toast.success(`${what} copied`),

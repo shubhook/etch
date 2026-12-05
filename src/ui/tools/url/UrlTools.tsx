@@ -1,9 +1,8 @@
-import clsx from 'clsx'
 import { useMemo } from 'react'
 import { githubKindLabel, parseGithubUrl } from '../../../core/url/github.ts'
 import { buildQuery, buildUtmUrl, cleanUrls, parseUrl, queryEntries, queryToObject, readUtm, UTM_FIELDS, type UtmField } from '../../../core/url/url.ts'
 import { ARRAY_FORMATS, CLEAN_MODES, QUERY_MODES, type ArrayFormat, type QueryState, type UrlCleanState, type UtmState } from '../../../core/types.ts'
-import { Button, Readout, Row, Segmented, TextInput, Toggle } from '../../components/controls.tsx'
+import { Button, Readout, Row, Segmented, SwatchList, TextInput, Toggle } from '../../components/controls.tsx'
 import type { PanelSection } from '../../components/SettingsPanel.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
@@ -19,22 +18,14 @@ function examplesSection(title: string, items: { name: string; value: string }[]
     title,
     controls: 1,
     content: (
-      <div className="-mx-2 flex flex-col">
-        {items.map((x) => (
-          <button
-            key={x.value}
-            type="button"
-            onClick={() => onPick(x.value)}
-            title={x.value}
-            className={clsx(
-              'flex h-8 items-center rounded-float px-2 text-left text-[13px] font-medium',
-              current === x.value ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
-            )}
-          >
-            <span className="min-w-0 flex-1 truncate">{x.name}</span>
-          </button>
-        ))}
-      </div>
+      <SwatchList
+        actions
+        swatches={false}
+        label={title}
+        value={current}
+        onChange={onPick}
+        options={items.map((x) => ({ value: x.value, name: x.name, title: x.value }))}
+      />
     ),
   }
 }
@@ -353,24 +344,18 @@ export function UtmTool({ state, onChange }: ToolProps<'utm'>) {
           title: 'Source and medium',
           controls: 1,
           content: (
-            <div className="-mx-2 flex flex-col">
-              {UTM_PRESETS.map((p) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  onClick={() => onChange({ ...state, source: p.source, medium: p.medium })}
-                  className={clsx(
-                    'flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium',
-                    state.source === p.source && state.medium === p.medium ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                  <span className="shrink-0 font-mono text-[12px]">
-                    {p.source} / {p.medium}
-                  </span>
-                </button>
-              ))}
-            </div>
+            // Presets fill source and medium; the matching one stays highlighted.
+            <SwatchList
+              actions
+              swatches={false}
+              label="Source and medium"
+              value={UTM_PRESETS.find((p) => state.source === p.source && state.medium === p.medium)?.name}
+              onChange={(name) => {
+                const p = UTM_PRESETS.find((x) => x.name === name)
+                if (p) onChange({ ...state, source: p.source, medium: p.medium })
+              }}
+              options={UTM_PRESETS.map((p) => ({ value: p.name, name: p.name, hint: `${p.source} / ${p.medium}` }))}
+            />
           ),
         },
       ]}
@@ -387,7 +372,7 @@ export function UtmTool({ state, onChange }: ToolProps<'utm'>) {
                 disabled={!hasExisting}
                 onClick={() => onChange({ ...state, ...Object.fromEntries(UTM_FIELDS.map((f) => [f, existing[f] ?? ''])) })}
               >
-                Load UTM values from the URL
+                Load from URL
               </Button>
               <Help>{hasExisting ? 'The page URL already has utm_* parameters. Building replaces them.' : 'Paste a tagged URL above to edit its values.'}</Help>
             </>

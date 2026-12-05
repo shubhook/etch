@@ -123,7 +123,7 @@ export function LeftRail({
             onPointerLeave={scheduleClose}
             onClick={(e) => (active ? close() : open(s.id, e.currentTarget, warm.current))}
             className={clsx(
-              'flex size-9 items-center justify-center rounded-control',
+              'hit flex size-control items-center justify-center rounded-control',
               active ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken hover:text-ink',
             )}
           >
@@ -147,7 +147,7 @@ export function LeftRail({
             animate={{ opacity: 1, x: 0, scale: 1, transition: ENTER }}
             exit={{ opacity: 0, x: -4, scale: 0.98, transition: EXIT }}
           >
-            <div className="flex h-12 shrink-0 items-center justify-between gap-2 pr-2 pl-4">
+            <div className="flex h-header shrink-0 items-center justify-between gap-2 pr-1.5 pl-4">
               <h3 className="m-0 text-[13px] font-semibold">{section.title}</h3>
               {section.action}
             </div>

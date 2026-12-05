@@ -30,7 +30,7 @@ export function AppRail({
     >
       <div
         data-rail
-        className="flex w-full flex-col items-center gap-1 rounded-shell border border-line bg-panel p-2 shadow-panel"
+        className="flex w-full flex-col items-center gap-1 rounded-shell bg-panel p-1.5 shadow-panel ring-1 ring-line ring-inset"
       >
         {top}
         <div ref={slotRef} className="flex flex-col items-center" />
@@ -68,10 +68,11 @@ function SettingsMenu({ children }: { children: ReactNode }) {
             initial={{ opacity: 0, x: -4, scale: 0.98 }}
             animate={{ opacity: 1, x: 0, scale: 1, transition: ENTER }}
             exit={{ opacity: 0, x: -4, scale: 0.98, transition: EXIT }}
-            // Bottom-aligned with the rail's bottom edge, 8px right of the rail.
-            className="absolute bottom-[-9px] left-[calc(100%+16px)] flex w-64 origin-bottom-left flex-col rounded-float border border-line bg-panel shadow-frame"
+            // Bottom-aligned with the rail's bottom edge (6px under the button),
+            // 8px right of the rail (6px rail padding + 8px gap).
+            className="absolute -bottom-1.5 left-[calc(100%+14px)] flex w-64 origin-bottom-left flex-col rounded-float border border-line bg-panel shadow-frame"
           >
-            <h2 className="m-0 flex h-12 shrink-0 items-center px-4 text-[13px] font-semibold">Settings</h2>
+            <h2 className="m-0 flex h-header shrink-0 items-center px-4 text-[13px] font-semibold">Settings</h2>
             <div className="flex flex-col gap-1 px-4 pb-3">{children}</div>
           </motion.section>
         )}

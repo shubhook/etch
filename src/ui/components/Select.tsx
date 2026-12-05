@@ -174,7 +174,7 @@ export function Select<T extends string>({
         onClick={() => (open ? close() : openMenu(false))}
         onKeyDown={onTriggerKey}
         className={clsx(
-          'flex h-9 w-full items-center gap-1 rounded-control border px-3 text-left text-[13px] outline-none',
+          'flex h-control w-full items-center gap-1 rounded-control border px-3 text-left text-[13px] outline-none',
           open ? 'border-mute/50 bg-panel' : 'border-line bg-sunken hover:bg-panel',
         )}
       >
@@ -219,7 +219,7 @@ export function Select<T extends string>({
                   onPointerMove={() => setActive(i)}
                   onClick={() => pick(i)}
                   className={clsx(
-                    'flex h-8 cursor-default items-center justify-between gap-2 rounded-control px-2 text-[13px]',
+                    'flex h-control cursor-default items-center justify-between gap-2 rounded-inner px-2 text-[13px]',
                     i === active && 'bg-sunken',
                     o === value && 'font-medium',
                   )}

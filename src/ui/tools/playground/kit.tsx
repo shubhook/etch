@@ -183,7 +183,7 @@ export function Pane({
 }) {
   return (
     <section aria-label={typeof title === 'string' ? title : undefined} className={clsx('flex min-h-0 min-w-0 flex-col', className)}>
-      <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line pr-1 pl-4 whitespace-nowrap">
+      <div className="flex h-bar shrink-0 items-center gap-3 border-b border-line pr-0.5 pl-4 whitespace-nowrap">
         {typeof title === 'string' ? <h2 className="m-0 shrink-0 text-[13px] font-semibold">{title}</h2> : title}
         {meta && <span className="min-w-0 truncate text-[12px] text-mute tabular-nums">{meta}</span>}
         <span className="ml-auto flex shrink-0 items-center gap-1">{action}</span>
@@ -281,7 +281,7 @@ export function CodeEditor({
 
 export function RunButton({ onRun, stale }: { onRun: () => void; stale: boolean }) {
   return (
-    <Button variant={stale ? 'primary' : 'ghost'} className="h-8 px-3" onClick={onRun} title="Render the code again">
+    <Button variant={stale ? 'primary' : 'ghost'} onClick={onRun} title="Render the code again">
       Run
     </Button>
   )

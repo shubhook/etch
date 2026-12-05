@@ -53,7 +53,7 @@ export function GitignoreTool({ state, onChange }: ToolProps<'gitignore'>) {
                     aria-pressed={on}
                     onClick={() => toggle(t.id)}
                     className={clsx(
-                      'h-8 rounded-float border px-3 text-[13px] transition-colors duration-150 ease-out',
+                      'hit h-control rounded-control border px-3 text-[13px] transition-colors duration-150 ease-out',
                       on ? 'raised-primary border-transparent bg-primary text-on-primary' : 'border-line bg-panel text-mute hover:text-ink',
                     )}
                   >

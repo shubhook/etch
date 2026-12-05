@@ -87,7 +87,7 @@ export function ColorTool({ state, onChange }: ToolProps<'color'>) {
           <div className="grid grid-cols-11 gap-1 p-4">
             {shades.map((s) => (
               <div key={s.step} className="flex min-w-0 flex-col items-center gap-1">
-                <Chip color={s.color} label={String(s.step)} className="h-10 w-full rounded-[6px]" />
+                <Chip color={s.color} label={String(s.step)} className="h-bar w-full rounded-[6px]" />
                 <span className="text-[10px] text-mute tabular-nums">{s.step}</span>
               </div>
             ))}

@@ -3,7 +3,7 @@ import { safeColor } from '../../../core/color/color.ts'
 import { buttonCss } from '../../../core/css/generators.ts'
 import { BUTTON_SHADOW_IDS, type ButtonState } from '../../../core/types.ts'
 import { ColorField } from '../../components/ColorField.tsx'
-import { Row, Segmented, Slider, TextInput } from '../../components/controls.tsx'
+import { Row, Segmented, Slider, SwatchList, TextInput } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
 import { CodeSection } from '../design/kit.tsx'
@@ -65,21 +65,19 @@ export function ButtonTool({ state, onChange }: ToolProps<'button'>) {
           title: 'Presets',
           controls: 1,
           content: (
-            <div role="radiogroup" aria-label="Presets" className="-mx-2 flex flex-col">
-              {PRESETS.map((x) => (
-                <button
-                  key={x.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={current === x.name}
-                  onClick={() => onChange({ ...state, ...x.p })}
-                  className={`flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium ${current === x.name ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink'}`}
-                >
-                  <span className="h-4 w-6 shrink-0 rounded-[4px]" style={{ background: x.p.bg, border: x.p.border ? `1px solid ${x.p.borderColor}` : undefined }} />
-                  {x.name}
-                </button>
-              ))}
-            </div>
+            <SwatchList
+              label="Presets"
+              value={current}
+              onChange={(name) => {
+                const x = PRESETS.find((p) => p.name === name)
+                if (x) onChange({ ...state, ...x.p })
+              }}
+              options={PRESETS.map((x) => ({
+                value: x.name,
+                name: x.name,
+                swatch: <span className="size-4 shrink-0 rounded-[4px]" style={{ background: x.p.bg, border: x.p.border ? `1px solid ${x.p.borderColor}` : undefined }} />,
+              }))}
+            />
           ),
         },
       ]}

@@ -62,7 +62,7 @@ export function WebPlayground({ state, onChange }: ToolProps<'playground'>) {
               meta={errors ? `${errors} ${errors === 1 ? 'error' : 'errors'}` : entries.length ? `${entries.length} ${entries.length === 1 ? 'line' : 'lines'}` : undefined}
               action={
                 entries.length ? (
-                  <Button variant="ghost" className="h-8 px-3" onClick={clear}>
+                  <Button variant="ghost" onClick={clear}>
                     Clear
                   </Button>
                 ) : null

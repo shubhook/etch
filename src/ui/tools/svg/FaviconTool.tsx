@@ -4,7 +4,7 @@ import { faviconFiles, faviconHtml } from '../../../core/svg/iconsets.ts'
 import { exportBaseName, ICON_SHAPES, type FaviconState } from '../../../core/types.ts'
 import { zip } from '../../../core/zip.ts'
 import { ColorField } from '../../components/ColorField.tsx'
-import { Row, TextInput } from '../../components/controls.tsx'
+import { Row, SwatchList, TextInput } from '../../components/controls.tsx'
 import type { ExportAction } from '../../components/ExportMenu.tsx'
 import type { PanelSection } from '../../components/SettingsPanel.tsx'
 import { ToolLayout } from '../../components/ToolLayout.tsx'
@@ -66,7 +66,7 @@ export function FaviconTool({ state, onChange }: ToolProps<'favicon'>) {
               <figure key={size} className="m-0 flex flex-col items-center gap-2">
                 {/* Shown at device pixels: 16 means 16 CSS pixels here. */}
                 <SvgImg svg={size === 180 ? draw(size, 'square') : draw(size)} className={size === 180 ? 'size-15 rounded-[12px]' : undefined} style={size === 180 ? undefined : { width: size, height: size }} />
-                <figcaption className="font-mono text-[11px] text-mute">{size === 180 ? 'Apple 180' : size}</figcaption>
+                <figcaption className="font-mono text-[12px] text-mute">{size === 180 ? 'Apple 180' : size}</figcaption>
               </figure>
             ))}
           </div>
@@ -85,21 +85,12 @@ export function FaviconTool({ state, onChange }: ToolProps<'favicon'>) {
       title: 'Shape',
       controls: 1,
       content: (
-        <div role="radiogroup" aria-label="Shape" className="-mx-2 flex flex-col">
-          {ICON_SHAPES.map((shape) => (
-            <button
-              key={shape}
-              type="button"
-              role="radio"
-              aria-checked={state.shape === shape}
-              onClick={() => set('shape', shape)}
-              className={`flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium ${state.shape === shape ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink'}`}
-            >
-              <ShapeSwatch shape={shape} />
-              {SHAPE_NAME[shape]}
-            </button>
-          ))}
-        </div>
+        <SwatchList
+          label="Shape"
+          value={state.shape}
+          onChange={(shape) => set('shape', shape)}
+          options={ICON_SHAPES.map((shape) => ({ value: shape, name: SHAPE_NAME[shape], swatch: <ShapeSwatch shape={shape} /> }))}
+        />
       ),
     },
   ]
@@ -131,7 +122,7 @@ export function FaviconTool({ state, onChange }: ToolProps<'favicon'>) {
       title: 'HTML',
       controls: 0,
       content: (
-        <pre className="m-0 overflow-x-auto rounded-control bg-sunken px-3 py-2 font-mono text-[11px] leading-relaxed select-text">{html}</pre>
+        <pre className="m-0 overflow-x-auto rounded-control bg-sunken px-3 py-2 font-mono text-[12px] leading-relaxed select-text">{html}</pre>
       ),
     },
   ]

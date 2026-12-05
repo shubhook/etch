@@ -19,7 +19,7 @@ import {
 } from '../../../core/net/chmod.ts'
 import { copyTextToClipboard } from '../../../core/export.ts'
 import type { ChmodState } from '../../../core/types.ts'
-import { Row, TextInput, Toggle } from '../../components/controls.tsx'
+import { mainFieldClass, Row, TextInput, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import { TAP, TAP_TRANSITION } from '../../motion.ts'
 import type { ToolProps } from '../types.ts'
@@ -85,7 +85,7 @@ export function ChmodTool({ state, onChange }: ToolProps<'chmod'>) {
           placeholder="755 or rwxr-xr-x"
           spellCheck={false}
           autoComplete="off"
-          className="h-12 w-full rounded-float border border-line bg-panel px-4 font-mono text-[15px] outline-none focus:border-mute/50"
+          className={clsx(mainFieldClass, 'border-line outline-none focus:border-mute/50')}
         />
         <p className={clsx('m-0 mt-2 text-[12px]', draftError ? 'text-del-ink' : 'text-mute')}>
           {draftError ?? 'Type an octal mode (755, 0644, 4755) or a symbolic one (rwxr-xr-x), or set the bits below.'}
@@ -191,7 +191,7 @@ function PermRow({ who, mode, onChange }: { who: (typeof WHO)[number]; mode: num
             aria-label={`${who} ${p}`}
             onClick={() => onChange(setPerm(mode, who, p, !on))}
             className={clsx(
-              'flex h-10 items-center justify-center rounded-float border font-mono text-[14px] transition-colors duration-150 ease-out',
+              'hit flex h-control items-center justify-center rounded-control border font-mono text-[13px] transition-colors duration-150 ease-out',
               on ? 'raised-primary border-transparent bg-primary text-on-primary' : 'border-line bg-panel text-mute hover:text-ink',
             )}
           >
@@ -199,7 +199,7 @@ function PermRow({ who, mode, onChange }: { who: (typeof WHO)[number]; mode: num
           </motion.button>
         )
       })}
-      <span className="text-center font-mono text-[15px] font-semibold tabular-nums">{digit}</span>
+      <span className="text-center font-mono text-[14px] font-semibold tabular-nums">{digit}</span>
     </>
   )
 }
