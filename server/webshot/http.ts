@@ -5,7 +5,10 @@
 //   GET|POST /api/blocks  -> JSON list of blocks a capture can select
 //   POST     /api/mcp     -> MCP (streamable HTTP, stateless) with the same two tools
 //
-// All of them need `Authorization: Bearer $ETCH_TOKEN`.
+// With `Authorization: Bearer $ETCH_TOKEN` there are no limits. Without it,
+// /api/shot and /api/blocks still answer the etch site itself (same-origin
+// browser requests), within the free limits in limit.ts. MCP always needs
+// the token.
 
 import { timingSafeEqual } from 'node:crypto'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -13,17 +16,18 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { z } from 'zod'
 import { capture, listBlocks, SelectError } from './capture.ts'
 import { InputError } from './guard.ts'
+import { limiterFor, limitsFor, visitorKey, type Limiter } from './limit.ts'
 import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest } from './options.ts'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { 'content-type': 'application/json', ...headers } })
 
 /** null when the request may go on, else the error response. */
-export function checkAuth(req: Request): Response | null {
-  const token = process.env.ETCH_TOKEN
+export function checkAuth(req: Request, env: Env = process.env): Response | null {
+  const token = env.ETCH_TOKEN
   if (!token) {
     // Without a token the endpoints only run on your own machine.
-    if (process.env.VERCEL) return json({ error: 'Set ETCH_TOKEN in the project environment to use the capture API.' }, 503)
+    if (env.VERCEL) return json({ error: 'Set ETCH_TOKEN in the project environment to use the capture API.' }, 503)
     return null
   }
   const given = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1] ?? ''
@@ -31,6 +35,44 @@ export function checkAuth(req: Request): Response | null {
   const b = Buffer.from(token)
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
     return json({ error: 'Missing or wrong token. Send Authorization: Bearer <ETCH_TOKEN>.' }, 401, { 'www-authenticate': 'Bearer' })
+  }
+  return null
+}
+
+type Env = Record<string, string | undefined>
+
+/**
+ * null when the request may go on, else the error response. The token gets
+ * through with no limit. A request without one is a free capture: only from
+ * the etch site in a browser (Sec-Fetch-Site: same-origin), and counted per
+ * visitor and per day. Browsers set that header and pages can't fake it;
+ * a script can, which is why the counts are the real cap.
+ */
+export async function admit(req: Request, env: Env = process.env, limiter: Limiter | null = limiterFor(env)): Promise<Response | null> {
+  const hasToken = /^Bearer\s+\S/i.test(req.headers.get('authorization') ?? '')
+  if (hasToken || (env.ETCH_TOKEN && req.headers.get('sec-fetch-site') !== 'same-origin')) return checkAuth(req, env)
+  // Your own machine without a token: open, as before.
+  if (!env.ETCH_TOKEN && !env.VERCEL) return null
+  if (req.headers.get('sec-fetch-site') !== 'same-origin') return checkAuth(req, env)
+
+  const { perHour, perDay } = limitsFor(env)
+  if (!limiter || perHour <= 0 || perDay <= 0) {
+    return json({ error: 'Free captures are off on this deployment. Add an access token in the Export tab.' }, 401)
+  }
+  try {
+    const [visitor, everyone] = await Promise.all([
+      limiter.hit(`etch:free:v:${visitorKey(req)}`, perHour, 3600),
+      limiter.hit('etch:free:day', perDay, 86400),
+    ])
+    const over = !visitor.ok ? visitor : !everyone.ok ? everyone : null
+    if (over) {
+      const wait = over.retryAfter < 120 ? `${over.retryAfter} seconds` : `${Math.ceil(over.retryAfter / 60)} minutes`
+      const which = !visitor.ok ? `Free captures are limited to ${perHour} an hour` : `Today's free captures are used up`
+      return json({ error: `${which}. Try again in ${wait}, or add an access token in the Export tab.` }, 429, { 'retry-after': String(over.retryAfter) })
+    }
+  } catch (err) {
+    console.error(err)
+    return json({ error: 'Free captures are unavailable right now. Try again later.' }, 503)
   }
   return null
 }
@@ -73,7 +115,7 @@ const blockLine = (b: { select: string; label: string; width: number; height: nu
 
 export async function handleShot(req: Request): Promise<Response> {
   if (req.method !== 'GET' && req.method !== 'POST') return json({ error: 'Use GET or POST' }, 405)
-  const denied = checkAuth(req)
+  const denied = await admit(req)
   if (denied) return denied
   try {
     const opts = CaptureRequest.parse(await readInput(req))
@@ -95,7 +137,7 @@ export async function handleShot(req: Request): Promise<Response> {
 
 export async function handleBlocks(req: Request): Promise<Response> {
   if (req.method !== 'GET' && req.method !== 'POST') return json({ error: 'Use GET or POST' }, 405)
-  const denied = checkAuth(req)
+  const denied = await admit(req)
   if (denied) return denied
   try {
     return json(await listBlocks(PickRequest.parse(await readInput(req))))
