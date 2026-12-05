@@ -63,7 +63,8 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
       })
       if (res.ok) return res
       const data = (await res.json().catch(() => ({}))) as { error?: string }
-      if (res.status === 401) throw new Error('The server needs your access token. Add it in the API tab.')
+      // 401 and 429 bodies explain what to do (add a token, or wait).
+      if (res.status === 401 && !data.error) throw new Error('This server needs an access token. Add it in the Export tab.')
       throw new Error(data.error ?? `The server answered ${res.status}`)
     },
     [token],
@@ -247,7 +248,10 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
             onChange={(e) => setToken(e.target.value)}
             className={clsx(fieldClass, 'font-mono')}
           />
-          <p className="m-0 text-[12px] text-mute">The server's ETCH_TOKEN. Kept in this browser only, never in links or history.</p>
+          <p className="m-0 text-[12px] text-mute">
+            Optional. Without it, captures are free within a limit (20 an hour). With the server's ETCH_TOKEN there is no limit. Kept in this
+            browser only, never in links or history.
+          </p>
         </>
       ),
     },
