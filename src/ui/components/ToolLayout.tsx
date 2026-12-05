@@ -33,6 +33,8 @@ export function ToolLayout({
   toolId,
   canvas,
   toolbar,
+  canvasTop,
+  startTab,
   actions,
   left,
   right,
@@ -41,6 +43,10 @@ export function ToolLayout({
   toolId: string
   canvas: ReactNode
   toolbar?: ReactNode
+  /** Floats over the canvas's top center, e.g. a view switch. */
+  canvasTop?: ReactNode
+  /** The panel tab shown first (default: the first tab). */
+  startTab?: string
   /** A few controls for a tool with no panel, shown beside Export. Ignored when there are sections. */
   actions?: ReactNode
   /** Presets: the panel's first tab. */
@@ -112,6 +118,16 @@ export function ToolLayout({
         )}
       </div>
 
+      {canvasTop && (
+        // Below the corner pills on narrow screens, between them on wide ones.
+        <div
+          className="pointer-events-none absolute z-5 flex justify-center"
+          style={{ top: INSET + (narrow ? 56 : 12), left: INSET, right: canvasRight }}
+        >
+          <div className="pointer-events-auto">{canvasTop}</div>
+        </div>
+      )}
+
       {toolbar && (
         <div className="pointer-events-none absolute flex justify-center" style={{ left: INSET, right: canvasRight, bottom: INSET + 12 }}>
           <div className="pointer-events-auto">{toolbar}</div>
@@ -141,6 +157,7 @@ export function ToolLayout({
               onCollapse={() => (narrow ? setOpen(false) : setCollapsed(true))}
               closeMode={narrow}
               presets={left}
+              startTab={startTab}
               sections={right}
               header={
                 <>

@@ -95,6 +95,7 @@ import {
   SPRITE_MODES,
   SVG_BACKDROPS,
   SVG_VIEW_MODES,
+  WEBSHOT_THEMES,
 } from './types.ts'
 
 export const CURRENT_SCHEMA_VERSION = 1
@@ -110,6 +111,7 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   diff: {},
   badge: {},
   shot: {},
+  webshot: {},
   json: {},
   html: {},
   css: {},
@@ -185,6 +187,7 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   diff: { mode: ['text', 'json'] },
   badge: { style: BADGE_STYLES },
   shot: { aspect: CODE_ASPECTS, chrome: SHOT_CHROMES, tilt: SHOT_TILTS, border: SHOT_BORDERS },
+  webshot: { aspect: CODE_ASPECTS, chrome: SHOT_CHROMES, tilt: SHOT_TILTS, border: SHOT_BORDERS, theme: WEBSHOT_THEMES },
   json: { mode: JSON_MODES, indent: INDENTS },
   html: { mode: FORMAT_MODES, indent: INDENTS },
   css: { mode: FORMAT_MODES, indent: INDENTS },
@@ -278,6 +281,18 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
     shadowOpacity: [0, 100],
     shadowOffset: [0, 48],
     scale: [1, 4],
+  },
+  webshot: {
+    padding: [0, 256],
+    cardRadius: [0, 24],
+    inset: [0, 64],
+    zoom: [100, 200],
+    shadowBlur: [0, 96],
+    shadowOpacity: [0, 100],
+    shadowOffset: [0, 48],
+    scale: [1, 3],
+    viewport: [320, 2560],
+    margin: [0, 160],
   },
   json: {},
   html: {},

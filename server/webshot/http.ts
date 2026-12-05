@@ -13,7 +13,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { z } from 'zod'
 import { capture, listBlocks, SelectError } from './capture.ts'
 import { InputError } from './guard.ts'
-import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest } from './options.ts'
+import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest } from './options.ts'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { 'content-type': 'application/json', ...headers } })
@@ -98,7 +98,7 @@ export async function handleBlocks(req: Request): Promise<Response> {
   const denied = checkAuth(req)
   if (denied) return denied
   try {
-    return json(await listBlocks(BlocksRequest.parse(await readInput(req))))
+    return json(await listBlocks(PickRequest.parse(await readInput(req))))
   } catch (err) {
     return errorResponse(err)
   }

@@ -8,7 +8,7 @@ import { getBrowser } from './browser.ts'
 import { frameHtml, frameSize } from './frame.ts'
 import { checkPublicUrl, InputError, isPrivateAddress } from './guard.ts'
 import { inspectPage, tidyPage, type Block, type Box, type InspectResult } from './inpage.ts'
-import { resolveStyle, type BlocksRequest, type CaptureRequest } from './options.ts'
+import { resolveStyle, type CaptureRequest, type PickRequest } from './options.ts'
 
 const NAV_TIMEOUT = 25_000
 /** Tallest capture, in CSS px; whole-page captures are cut off here. */
@@ -70,11 +70,17 @@ export async function capture(req: CaptureRequest): Promise<CaptureResult> {
   })
 }
 
-export async function listBlocks(req: BlocksRequest) {
+export async function listBlocks(req: Omit<PickRequest, 'image'> & { image?: boolean }) {
   const url = await checkPublicUrl(req.url)
   return withPage({ ...req, scale: 1 }, url, async (page) => {
     const found = await inspect(page, req, url, 'auto')
+    // The block boxes are in page px, so the picture starts at the page's top left at 1x.
+    const height = Math.min(found.page.height, MAX_HEIGHT)
+    const image = req.image
+      ? `data:image/jpeg;base64,${Buffer.from(await page.screenshot({ type: 'jpeg', quality: 80, clip: { x: 0, y: 0, width: found.page.width, height, scale: 1 }, captureBeyondViewport: true })).toString('base64')}`
+      : undefined
     return {
+      ...(image && { image, imageHeight: height }),
       url: page.url(),
       title: await page.title(),
       page: found.page,

@@ -86,6 +86,16 @@ export const BLOCK_FIELDS = {
 export const BlocksRequest = z.object(BLOCK_FIELDS).strict()
 export type BlocksRequest = z.infer<typeof BlocksRequest>
 
+/**
+ * The HTTP blocks endpoint can also return a picture of the whole page, for
+ * the Webpage shot picker. Not offered to MCP: agents pick by rule, and a
+ * page image would flood their context.
+ */
+export const PickRequest = BlocksRequest.extend({
+  image: z.boolean().default(false).describe('Also return a JPEG of the page (up to 8000px tall) as a data URL'),
+}).strict()
+export type PickRequest = z.infer<typeof PickRequest>
+
 /** The frame to draw, or null for a plain capture. */
 export function resolveStyle(style: CaptureRequest['style'], pageUrl: URL): FrameStyle | null {
   const preset = typeof style === 'string' ? style : (style.preset ?? 'x-post')

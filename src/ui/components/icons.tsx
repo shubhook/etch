@@ -121,6 +121,14 @@ export const CloseIcon = (p: IconProps) => (
   </Stroke>
 )
 
+/** A globe: a web page. */
+export const GlobeIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="10" cy="10" r="7.25" />
+    <path d="M2.75 10h14.5M10 2.75c2 2.2 3 4.6 3 7.25s-1 5.05-3 7.25c-2-2.2-3-4.6-3-7.25s1-5.05 3-7.25Z" />
+  </Stroke>
+)
+
 /** More: three dots, for an overflow menu. */
 export const MoreIcon = (p: IconProps) => (
   <Stroke size={18} strokeWidth={2} strokeLinecap="round" {...p}>

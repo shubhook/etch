@@ -42,6 +42,7 @@ export function SettingsPanel({
   closeMode = false,
   sections,
   presets = [],
+  startTab,
   header,
   footer,
   className,
@@ -59,6 +60,8 @@ export function SettingsPanel({
   sections: PanelSection[]
   /** Starting points for the document, shown as the first tab. */
   presets?: PanelSection[]
+  /** The tab shown first, when it exists. */
+  startTab?: string
   className?: string
 }) {
   const total = sections.reduce((n, s) => n + s.controls, 0)
@@ -66,7 +69,7 @@ export function SettingsPanel({
   const useOwnTabs = total > TAB_THRESHOLD && ownTabs.length > 1
   const tabs = [...(presets.length > 0 ? [PRESETS_TAB] : []), ...(sections.length === 0 ? [] : useOwnTabs ? ownTabs : [DEFAULT_TAB])]
 
-  const [tab, setTab] = useState(tabs[0])
+  const [tab, setTab] = useState(startTab && tabs.includes(startTab) ? startTab : tabs[0])
   // +1 when the new tab is to the right of the old one, so the content slides that way.
   const [direction, setDirection] = useState(1)
   const [openState, setOpenState] = useState<Record<string, boolean>>({})

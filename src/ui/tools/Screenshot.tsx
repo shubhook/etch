@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion, useTransform } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { canCopyImages, copyBlobToClipboard, downloadBlob, nodeToPngBlob } from '../../core/export.ts'
 import {
   codeBackgroundCss,
@@ -12,6 +12,7 @@ import {
   type ShotChrome,
   type ShotState,
   type ShotTilt,
+  type ToolId,
 } from '../../core/types.ts'
 import { Button, Readout, Row, Segmented, Slider, SwatchList, TextInput } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
@@ -51,15 +52,52 @@ const BORDER_RING: Record<ShotBorder, string | null> = {
  * drag and drop, paste, or a file picker; it is held outside the state (see
  * ToolProps.asset) because it is too large for a share link.
  */
-export function Screenshot({ state, onChange, asset = null, onAssetChange }: ToolProps<'shot'>) {
+export function Screenshot(props: ToolProps<'shot'>) {
+  return <ShotEditor toolId="shot" {...props} />
+}
+
+/**
+ * Where the image comes from, for a tool that frames something other than
+ * a file you drop in (Webpage shot). It replaces the Image section, drop and
+ * paste.
+ */
+export interface ShotSource {
+  /** Extra panel sections. Give them a `tab`; they come before the frame's tabs. */
+  sections: PanelSection[]
+  /** Sections after the frame's own (e.g. the API, in the Export tab). Image and Style share one tab. */
+  after?: PanelSection[]
+  /** The panel tab shown first. */
+  startTab?: string
+  /** Replaces the framed preview, e.g. a picker. */
+  canvas?: ReactNode
+  /** Floats over the canvas's top center. */
+  canvasTop?: ReactNode
+  /** Shown inside the frame while there is no image. */
+  empty: ReactNode
+}
+
+/** The screenshot frame: the image in a card, a window, a background, tilt and shadow. */
+export function ShotEditor({
+  toolId,
+  state,
+  onChange,
+  asset = null,
+  onAssetChange,
+  source,
+}: {
+  toolId: ToolId
+  state: ShotState
+  onChange: (state: ShotState) => void
+  asset?: Blob | null
+  onAssetChange?: (asset: Blob | null) => void
+  source?: ShotSource
+}) {
   const set = <K extends keyof ShotState>(key: K, value: ShotState[K]) => onChange({ ...state, [key]: value })
   const setImage = (blob: Blob | null) => onAssetChange?.(blob)
 
   const image = useObjectUrl(asset)
   const natural = useImageSize(image)
-  const display = natural
-    ? fitWidth(natural, MAX_DISPLAY_WIDTH)
-    : EMPTY_SIZE
+  const display = natural ? fitWidth(natural, MAX_DISPLAY_WIDTH) : EMPTY_SIZE
 
   const frameRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -99,6 +137,7 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
 
   // Paste an image from the clipboard anywhere in the tool.
   useEffect(() => {
+    if (source) return
     const onPaste = (e: ClipboardEvent) => {
       const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'))
       if (!file) return
@@ -107,7 +146,7 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
     }
     document.addEventListener('paste', onPaste)
     return () => document.removeEventListener('paste', onPaste)
-  }, [onAssetChange])
+  }, [onAssetChange, source])
 
   function takeFile(files: FileList | null | undefined) {
     const file = [...(files ?? [])].find((f) => f.type.startsWith('image/'))
@@ -151,26 +190,28 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
   })
 
   const left: PanelSection[] = [
-    {
-      id: 'image',
-      icon: ImageIcon,
-      title: 'Image',
-      controls: 1,
-      content: (
-        <>
-          {asset && natural && (
-            <Readout label="Source" value={`${natural.width} × ${natural.height}`} />
-          )}
-          <div className="flex gap-2">
-            <Button variant={asset ? 'default' : 'primary'} onClick={() => fileInput.current?.click()}>
-              {asset ? 'Replace' : 'Choose image'}
-            </Button>
-            {asset && <Button onClick={() => setImage(null)}>Remove</Button>}
-          </div>
-          <p className="m-0 text-[12px] text-mute">You can also drop or paste an image.</p>
-        </>
-      ),
-    },
+    ...(source
+      ? []
+      : [
+          {
+            id: 'image',
+            icon: ImageIcon,
+            title: 'Image',
+            controls: 1,
+            content: (
+              <>
+                {asset && natural && <Readout label="Source" value={`${natural.width} × ${natural.height}`} />}
+                <div className="flex gap-2">
+                  <Button variant={asset ? 'default' : 'primary'} onClick={() => fileInput.current?.click()}>
+                    {asset ? 'Replace' : 'Choose image'}
+                  </Button>
+                  {asset && <Button onClick={() => setImage(null)}>Remove</Button>}
+                </div>
+                <p className="m-0 text-[12px] text-mute">You can also drop or paste an image.</p>
+              </>
+            ),
+          },
+        ]),
     {
       id: 'window',
       icon: WindowIcon,
@@ -207,10 +248,11 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
   const { width, height } = zoom.size
   // More than 8 controls, so the panel groups sections into tabs.
   const right: PanelSection[] = [
+    ...(source?.sections ?? []),
     {
       id: 'card',
       title: 'Card',
-      tab: 'Image',
+      tab: source ? 'Style' : 'Image',
       controls: 4,
       content: (
         <>
@@ -231,7 +273,7 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
     {
       id: 'browser',
       title: 'Address bar',
-      tab: 'Image',
+      tab: source ? 'Style' : 'Image',
       controls: 1,
       content: (
         <Row label="URL" htmlFor="shot-url">
@@ -247,8 +289,26 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
       content: (
         <>
           <Slider id="shot-shadow-blur" label="Blur" value={state.shadowBlur} min={0} max={96} step={4} unit="px" onChange={(v) => set('shadowBlur', v)} />
-          <Slider id="shot-shadow-opacity" label="Opacity" value={state.shadowOpacity} min={0} max={100} step={5} unit="%" onChange={(v) => set('shadowOpacity', v)} />
-          <Slider id="shot-shadow-offset" label="Offset" value={state.shadowOffset} min={0} max={48} step={4} unit="px" onChange={(v) => set('shadowOffset', v)} />
+          <Slider
+            id="shot-shadow-opacity"
+            label="Opacity"
+            value={state.shadowOpacity}
+            min={0}
+            max={100}
+            step={5}
+            unit="%"
+            onChange={(v) => set('shadowOpacity', v)}
+          />
+          <Slider
+            id="shot-shadow-offset"
+            label="Offset"
+            value={state.shadowOffset}
+            min={0}
+            max={48}
+            step={4}
+            unit="px"
+            onChange={(v) => set('shadowOffset', v)}
+          />
         </>
       ),
     },
@@ -257,9 +317,7 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
       title: 'Frame',
       tab: 'Style',
       controls: 1,
-      content: (
-        <Slider id="shot-padding" label="Padding" value={state.padding} min={0} max={128} step={4} unit="px" onChange={(v) => set('padding', v)} />
-      ),
+      content: <Slider id="shot-padding" label="Padding" value={state.padding} min={0} max={128} step={4} unit="px" onChange={(v) => set('padding', v)} />,
     },
     {
       id: 'export',
@@ -281,6 +339,7 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
         </>
       ),
     },
+    ...(source?.after ?? []),
   ].filter((s) => s.id !== 'browser' || state.chrome === 'browser')
 
   const tilt = TILTS[state.tilt]
@@ -289,7 +348,7 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
     <div
       className="relative min-h-full"
       onDragOver={(e) => {
-        if (![...e.dataTransfer.items].some((i) => i.kind === 'file')) return
+        if (source || ![...e.dataTransfer.items].some((i) => i.kind === 'file')) return
         e.preventDefault()
         setDragging(true)
       }}
@@ -302,10 +361,7 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
         takeFile(e.dataTransfer.files)
       }}
     >
-      <Stage
-        zoom={zoom}
-        frameClassName={clsx('overflow-hidden rounded-frame shadow-frame', state.background === 'transparent' && 'checker')}
-      >
+      <Stage zoom={zoom} frameClassName={clsx('overflow-hidden rounded-frame shadow-frame', state.background === 'transparent' && 'checker')}>
         <div>
           <motion.div
             ref={frameRef}
@@ -365,6 +421,10 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
                         animate={{ opacity: 1, transition: ENTER }}
                         exit={{ opacity: 0, transition: EXIT }}
                       />
+                    ) : source ? (
+                      <motion.div key="empty" className="absolute inset-0" exit={{ opacity: 0, transition: EXIT }}>
+                        {source.empty}
+                      </motion.div>
                     ) : (
                       <EmptyDrop key="empty" onChoose={() => fileInput.current?.click()} />
                     )}
@@ -396,7 +456,16 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
   )
 
   return (
-    <ToolLayout toolId="shot" canvas={canvas} toolbar={<ZoomToolbar zoom={zoom} />} left={left} right={right} exports={exports} />
+    <ToolLayout
+      toolId={toolId}
+      canvas={source?.canvas ?? canvas}
+      canvasTop={source?.canvasTop}
+      startTab={source?.startTab}
+      toolbar={source?.canvas ? undefined : <ZoomToolbar zoom={zoom} />}
+      left={left}
+      right={right}
+      exports={exports}
+    />
   )
 }
 
@@ -445,10 +514,7 @@ function TiltGlyph({ tilt }: { tilt: ShotTilt }) {
   const t = TILTS[tilt]
   return (
     <span className="flex size-4 shrink-0 items-center justify-center" style={{ perspective: 40 }}>
-      <span
-        className="size-3 rounded-[4px] border border-mute/70"
-        style={{ transform: `rotateX(${t.rotateX * 2}deg) rotateY(${t.rotateY * 2}deg)` }}
-      />
+      <span className="size-3 rounded-[4px] border border-mute/70" style={{ transform: `rotateX(${t.rotateX * 2}deg) rotateY(${t.rotateY * 2}deg)` }} />
     </span>
   )
 }
