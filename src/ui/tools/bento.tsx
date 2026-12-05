@@ -137,31 +137,63 @@ function BadgeArt({ state }: { state: BadgeState }) {
   )
 }
 
+/** Corner crop marks around the framed shot, drawn on hover. */
+const CROP_MARKS = ['M2 12V2h10', 'M188 2h10v10', 'M198 118v10h-10', 'M12 128H2v-10']
+
 function ShotArt({ state }: { state: ShotState }) {
+  const bg = codeBackgroundCss(state.background)
   return (
     <div className="absolute inset-0 [perspective:900px]">
-      <Glow background={state.background} className="top-[20%] left-[14%] h-[44%] w-[72%]" />
-      <motion.div className="absolute inset-x-[14%] top-[22%]">
-        <motion.div
-          className="overflow-hidden rounded-[8px] bg-white shadow-[0_20px_40px_-16px_rgb(0_0_0/0.55)]"
-          // Starts tilted, like the tool's tilt presets, and lies flat on hover.
-          variants={{ rest: { rotateY: -18, rotateX: 8 }, hover: { rotateY: 0, rotateX: 0 } }}
-          transition={HOVER}
-        >
-          {state.chrome !== 'none' && (
-            <div className="flex h-4 items-center gap-1 bg-[#f3f3f2] px-2">
-              <span className="size-1.5 rounded-full bg-[#ff5f57]" />
-              <span className="size-1.5 rounded-full bg-[#febc2e]" />
-              <span className="size-1.5 rounded-full bg-[#28c840]" />
+      <Glow background={state.background} className="top-[18%] left-[12%] h-[48%] w-[76%]" />
+      <motion.div
+        className="absolute inset-x-[10%] top-[16%]"
+        // Starts tilted, like the tool's tilt presets, and lies flat on hover.
+        variants={{ rest: { rotateY: -16, rotateX: 8 }, hover: { rotateY: 0, rotateX: 0 } }}
+        transition={HOVER}
+      >
+        {/* The exported image: the backdrop with the window on it. */}
+        <div className="relative rounded-[10px] p-3 shadow-[0_20px_40px_-18px_rgb(0_0_0/0.6)]" style={{ background: bg }}>
+          <div className="overflow-hidden rounded-[6px] bg-white text-[#1f2328] shadow-[0_8px_20px_-10px_rgb(0_0_0/0.45)]">
+            {state.chrome !== 'none' && (
+              <div className="relative flex h-4 items-center gap-[3px] bg-[#f3f3f2] px-1.5">
+                <span className="size-[5px] rounded-full bg-[#ff5f57]" />
+                <span className="size-[5px] rounded-full bg-[#febc2e]" />
+                <span className="size-[5px] rounded-full bg-[#28c840]" />
+                {state.chrome === 'browser' && (
+                  <span className="absolute inset-x-8 truncate rounded-[3px] bg-white px-1 text-center text-[6px] leading-[10px] text-[#8a8a86]">
+                    {state.url || 'example.com'}
+                  </span>
+                )}
+              </div>
+            )}
+            {/* A post: author, two lines of text and an image. */}
+            <div className="flex flex-col gap-1 p-2">
+              <div className="flex items-center gap-1">
+                <span className="size-3 rounded-full" style={{ background: bg }} />
+                <span className="h-1.5 w-10 rounded-full bg-[#d9d9d5]" />
+                <span className="h-1.5 w-6 rounded-full bg-[#ececea]" />
+              </div>
+              <span className="h-1.5 w-full rounded-full bg-[#ececea]" />
+              <span className="h-1.5 w-4/5 rounded-full bg-[#ececea]" />
+              <span className="mt-0.5 block h-9 w-full rounded-[4px] opacity-85" style={{ background: bg }} />
             </div>
-          )}
-          <div className="flex flex-col gap-1 p-2">
-            <span className="h-2 w-2/3 rounded-full bg-[#e4e4e1]" />
-            <span className="h-2 w-full rounded-full bg-[#eeeeec]" />
-            <span className="h-2 w-5/6 rounded-full bg-[#eeeeec]" />
-            <span className="mt-1 h-10 w-full rounded-[4px] bg-[#ececea]" />
           </div>
-        </motion.div>
+          <svg aria-hidden="true" viewBox="0 0 200 130" preserveAspectRatio="none" className="pointer-events-none absolute -inset-2 size-[calc(100%+16px)] overflow-visible text-ink">
+            {CROP_MARKS.map((d, i) => (
+              <motion.path
+                key={i}
+                d={d}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                variants={{ rest: { pathLength: 0, opacity: 0 }, hover: { pathLength: 1, opacity: 0.6 } }}
+                transition={{ ...HOVER, delay: 0.15 + i * 0.05 }}
+              />
+            ))}
+          </svg>
+        </div>
       </motion.div>
     </div>
   )
