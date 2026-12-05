@@ -68,7 +68,7 @@ Generated keys and secrets are returned to the agent and not stored anywhere.
 
 ## Webpage capture API
 
-`api/shot.ts`, `api/blocks.ts` and `api/mcp.ts` load a public page in headless Chromium, pick one block of it, crop along that block's own border and draw it in the Screenshot tool's frame. A block is picked by rule, with no AI:
+`api/shot.ts`, `api/blocks.ts` and `api/mcp.ts` load a public page in headless Chromium, pick one block of it, crop along that block's own border and draw it in the Screenshot tool's frame. The Webpage shot tool is the same thing with a picker: it shows the loaded page, you click a block, and it opens in the Screenshot frame. Its Export tab has the matching cURL call. `/api/blocks` also takes `"image": true` for the picker, which returns a JPEG of the page; the MCP tool leaves it out. A block is picked by rule, with no AI:
 
 | `select` | Picks |
 | --- | --- |

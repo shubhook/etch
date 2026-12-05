@@ -15,6 +15,7 @@ export const TOOL_IDS = [
   'diff',
   'badge',
   'shot',
+  'webshot',
   // Developer catalog, group A (text in/out)
   'json',
   'html',
@@ -269,6 +270,32 @@ export interface ShotState {
   shadowOpacity: number
   shadowOffset: number
   scale: number
+}
+
+// ---- webpage shot ----
+
+export const WEBSHOT_THEMES = ['light', 'dark'] as const
+export type WebShotTheme = (typeof WEBSHOT_THEMES)[number]
+
+/**
+ * A block of a public web page, captured by the server (see server/webshot)
+ * and framed like a screenshot. The frame fields are ShotState's; the
+ * captured image itself is not part of the state, the page and rule are, so
+ * a link captures the same block again.
+ */
+export interface WebShotState extends Omit<ShotState, 'schemaVersion'> {
+  schemaVersion: 1
+  /** The page to capture, as typed. */
+  page: string
+  /** Which block: a rule such as "#issuecomment-1", "github:issue-body" or "block:3" (see the API docs). */
+  select: string
+  /** Browser width in CSS px. */
+  viewport: number
+  theme: WebShotTheme
+  /** Page background kept around the block, in px. */
+  margin: number
+  hideSticky: boolean
+  hideBanners: boolean
 }
 
 // ---- catalog: text tools (group A) ----
@@ -1125,6 +1152,7 @@ export interface ToolStateMap {
   diff: DiffState
   badge: BadgeState
   shot: ShotState
+  webshot: WebShotState
   json: JsonToolState
   html: FormatterState
   css: FormatterState

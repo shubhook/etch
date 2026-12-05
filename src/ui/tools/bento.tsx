@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { buildBadgeSvg } from '../../core/badge.ts'
 import { computeDiff } from '../../core/diff.ts'
 import { highlightToHtml, themeColors } from '../../core/highlight.ts'
-import { codeBackgroundCss, type BadgeState, type CodeState, type DiffState, type ShotState, type ToolId, type ToolStateMap } from '../../core/types.ts'
+import { codeBackgroundCss, type BadgeState, type CodeState, type DiffState, type ShotState, type ToolId, type WebShotState, type ToolStateMap } from '../../core/types.ts'
 import { EASE_IN_OUT, MOVE } from '../motion.ts'
 
 const CODE_LINES = 9
@@ -199,11 +199,99 @@ function ShotArt({ state }: { state: ShotState }) {
   )
 }
 
+/** One comment on the sketched page: avatar, a name and two lines. */
+function Comment({ lines = 2 }: { lines?: number }) {
+  return (
+    <div className="flex gap-1.5">
+      <span className="size-3 shrink-0 rounded-full bg-[#dcdcd8]" />
+      <div className="flex flex-1 flex-col gap-1 rounded-[4px] border border-[#e4e4e1] bg-white p-1.5">
+        <span className="h-1 w-8 rounded-full bg-[#cfcfca]" />
+        {Array.from({ length: lines }, (_, i) => (
+          <span key={i} className={clsx('h-1 rounded-full bg-[#ececea]', i === lines - 1 ? 'w-3/4' : 'w-full')} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A web page with three comments. On hover a selection box draws around the
+ * middle one, the pointer clicks it, and the framed capture slides out.
+ */
+function WebShotArt({ state }: { state: WebShotState }) {
+  const bg = codeBackgroundCss(state.background)
+  return (
+    <div className="absolute inset-0">
+      <Glow background={state.background} className="top-[20%] right-[6%] h-[50%] w-[44%]" />
+      {/* The page, as loaded. */}
+      <motion.div
+        className="absolute top-[14%] left-[8%] w-[50%] overflow-hidden rounded-[8px] bg-[#f7f7f5] shadow-[0_8px_20px_-14px_rgb(0_0_0/0.25)]"
+        variants={{ rest: { rotate: -2, x: 0 }, hover: { rotate: 0, x: -6 } }}
+        transition={HOVER}
+      >
+        <div className="flex h-4 items-center gap-1 bg-[#efefed] px-1.5">
+          <span className="size-1.5 rounded-full bg-[#d4d4d0]" />
+          <span className="size-1.5 rounded-full bg-[#d4d4d0]" />
+          <span className="size-1.5 rounded-full bg-[#d4d4d0]" />
+          <span className="ml-2 h-1.5 w-1/2 rounded-full bg-white" />
+        </div>
+        <div className="relative flex flex-col gap-2 p-2.5">
+          <span className="h-1.5 w-2/3 rounded-full bg-[#cfcfca]" />
+          <Comment />
+          <div className="relative">
+            <Comment lines={3} />
+            {/* The selection box draws itself around the picked comment. */}
+            <svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" className="pointer-events-none absolute -inset-1 size-[calc(100%+8px)] overflow-visible text-ink">
+              <motion.rect
+                x="1"
+                y="1"
+                width="98"
+                height="38"
+                rx="4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+                vectorEffect="non-scaling-stroke"
+                variants={{ rest: { pathLength: 0, opacity: 0 }, hover: { pathLength: 1, opacity: 0.7 } }}
+                transition={HOVER}
+              />
+            </svg>
+          </div>
+          <Comment />
+        </div>
+      </motion.div>
+      {/* The pointer moves onto the comment and presses. */}
+      <motion.svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        className="absolute top-[30%] left-[54%] size-4 text-ink drop-shadow-[0_1px_1px_rgb(0_0_0/0.25)]"
+        variants={{ rest: { x: 24, y: 28, opacity: 0, scale: 1 }, hover: { x: 0, y: 30, opacity: 1, scale: [1, 1, 0.85, 1] } }}
+        transition={HOVER}
+      >
+        <path d="M2 1.5 13 8l-5 1-2.5 4.5z" fill="white" stroke="currentColor" strokeWidth={1.2} strokeLinejoin="round" />
+      </motion.svg>
+      {/* The capture, framed for a post. */}
+      <motion.div
+        className="absolute top-[26%] right-[8%] w-[36%] rounded-[8px] p-2.5 shadow-[0_12px_24px_-14px_rgb(0_0_0/0.28)]"
+        style={{ background: bg }}
+        variants={{ rest: { x: -12, rotate: 4, opacity: 0.55 }, hover: { x: 0, rotate: 0, opacity: 1 } }}
+        transition={{ ...HOVER, delay: 0.1 }}
+      >
+        <div className="rounded-[6px] bg-white p-1.5 shadow-[0_4px_12px_-8px_rgb(0_0_0/0.2)]">
+          <Comment lines={3} />
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
 const ART: Partial<{ [K in ToolId]: (p: { state: ToolStateMap[K] }) => ReactNode }> = {
   code: CodeArt,
   diff: DiffArt,
   badge: BadgeArt,
   shot: ShotArt,
+  webshot: WebShotArt,
 }
 
 export function BentoArt({ id, state }: { id: ToolId; state: unknown }) {

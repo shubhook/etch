@@ -52,6 +52,7 @@ import type {
   JsonToolState,
   LoremState,
   ShotState,
+  WebShotState,
   TextInputState,
   ToolId,
   ToolStateMap,
@@ -147,6 +148,20 @@ export const DEFAULT_SHOT: ShotState = {
   shadowOpacity: 35,
   shadowOffset: 20,
   scale: 2,
+}
+
+export const DEFAULT_WEBSHOT: WebShotState = {
+  ...DEFAULT_SHOT,
+  page: '',
+  select: 'auto',
+  viewport: 1280,
+  theme: 'light',
+  margin: 12,
+  hideSticky: true,
+  hideBanners: true,
+  // The block keeps its own corners and edge, so no extra border or zoom.
+  border: 'none',
+  url: '',
 }
 
 const formatter = (input: string): FormatterState => ({
@@ -926,6 +941,7 @@ export const DEFAULTS: ToolStateMap = {
   diff: DEFAULT_DIFF,
   badge: DEFAULT_BADGE,
   shot: DEFAULT_SHOT,
+  webshot: DEFAULT_WEBSHOT,
   json: DEFAULT_JSON,
   html: formatter('<!doctype html><html><head><title>etch</title></head><body><main class="page"><h1>Hello</h1><p>Format <b>HTML</b> in the browser.</p><ul><li>One</li><li>Two</li></ul></main></body></html>'),
   css: formatter('.card,.panel{display:flex;gap:8px;padding:16px 24px}.card:hover{box-shadow:0 2px 4px rgb(0 0 0/.1)}@media (min-width:600px){.card{width:calc(100% - 32px)}}'),

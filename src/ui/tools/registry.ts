@@ -5,7 +5,7 @@
 import { lazy, type ComponentType } from 'react'
 import { DEFAULTS } from '../../core/defaults.ts'
 import type { ToolId, ToolStateMap } from '../../core/types.ts'
-import { BadgeIcon, CodeIcon, DiffIcon, ImageIcon } from '../components/icons.tsx'
+import { BadgeIcon, CodeIcon, DiffIcon, GlobeIcon, ImageIcon } from '../components/icons.tsx'
 import { LANG_NAMES } from './langNames.ts'
 import { BadgePreview, CodePreview, DiffPreview, ShotPreview } from './previews.tsx'
 import { glyphIcon } from './text/kit.tsx'
@@ -115,7 +115,17 @@ export const TOOLS: ToolDef[] = [
     Icon: ImageIcon,
     View: lazyView('shot', () => import('./Screenshot.tsx').then((m) => m.Screenshot)),
     describe: (s) => `${{ none: 'No frame', mac: 'macOS window', browser: 'Browser' }[s.chrome]}, ${s.aspect === 'auto' ? 'fit' : s.aspect}`,
+  },  {
+    id: 'webshot',
+    name: 'Webpage shot',
+    description: 'Capture a block of any public page, framed for posts.',
+    size: 'wide',
+    Preview: ShotPreview,
+    Icon: GlobeIcon,
+    View: lazyView('webshot', () => import('./WebShot.tsx').then((m) => m.WebShot)),
+    describe: (s) => (s.page ? `${s.page.replace(/^https?:\/\//, '')}${s.select === 'auto' ? '' : ` · ${s.select}`}` : 'No page yet'),
   },
+
 ]
 
 const glyphs = {
