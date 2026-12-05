@@ -262,7 +262,8 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
           <div
             ref={cardRef}
             className="min-w-[320px] overflow-hidden"
-            style={{ background: colors?.bg, color: colors?.fg, borderRadius: cardRadius, boxShadow: cardShadow }}
+            // Until the theme loads, a neutral card holds the skeleton.
+            style={{ background: colors?.bg ?? 'var(--panel)', color: colors?.fg, borderRadius: cardRadius, boxShadow: cardShadow }}
           >
             {state.windowChrome && (
               <div className="relative flex h-10 items-center gap-2" style={{ paddingInline: cardPadding }}>
@@ -302,7 +303,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
                   <CodeInput value={state.code} onChange={(v) => set('code', v)} />
                 </motion.div>
               ) : (
-                <div className="flex h-24 items-center justify-center text-[13px] opacity-50">Loading highlighter…</div>
+                <CodeSkeleton code={state.code} fontSize={fontSize} lineHeight={lineHeight} />
               )}
             </div>
           </div>
@@ -348,6 +349,30 @@ function CodeInput({ value, onChange }: { value: string; onChange: (v: string) =
       onKeyDown={onKeyDown}
       onChange={(e) => onChange(e.target.value)}
     />
+  )
+}
+
+/**
+ * Stands in for the code while the highlighter downloads: one bar per line
+ * (up to 16), as long as the line and indented like it, so the card keeps
+ * the shape it will have.
+ */
+function CodeSkeleton({ code, fontSize, lineHeight }: { code: string; fontSize: number; lineHeight: number }) {
+  const lines = (code || ' ').split('\n').slice(0, 16)
+  return (
+    <div aria-hidden="true" className="font-mono" style={{ fontSize, lineHeight }}>
+      {lines.map((line, i) => {
+        const indent = line.length - line.trimStart().length
+        const length = Math.min(line.trim().length, 80)
+        return (
+          <div key={i} className="flex items-center" style={{ height: `${lineHeight}em` }}>
+            {length > 0 && (
+              <span className="skeleton h-[0.6em] rounded-full" style={{ marginLeft: `${indent}ch`, width: `${length}ch` }} />
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

@@ -1,18 +1,29 @@
-import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
+import { motion, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { BOUNCE } from '../motion.ts'
 
 /** Furthest the content stretches past the end, in px. */
 const MAX_PULL = 56
-/** Wheel pixels needed to reach about half of MAX_PULL. */
-const RESISTANCE = 0.55
-/** Quiet time after the last wheel event before the content springs back, ms. */
-const RELEASE_DELAY = 90
+/** How hard one wheel pixel pushes the content, in px/s of velocity. */
+const PUSH = 40
+/** Largest wheel delta one event counts, so a mouse-wheel notch doesn't fling the content. */
+const MAX_DELTA = 30
+/** Below these the content is at rest and the loop stops. */
+const REST_OFFSET = 0.05
+const REST_SPEED = 2
 
 /**
  * A scroll container that stretches when you scroll past its top or bottom
- * with a wheel or trackpad, then springs back with a small bounce (Motion
- * spring). Each extra wheel step stretches it less, like iOS rubber-banding.
+ * with a wheel or trackpad, then springs back with a small bounce.
+ *
+ * The stretch is a spring simulation (the BOUNCE stiffness, damping and
+ * mass), stepped every frame. Wheel input at an edge pushes the content; the
+ * spring always pulls it back, harder the further it has gone, and each push
+ * counts for less as it nears MAX_PULL. So a held scroll settles at a steady
+ * stretch, trackpad momentum fades out smoothly instead of holding the
+ * content stretched until it stops, and a quick flick gives one small bounce.
+ * Nothing resets mid-gesture, so the content never jumps.
+ *
  * Touch devices get their own native bounce, so only wheel input is handled.
  * Off with the OS reduce-motion setting, and while the container isn't
  * actually scrolling (e.g. a stacked phone layout).
@@ -33,8 +44,29 @@ export function BounceScroll({
   useEffect(() => {
     const el = ref.current
     if (!el || reduce) return
-    let pull = 0
-    let timer: number | undefined
+    const { stiffness, damping, mass } = BOUNCE
+    let offset = 0
+    let velocity = 0
+    let raf = 0
+    let last = 0
+
+    const step = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 1 / 30)
+      last = now
+      const accel = (-stiffness * offset - damping * velocity) / mass
+      velocity += accel * dt
+      offset = Math.max(-MAX_PULL, Math.min(MAX_PULL, offset + velocity * dt))
+      if (Math.abs(offset) < REST_OFFSET && Math.abs(velocity) < REST_SPEED) {
+        offset = 0
+        velocity = 0
+        y.set(0)
+        raf = 0
+        return
+      }
+      y.set(offset)
+      raf = requestAnimationFrame(step)
+    }
+
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       const overflow = getComputedStyle(el).overflowY
@@ -42,21 +74,22 @@ export function BounceScroll({
       const atTop = el.scrollTop <= 0 && e.deltaY < 0
       const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && e.deltaY > 0
       if (!atTop && !atBottom) return
-      pull -= e.deltaY
-      // Rubber band: approaches MAX_PULL but never reaches it.
-      const stretch = MAX_PULL * (1 - 1 / ((Math.abs(pull) / MAX_PULL) * RESISTANCE + 1))
-      y.stop()
-      y.set(Math.sign(pull) * stretch)
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        pull = 0
-        animate(y, 0, BOUNCE)
-      }, RELEASE_DELAY)
+      // Line-based wheels (Firefox) report lines, not pixels.
+      const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
+      const delta = Math.max(-MAX_DELTA, Math.min(MAX_DELTA, px))
+      // Rubber band: each push counts for less the further the content already is.
+      velocity -= delta * PUSH * (1 - Math.abs(offset) / MAX_PULL)
+      if (!raf) {
+        last = performance.now()
+        raf = requestAnimationFrame(step)
+      }
     }
+
     el.addEventListener('wheel', onWheel, { passive: true })
     return () => {
       el.removeEventListener('wheel', onWheel)
-      window.clearTimeout(timer)
+      cancelAnimationFrame(raf)
+      y.set(0)
     }
   }, [reduce, y])
 

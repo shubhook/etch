@@ -46,6 +46,9 @@
   --chip-bg: rgb(255 255 255 / 0.7);
   --chip-line: rgb(0 0 0 / 0.07);
   --hush: rgb(0 0 0 / 0.04);
+  /* Loading placeholders: the block color and the band of light that sweeps across it. */
+  --skeleton: #e4e4e1;
+  --skeleton-shine: #f6f6f4;
 }
 
 :root[data-theme='dark'] {
@@ -55,6 +58,8 @@
   --panel: #1c1c1f;
   --sunken: #242428;
   --fill: #34343a;
+  --skeleton: #29292e;
+  --skeleton-shine: #404048;
   --line: #2c2c31;
   --ink: #ececee;
   --mute: #8f8f96;
@@ -401,6 +406,42 @@
   background: var(--chip-bg);
   border: 1px solid var(--chip-line);
   box-shadow: var(--glass-edge);
+}
+
+/* Loading placeholder: a grey block with a band of light sweeping left to
+   right, as on YouTube. The band is sized and positioned against the
+   viewport (fixed attachment), so every block on screen shimmers as one
+   sweep; where a transform or the browser ignores that, each block still
+   gets its own sweep. Reduced motion: still blocks. */
+.skeleton {
+  background-color: var(--skeleton);
+  background-image: linear-gradient(100deg, transparent 35%, var(--skeleton-shine) 50%, transparent 65%);
+  background-size: 200vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: -150vw 0;
+  }
+  to {
+    background-position: 50vw 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Code too long for a preview window fades out at the right edge instead of
+   being cut mid-token. Short lines never reach the fade. */
+.fade-right {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
 }
 
 /* A bento preview fades out toward the card's label at the bottom. */

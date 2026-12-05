@@ -15,6 +15,11 @@ export const MIN_CANVAS_WIDTH = 480
  * top pad by this much.
  */
 export const OVERLAY_CLEARANCE = 60
+/**
+ * Extra top room on narrow screens for a panel-less tool's controls row
+ * (a 36px pill and an 8px gap below the corner pills).
+ */
+export const NARROW_ACTIONS_CLEARANCE = 44
 /** Below this viewport width the settings panel opens over the canvas. */
 export const NARROW_BELOW = 960
 

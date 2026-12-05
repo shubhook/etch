@@ -8,10 +8,11 @@ import { BrushUnderline, ScribbleRing } from './components/Doodle.tsx'
 import { IconButton, Toggle } from './components/controls.tsx'
 import { ArrowUpRightIcon, ChevronIcon, CloseIcon, SettingsIcon, TrashIcon } from './components/icons.tsx'
 import { Mark, Wordmark } from './components/Logo.tsx'
-import { Catalog } from './Catalog.tsx'
+import { Catalog, CatalogSearchBar, useCatalogFilter } from './Catalog.tsx'
 import { toolRequestUrl } from './toolRequest.ts'
 import { BentoArt } from './tools/bento.tsx'
 import { getTool, preloadTool, TOOLS } from './tools/registry.ts'
+import { useNarrow } from './shell.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
 import { useDismiss } from './useDismiss.ts'
 import { EASE_IN_OUT, ENTER, EXIT, LIFT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
@@ -56,10 +57,19 @@ export function Home({
   // Mounted each time the tools page shows, so the count includes recent exports.
   const history = useAllHistory()
   const [historyOpen, setHistoryOpen] = useState(false)
+  const filter = useCatalogFilter(states, onOpen)
+  const narrow = useNarrow()
+  // On phones, searching or picking a category swaps the bento grid for the
+  // matching list, right under the search bar.
+  const filtering = narrow && (filter.query.trim() !== '' || filter.tab !== 'all')
+  const page = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (filtering) page.current?.scrollTo({ top: 0 })
+  }, [filtering])
 
   return (
-    <div className="home-backdrop absolute inset-0 overflow-y-auto min-[960px]:overflow-hidden">
-      <div className="grid min-h-full grid-cols-1 grid-rows-[56px_auto_auto] gap-x-4 gap-y-4 px-4 pb-4 min-[960px]:h-full min-[960px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[960px]:grid-rows-[56px_minmax(0,1fr)] min-[960px]:gap-y-0">
+    <div ref={page} className="home-backdrop absolute inset-0 overflow-y-auto min-[960px]:overflow-hidden">
+      <div className="grid min-h-full grid-cols-1 grid-rows-[56px_auto_auto_auto] content-start gap-x-4 gap-y-4 px-4 pb-4 min-[960px]:h-full min-[960px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[960px]:grid-rows-[56px_minmax(0,1fr)] min-[960px]:gap-y-0">
         <header className="col-span-full flex items-center justify-between px-1">
           <h1 className="m-0 flex items-center gap-2 text-[14px] font-normal">
             <Mark size={18} />
@@ -73,8 +83,15 @@ export function Home({
           />
         </header>
 
-        <Bento states={states} onOpen={onOpen} />
-        <Catalog states={states} onOpen={onOpen} />
+        {narrow && (
+          // Pinned to the top of the page as it scrolls; the bar's glass blurs
+          // the cards passing underneath.
+          <div className="sticky top-2 z-20 -mt-2">
+            <CatalogSearchBar filter={filter} />
+          </div>
+        )}
+        {!filtering && <Bento states={states} onOpen={onOpen} />}
+        <Catalog filter={filter} header={!narrow} />
       </div>
 
       <AnimatePresence>
