@@ -16,7 +16,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { z } from 'zod'
 import { capture, listBlocks, SelectError } from './capture.ts'
 import { InputError } from './guard.ts'
-import { limiterFor, limitsFor, visitorKey, type Limiter } from './limit.ts'
+import { limiterFor, limitsFor, visitorKey, type FreeKind, type Limiter } from './limit.ts'
 import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest } from './options.ts'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -48,31 +48,38 @@ type Env = Record<string, string | undefined>
  * visitor and per day. Browsers set that header and pages can't fake it;
  * a script can, which is why the counts are the real cap.
  */
-export async function admit(req: Request, env: Env = process.env, limiter: Limiter | null = limiterFor(env)): Promise<Response | null> {
+export async function admit(
+  req: Request,
+  env: Env = process.env,
+  limiter: Limiter | null = limiterFor(env),
+  kind: FreeKind = 'capture',
+): Promise<Response | null> {
   const hasToken = /^Bearer\s+\S/i.test(req.headers.get('authorization') ?? '')
   if (hasToken || (env.ETCH_TOKEN && req.headers.get('sec-fetch-site') !== 'same-origin')) return checkAuth(req, env)
   // Your own machine without a token: open, as before.
   if (!env.ETCH_TOKEN && !env.VERCEL) return null
   if (req.headers.get('sec-fetch-site') !== 'same-origin') return checkAuth(req, env)
 
-  const { perHour, perDay } = limitsFor(env)
+  const { perHour, perDay } = limitsFor(env, kind)
+  const noun = kind === 'video' ? 'videos' : 'captures'
+  const prefix = kind === 'video' ? 'etch:free:video' : 'etch:free'
   if (!limiter || perHour <= 0 || perDay <= 0) {
-    return json({ error: 'Free captures are off on this deployment. Add an access token in the Export tab.' }, 401)
+    return json({ error: `Free ${noun} are off on this deployment. Add an access token in the Export tab.` }, 401)
   }
   try {
     const [visitor, everyone] = await Promise.all([
-      limiter.hit(`etch:free:v:${visitorKey(req)}`, perHour, 3600),
-      limiter.hit('etch:free:day', perDay, 86400),
+      limiter.hit(`${prefix}:v:${visitorKey(req)}`, perHour, 3600),
+      limiter.hit(`${prefix}:day`, perDay, 86400),
     ])
     const over = !visitor.ok ? visitor : !everyone.ok ? everyone : null
     if (over) {
       const wait = over.retryAfter < 120 ? `${over.retryAfter} seconds` : `${Math.ceil(over.retryAfter / 60)} minutes`
-      const which = !visitor.ok ? `Free captures are limited to ${perHour} an hour` : `Today's free captures are used up`
+      const which = !visitor.ok ? `Free ${noun} are limited to ${perHour} an hour` : `Today's free ${noun} are used up`
       return json({ error: `${which}. Try again in ${wait}, or add an access token in the Export tab.` }, 429, { 'retry-after': String(over.retryAfter) })
     }
   } catch (err) {
     console.error(err)
-    return json({ error: 'Free captures are unavailable right now. Try again later.' }, 503)
+    return json({ error: `Free ${noun} are unavailable right now. Try again later.` }, 503)
   }
   return null
 }

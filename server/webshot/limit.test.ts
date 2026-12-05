@@ -35,6 +35,16 @@ describe('admit', () => {
     expect(await admit(site('198.51.100.7'), env, limiter)).toBeNull()
   })
 
+  it('counts videos apart from captures, with their own lower limit', async () => {
+    const limiter = memoryLimiter()
+    for (let i = 0; i < 5; i++) expect(await admit(site(), vercel, limiter, 'video')).toBeNull()
+    const over = await admit(site(), vercel, limiter, 'video')
+    expect(over?.status).toBe(429)
+    expect(((await over!.json()) as { error: string }).error).toMatch(/videos are limited to 5 an hour/)
+    // Captures still have their own allowance.
+    expect(await admit(site(), vercel, limiter)).toBeNull()
+  })
+
   it('stops everyone once the daily total is used', async () => {
     const limiter = memoryLimiter()
     const env = { ...vercel, ETCH_ANON_PER_DAY: '2' }
