@@ -9,6 +9,7 @@ import { IconButton, Toggle } from './components/controls.tsx'
 import { ArrowUpRightIcon, ChevronIcon, CloseIcon, SettingsIcon, TrashIcon } from './components/icons.tsx'
 import { Mark, Wordmark } from './components/Logo.tsx'
 import { Catalog } from './Catalog.tsx'
+import { toolRequestUrl } from './toolRequest.ts'
 import { BentoArt } from './tools/bento.tsx'
 import { getTool, preloadTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
@@ -23,9 +24,16 @@ const CARD_SPAN = {
   sm: '',
 } as const
 
-/** Grid cells the current tools fill; anything short of a full row gets a "more later" card. */
+/** Grid cells the tools fill. The "Request a tool" card takes what's left of the last row. */
 const COLUMNS = 4
 const CELLS = { lg: 4, wide: 2, sm: 1 } as const
+/** Desktop span for the request card, by cells left in the last row (a full last row gets a half-row card). */
+const REQUEST_SPAN = {
+  1: 'min-[960px]:col-span-1',
+  2: 'min-[960px]:col-span-2',
+  3: 'min-[960px]:col-span-3',
+  4: 'min-[960px]:col-span-2',
+} as const
 
 /**
  * The tools page, full width. The header spans the window; below it the bento
@@ -78,7 +86,7 @@ export function Home({
 
 function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
   const used = TOOLS.reduce((n, t) => n + CELLS[t.size ?? 'sm'], 0)
-  const hasGap = used % COLUMNS !== 0
+  const left = (COLUMNS - (used % COLUMNS)) as keyof typeof REQUEST_SPAN
 
   return (
     // The 4px padding (cancelled by the negative margin) keeps the hover lift
@@ -153,13 +161,76 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
             </motion.button>
           )
         })}
-        {hasGap && (
-          <div className="flex items-center justify-center rounded-shell border border-dashed border-glass-line text-[13px] text-mute">
-            More tools later
-          </div>
-        )}
+        <RequestCard className={REQUEST_SPAN[left]} />
       </section>
     </BounceScroll>
+  )
+}
+
+/** The draw-on-hover strokes of the request card's sketch, staggered in order. */
+const sketch = (i: number) => ({
+  rest: { pathLength: 0, opacity: 0, transition: { duration: 0.2, ease: EASE_IN_OUT } },
+  hover: { pathLength: 1, opacity: 1, transition: { duration: 0.4, ease: EASE_IN_OUT, delay: i * 0.08 } },
+})
+
+/**
+ * "Request a tool": opens the tool-request issue form on GitHub in a new tab.
+ * At rest it shows a faint issue form; on hover a pencil fills it in and a
+ * hand-drawn plus appears.
+ */
+function RequestCard({ className }: { className: string }) {
+  return (
+    <motion.a
+      initial="rest"
+      animate="rest"
+      whileHover="hover"
+      whileFocus="hover"
+      variants={{ rest: { y: 0, transition: LIFT }, hover: { y: -4, transition: LIFT } }}
+      whileTap={{ ...TAP_LG, y: -2 }}
+      transition={TAP_TRANSITION}
+      href={toolRequestUrl()}
+      target="_blank"
+      rel="noreferrer"
+      className={clsx('glass group relative col-span-2 min-w-0 overflow-hidden rounded-shell text-left', className)}
+    >
+      <div className="preview-fade pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <motion.div
+          className="absolute inset-0 flex items-center justify-center pb-10 text-ink"
+          variants={{ rest: { y: 0, rotate: 0, scale: 1 }, hover: { y: -6, rotate: -1.5, scale: 1.02 } }}
+          transition={{ duration: 0.5, ease: EASE_IN_OUT }}
+        >
+          <svg viewBox="0 0 200 120" className="h-[72%] max-h-40 w-auto overflow-visible" fill="none" strokeLinecap="round">
+            {/* The form at rest: a title field and three text lines, faint. */}
+            <rect x="20" y="14" width="124" height="18" rx="6" className="fill-chip stroke-chip-line" />
+            {[46, 60, 74].map((y, i) => (
+              <rect key={y} x="20" y={y} width={[124, 108, 72][i]} height="6" rx="3" className="fill-chip" />
+            ))}
+            <rect x="20" y="92" width="44" height="16" rx="6" className="fill-chip stroke-chip-line" />
+            {/* Filled in on hover, as if written by hand. */}
+            <motion.path d="M28 23.5c8-3 14 2 22-1s12-2 18 0" stroke="currentColor" strokeWidth={2} variants={sketch(0)} />
+            <motion.path d="M24 49c18-2 40 1 60-1s22 0 34-1" stroke="currentColor" strokeOpacity={0.5} strokeWidth={1.5} variants={sketch(1)} />
+            <motion.path d="M24 63c14 1 30-2 48 0s14 1 20-1" stroke="currentColor" strokeOpacity={0.5} strokeWidth={1.5} variants={sketch(2)} />
+            <motion.path d="M26 100h20" stroke="currentColor" strokeWidth={2} variants={sketch(3)} />
+            {/* A loose plus beside the form. */}
+            <motion.path d="M172 40c1 10 0 24 1 36" stroke="currentColor" strokeWidth={2.5} variants={sketch(1)} />
+            <motion.path d="M154 59c12-1 24 1 36-1" stroke="currentColor" strokeWidth={2.5} variants={sketch(2)} />
+          </svg>
+        </motion.div>
+      </div>
+      <ArrowUpRightIcon className="absolute top-4 right-4 text-mute transition-colors duration-150 group-hover:text-ink" />
+      <ScribbleRing className="pointer-events-none absolute top-1.5 right-1.5 size-9 text-ink" />
+      <span className="absolute inset-x-4 bottom-4 block">
+        <span className="block truncate text-[16px] leading-6 font-semibold tracking-[-0.01em]">
+          <span className="relative inline-block max-w-full truncate align-top">
+            Request a tool
+            <BrushUnderline />
+          </span>
+        </span>
+        <span className="mt-0.5 block truncate text-[12px] text-mute max-[959px]:hidden">
+          Missing something? Open a feature request on GitHub.
+        </span>
+      </span>
+    </motion.a>
   )
 }
 
