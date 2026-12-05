@@ -1,7 +1,7 @@
 // Shared motion values. Every timed transition uses one smooth ease-in-out
 // curve, so things start gently and settle gently whether they enter, leave
-// or move. Leaving is a little shorter than entering. Springs are kept for
-// the scroll bounce, the one place that should overshoot.
+// or move. Leaving is a little shorter than entering. The scroll bounce has
+// its own critically damped spring in BounceScroll.
 
 /** Cubic ease-in-out. */
 export const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const
@@ -25,6 +25,3 @@ export const SLIDE = { duration: 0.2, ease: EASE_IN_OUT }
 
 /** Hover lift for cards. */
 export const LIFT = { duration: 0.24, ease: EASE_IN_OUT }
-
-/** Spring back after scrolling past the end: a little overshoot reads as a bounce. */
-export const BOUNCE = { type: 'spring', stiffness: 380, damping: 18, mass: 0.8 } as const
