@@ -2,7 +2,12 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 
 /** Layout constants, in CSS pixels, measured from sombra.design at 1280 × 800. */
 export const INSET = 12
-export const RIGHT_PANEL_WIDTH = 300
+/**
+ * The settings panel's width as a share of the window: 30% by default,
+ * dragged up to 40%, never narrower than PANEL_MIN_WIDTH.
+ */
+export const PANEL_SHARE = { max: 0.4, default: 0.3 }
+export const PANEL_MIN_WIDTH = 300
 export const MIN_CANVAS_WIDTH = 480
 /**
  * Room the back button and document name pill takes at the top of the canvas

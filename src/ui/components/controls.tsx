@@ -349,30 +349,44 @@ export function SwatchList<T extends string>({
   swatches?: boolean
 }) {
   return (
-    <div role={actions ? 'group' : 'radiogroup'} aria-label={label} className="-mx-2 flex flex-col">
-      {options.map((o) => {
-        const selected = o.value === value
-        return (
-          <motion.button
-            whileTap={TAP}
-            transition={TAP_TRANSITION}
-            key={o.value}
-            type="button"
-            title={o.title}
-            {...(actions ? {} : { role: 'radio', 'aria-checked': selected })}
-            onClick={() => onChange(o.value)}
-            className={clsx(
-              'flex h-control shrink-0 items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium',
-              selected ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
-            )}
-          >
-            {swatches &&
-              (o.swatch ?? <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />)}
-            <span className="min-w-0 flex-1 truncate">{o.name}</span>
-            {o.hint && <span className="shrink-0 font-mono text-[12px] text-mute tabular-nums">{o.hint}</span>}
-          </motion.button>
-        )
-      })}
+    // A list in a narrow panel; once the section is 448px wide (@md), a grid
+    // of cards with the swatch on top, the name and the hint under it.
+    <div className="@container">
+      <div
+        role={actions ? 'group' : 'radiogroup'}
+        aria-label={label}
+        className={clsx('-mx-2 flex flex-col', swatches && '@md:mx-0 @md:grid @md:grid-cols-3 @md:gap-2')}
+      >
+        {options.map((o) => {
+          const selected = o.value === value
+          return (
+            <motion.button
+              whileTap={TAP}
+              transition={TAP_TRANSITION}
+              key={o.value}
+              type="button"
+              title={o.title}
+              {...(actions ? {} : { role: 'radio', 'aria-checked': selected })}
+              onClick={() => onChange(o.value)}
+              className={clsx(
+                'flex h-control shrink-0 items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium',
+                selected ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
+                swatches &&
+                  '@md:h-auto @md:flex-col @md:gap-1 @md:rounded-[8px] @md:px-2 @md:pt-4 @md:pb-2 @md:text-center @md:ring-1 @md:ring-line @md:ring-inset',
+                swatches && selected && '@md:ring-2 @md:ring-ink',
+              )}
+            >
+              {swatches && (
+                <span className="flex shrink-0 @md:mb-1 @md:scale-150">
+                  {o.swatch ?? <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />}
+                </span>
+              )}
+              <span className={clsx('min-w-0 flex-1 truncate', swatches && '@md:w-full @md:flex-none')}>{o.name}</span>
+              {o.hint && <span className="shrink-0 font-mono text-[12px] text-mute tabular-nums">{o.hint}</span>}
+            </motion.button>
+          )
+        })}
+      </div>
     </div>
   )
 }
