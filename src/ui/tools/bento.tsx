@@ -47,7 +47,7 @@ function CodeArt({ state }: { state: CodeState }) {
       <Glow background={state.background} className="top-[26%] left-[10%] h-[42%] w-[80%]" />
       <motion.div className="absolute inset-x-[8%] top-[22%]">
         <motion.div
-          className="relative w-full origin-center overflow-hidden rounded-[12px] shadow-[0_24px_48px_-20px_rgb(0_0_0/0.6)]"
+          className="relative w-full origin-center overflow-hidden rounded-[12px] shadow-[0_12px_28px_-16px_rgb(0_0_0/0.3)]"
           style={{ background: out?.bg, color: out?.fg }}
           variants={{ rest: { rotate: -4, rotateX: 8, scale: 0.98 }, hover: { rotate: -1, rotateX: 0, scale: 1 } }}
           transition={HOVER}
@@ -152,8 +152,8 @@ function ShotArt({ state }: { state: ShotState }) {
         transition={HOVER}
       >
         {/* The exported image: the backdrop with the window on it. */}
-        <div className="relative rounded-[10px] p-3 shadow-[0_20px_40px_-18px_rgb(0_0_0/0.6)]" style={{ background: bg }}>
-          <div className="overflow-hidden rounded-[6px] bg-white text-[#1f2328] shadow-[0_8px_20px_-10px_rgb(0_0_0/0.45)]">
+        <div className="relative rounded-[10px] p-3 shadow-[0_12px_24px_-14px_rgb(0_0_0/0.28)]" style={{ background: bg }}>
+          <div className="overflow-hidden rounded-[6px] bg-white text-[#1f2328] shadow-[0_4px_12px_-8px_rgb(0_0_0/0.2)]">
             {state.chrome !== 'none' && (
               <div className="relative flex h-4 items-center gap-1 bg-[#f3f3f2] px-1.5">
                 <span className="size-1.5 rounded-full bg-[#ff5f57]" />
