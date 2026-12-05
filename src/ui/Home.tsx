@@ -13,7 +13,7 @@ import { BentoArt } from './tools/bento.tsx'
 import { getTool, preloadTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
 import { useDismiss } from './useDismiss.ts'
-import { ENTER, EXIT, LIFT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
+import { EASE_IN_OUT, ENTER, EXIT, LIFT, TAP, TAP_LG, TAP_TRANSITION } from './motion.ts'
 
 type OpenTool = (tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) => void
 
@@ -116,7 +116,14 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
             >
               {/* The live art floats on the glass and fades out above the label. */}
               <div className="preview-fade pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                <BentoArt id={tool.id} state={states[tool.id]} />
+                {/* On hover the whole preview shifts up and turns slightly. */}
+                <motion.div
+                  className="absolute inset-0"
+                  variants={{ rest: { y: 0, rotate: 0, scale: 1 }, hover: { y: -6, rotate: -1.5, scale: 1.02 } }}
+                  transition={{ duration: 0.5, ease: EASE_IN_OUT }}
+                >
+                  <BentoArt id={tool.id} state={states[tool.id]} />
+                </motion.div>
               </div>
               <ArrowUpRightIcon className="absolute top-4 right-4 text-mute transition-colors duration-150 group-hover:text-ink" />
               <ScribbleRing className="pointer-events-none absolute top-1.5 right-1.5 size-9 text-ink" />
