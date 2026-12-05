@@ -10,8 +10,7 @@ import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } fro
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
 import { AppRail } from './components/AppRail.tsx'
 import { IconButton, Toggle } from './components/controls.tsx'
-import { ArrowLeftIcon, MoonIcon, SunIcon } from './components/icons.tsx'
-import { Mark, Wordmark } from './components/Logo.tsx'
+import { ArrowLeftIcon } from './components/icons.tsx'
 import { Home } from './Home.tsx'
 import { EASE_OUT } from './motion.ts'
 import { ShellContext } from './shell.ts'
@@ -169,27 +168,8 @@ function Shell() {
           </div>
         </div>
       ) : (
-        // The tools page: no rail. A plain header lined up with the bento grid's
-        // edges, the mark and wordmark on the left and the theme toggle on the right.
-        <div className="grid h-full grid-rows-[auto_minmax(0,1fr)]">
-          <header className="z-30 pt-3 pb-3">
-            <div className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2 px-3">
-              <h1 className="m-0 flex h-13 items-center gap-2 text-[14px] font-normal">
-                <Mark size={18} />
-                <Wordmark size={18} />
-              </h1>
-              <IconButton
-                label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                onClick={(e) => switchTheme(e.currentTarget, toggleTheme)}
-              >
-                {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-              </IconButton>
-            </div>
-          </header>
-          <div className="relative min-h-0">
-            <Home states={states} onOpen={open} />
-          </div>
-        </div>
+        // The tools page: no rail. Home draws its own full-width header.
+        <Home states={states} onOpen={open} dark={theme === 'dark'} onToggleTheme={(from) => switchTheme(from, toggleTheme)} />
       )}
       <Toaster
         theme={theme}

@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import type { ToolId, ToolStateMap } from '../core/types.ts'
 import { SearchIcon } from './components/icons.tsx'
-import { LIFT, TAP, TAP_TRANSITION } from './motion.ts'
+import { TAP, TAP_TRANSITION } from './motion.ts'
 import { CATALOG, preloadTool, TOOLS, type ToolDef } from './tools/registry.ts'
 
 const CATEGORIES = [
@@ -65,10 +65,13 @@ function search(index: Entry[], query: string): Entry[] {
     .slice(0, 24)
 }
 
+type Tab = 'all' | (typeof CATEGORIES)[number]['id']
+
 /**
- * The tool catalog below the bento grid: a search field, then the Developer
- * and Design tools grouped by section. Searching lists matching tools and
- * jellykit-style names, each opening the right tool and mode.
+ * The right column of the tools page: a search field and category tabs pinned
+ * at the top, then every Developer and Design tool as a compact row, grouped
+ * by section. Searching lists matching tools and jellykit-style names, each
+ * opening the right tool and mode.
  */
 export function Catalog({
   states,
@@ -78,94 +81,116 @@ export function Catalog({
   onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
 }) {
   const [query, setQuery] = useState('')
+  const [tab, setTab] = useState<Tab>('all')
   const index = useMemo(() => buildIndex(), [])
   const results = useMemo(() => search(index, query), [index, query])
   const open = (e: Entry) =>
     onOpen(e.tool.id, e.preset ? ({ ...states[e.tool.id], ...e.preset } as ToolStateMap[ToolId]) : undefined)
   const total = TOOLS.length + CATALOG.length
+  const tabs: { id: Tab; title: string; count: number }[] = [
+    { id: 'all', title: 'All', count: CATALOG.length },
+    ...CATEGORIES.map((c) => ({ ...c, count: CATALOG.filter((t) => t.catalog?.category === c.id).length })),
+  ]
 
   return (
-    <section aria-label="All tools" className="flex flex-col gap-6">
-      <label className="flex h-12 items-center gap-3 rounded-pill border border-line bg-panel px-4 shadow-panel focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
-        <SearchIcon className="shrink-0 text-mute" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && results[0]) open(results[0])
-            if (e.key === 'Escape') setQuery('')
-          }}
-          placeholder={`Search ${total} tools`}
-          aria-label="Search tools"
-          spellCheck={false}
-          autoComplete="off"
-          className="h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-mute"
-        />
-      </label>
+    <section aria-label="All tools" className="glass flex min-h-0 flex-col overflow-hidden rounded-shell">
+      <div className="shrink-0 border-b border-glass-line px-3 pt-3 pb-2">
+        <label className="flex h-9 items-center gap-2 rounded-control border border-glass-line bg-hush px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+          <SearchIcon className="shrink-0 text-mute" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && results[0]) open(results[0])
+              if (e.key === 'Escape') setQuery('')
+            }}
+            placeholder={`Search ${total} tools`}
+            aria-label="Search tools"
+            spellCheck={false}
+            autoComplete="off"
+            className="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-mute"
+          />
+        </label>
+        {!query.trim() && (
+          <div role="tablist" aria-label="Category" className="mt-2 flex gap-0.5">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={clsx(
+                  'flex h-7 items-center gap-1.5 rounded-small px-2.5 text-[13px]',
+                  tab === t.id ? 'bg-hush text-ink shadow-[inset_0_0_0_1px_var(--glass-line)]' : 'text-mute hover:text-ink',
+                )}
+              >
+                {t.title}
+                <small className="font-mono text-[11px] text-mute">{t.count}</small>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
-      {query.trim() ? (
-        results.length ? (
-          <CardGrid entries={results} onOpen={open} />
+      <div className="min-h-0 flex-1 px-2 pt-1 pb-3 min-[960px]:overflow-y-auto">
+        {query.trim() ? (
+          results.length ? (
+            <div className="pt-2">
+              <RowList entries={results} onOpen={open} />
+            </div>
+          ) : (
+            <p className="m-0 px-2 pt-3 text-[13px] text-mute">No tool matches "{query.trim()}".</p>
+          )
         ) : (
-          <p className="m-0 px-1 text-[13px] text-mute">No tool matches "{query.trim()}".</p>
-        )
-      ) : (
-        CATEGORIES.map((cat) => {
-          const tools = CATALOG.filter((t) => t.catalog?.category === cat.id)
-          if (!tools.length) return null
-          const sections = [...new Set(tools.map((t) => t.catalog!.section))]
-          return (
-            <div key={cat.id} className="flex flex-col gap-4">
-              <h2 className="m-0 px-1 text-[15px] font-semibold">
-                {cat.title} <span className="font-normal text-mute">{tools.length}</span>
-              </h2>
-              {sections.map((section) => (
-                <div key={section} className="flex flex-col gap-2">
-                  <h3 className="m-0 px-1 text-[13px] font-medium text-mute">{section}</h3>
-                  <CardGrid
-                    entries={tools
-                      .filter((t) => t.catalog!.section === section)
-                      .map((tool) => ({ tool, title: tool.name, subtitle: tool.description, haystack: '' }))}
+          CATEGORIES.filter((c) => tab === 'all' || tab === c.id).map((cat) => {
+            const tools = CATALOG.filter((t) => t.catalog?.category === cat.id)
+            const sections = [...new Set(tools.map((t) => t.catalog!.section))]
+            return sections.map((section) => {
+              const inSection = tools.filter((t) => t.catalog!.section === section)
+              return (
+                <div key={section}>
+                  <h3 className="m-0 flex justify-between px-2 pt-3.5 pb-1 text-[12px] font-semibold text-mute">
+                    {section}
+                    <span className="font-mono font-normal">{inSection.length}</span>
+                  </h3>
+                  <RowList
+                    entries={inSection.map((tool) => ({ tool, title: tool.name, subtitle: tool.description, haystack: '' }))}
                     onOpen={open}
                   />
                 </div>
-              ))}
-            </div>
-          )
-        })
-      )}
+              )
+            })
+          })
+        )}
+      </div>
     </section>
   )
 }
 
-function CardGrid({ entries, onOpen }: { entries: Entry[]; onOpen: (e: Entry) => void }) {
+function RowList({ entries, onOpen }: { entries: Entry[]; onOpen: (e: Entry) => void }) {
   return (
-    <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2 min-[960px]:grid-cols-3">
+    <ul className="m-0 list-none p-0">
       {entries.map((e) => (
-        <motion.button
-          key={`${e.tool.id}:${e.title}`}
-          type="button"
-          onClick={() => onOpen(e)}
-          onPointerEnter={() => preloadTool(e.tool.id)}
-          onFocus={() => preloadTool(e.tool.id)}
-          whileHover={{ y: -2, transition: LIFT }}
-          whileTap={TAP}
-          transition={TAP_TRANSITION}
-          className={clsx(
-            'group flex h-16 min-w-0 cursor-pointer items-center gap-3 rounded-pill border border-line bg-panel px-3 text-left shadow-panel',
-            'transition-[box-shadow,border-color] duration-200 ease-out hover:border-mute/40 hover:shadow-lift',
-          )}
-        >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-sunken text-ink">
-            <e.tool.Icon size={20} />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[14px] leading-5 font-semibold">{e.title}</span>
-            <span className="block truncate text-[12px] text-mute">{e.subtitle}</span>
-          </span>
-        </motion.button>
+        <li key={`${e.tool.id}:${e.title}`}>
+          <motion.button
+            type="button"
+            onClick={() => onOpen(e)}
+            onPointerEnter={() => preloadTool(e.tool.id)}
+            onFocus={() => preloadTool(e.tool.id)}
+            whileTap={TAP}
+            transition={TAP_TRANSITION}
+            className="grid h-8 w-full cursor-pointer grid-cols-[22px_minmax(0,0.9fr)_minmax(0,1.4fr)] items-center gap-2.5 rounded-[10px] px-2 text-left hover:bg-hush"
+          >
+            <span className="glass-chip flex size-[22px] items-center justify-center rounded-[6px] text-mute">
+              <e.tool.Icon size={14} />
+            </span>
+            <span className="truncate text-[13px] font-medium">{e.title}</span>
+            <span className="truncate text-[12px] text-mute">{e.subtitle}</span>
+          </motion.button>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
