@@ -1,7 +1,7 @@
 # etch
 
-Client-only developer tools: code-to-image, text/JSON diff, and SVG badge generator.
-Everything runs in the browser. No backend.
+Developer and design tools: code-to-image, text/JSON diff, an SVG badge generator, a screenshot framer and about 70 smaller tools.
+Every tool runs in the browser. The one exception is the webpage capture API in `api/`, which runs headless Chromium on the server.
 
 - `src/core/` holds framework-free logic (permalinks, history, badge SVG, diff, export, highlighting, and the YAML, XML, JSONPath, regex, URL, SemVer and cron tools).
 - `src/ui/` holds the React shell and tool screens.
@@ -13,7 +13,7 @@ npm run dev
 
 ## Deploy
 
-The site is a static Vite build, deployed on Vercel. `vercel.json` pins the settings: `npm ci`, then `npm run build`, serving `dist/`. Tool state lives in the URL hash, so the host needs no rewrites or server routes.
+The site is a static Vite build, deployed on Vercel. `vercel.json` pins the settings: `npm ci`, then `npm run build`, serving `dist/`. Tool state lives in the URL hash, so the host needs no rewrites. The files in `api/` deploy as Vercel functions (2 GB memory, 60 s limit) for the capture API below; set `ETCH_TOKEN` in the project's environment variables, or those routes answer 503.
 
 To deploy, import the repo in Vercel, or from the CLI:
 
@@ -65,3 +65,47 @@ Tools:
 | Tokens | `jwt-decode` (decodes only, does not verify the signature), `totp-generate` |
 
 Generated keys and secrets are returned to the agent and not stored anywhere.
+
+## Webpage capture API
+
+`api/shot.ts`, `api/blocks.ts` and `api/mcp.ts` load a public page in headless Chromium, pick one block of it, crop along that block's own border and draw it in the Screenshot tool's frame. A block is picked by rule, with no AI:
+
+| `select` | Picks |
+| --- | --- |
+| `auto` (default) | The URL's `#anchor` (e.g. `#issuecomment-123`, `#L10`), else the GitHub issue body, else the page's `article` |
+| `#id` | That element |
+| `github:issue-body`, `github:title`, `github:comment:N` | GitHub presets; comment 1 is the issue body |
+| `text:some words` | The block around the first match |
+| `block:N` | The Nth block from `/api/blocks` |
+| `page`, `viewport` | The whole page (cut at 8000 px) or the first screen |
+| anything else, or `css:...` | A CSS selector, taken as is |
+
+Every match except a CSS selector widens to the nearest box that draws its own border or shadow, so a comment comes out whole rather than as its header. If nothing matches, the response is a 422 listing the blocks on the page.
+
+Every request needs `Authorization: Bearer $ETCH_TOKEN`. Pages must be public: localhost and private addresses are refused, redirects included.
+
+```sh
+curl -H "Authorization: Bearer $ETCH_TOKEN" -o shot.png \
+  "$ETCH_URL/api/shot?url=https://github.com/owner/repo/issues/1%23issuecomment-123&style=x-post"
+
+curl -H "Authorization: Bearer $ETCH_TOKEN" -H 'content-type: application/json' -o shot.png "$ETCH_URL/api/shot" \
+  -d '{"url":"https://github.com/owner/repo/issues/1","select":"github:comment:2","theme":"dark","style":{"preset":"window","background":"gradient:lagoon"}}'
+```
+
+Options (query string or JSON body): `url`, `select`, `width` (viewport, default 1280), `theme` (`light`/`dark`), `margin` (page kept around the block, default 12), `hideSticky`, `hideBanners` (both default true), `style` and `scale` (1 to 3, default 2). `style` is a preset (`x-post` 16:9 with a browser bar, `window`, `clean`, `dark`, or `none` for the plain crop) or an object of the Screenshot tool's frame fields: `preset`, `aspect`, `background`, `padding`, `chrome`, `url`, `cardRadius`, `tilt`, `border`, `shadowBlur`, `shadowOpacity`, `shadowOffset`. The response is the PNG. The `x-etch-select` header holds a rule that picks the same block again.
+
+For AI agents, `/api/mcp` is an MCP server over streamable HTTP with two tools: `capture_webpage` (same options, returns the PNG as image content) and `list_webpage_blocks`. Add it to a client as a remote server:
+
+```json
+{
+  "mcpServers": {
+    "etch-webshot": {
+      "type": "http",
+      "url": "https://<your-etch-domain>/api/mcp",
+      "headers": { "Authorization": "Bearer <ETCH_TOKEN>" }
+    }
+  }
+}
+```
+
+Locally, `npm run dev` serves the same routes. Without `ETCH_TOKEN` set they need no token there. The dev server uses `CHROME_PATH`, an installed Chrome or Chromium, or Playwright's headless shell.
