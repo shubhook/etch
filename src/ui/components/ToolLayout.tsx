@@ -5,7 +5,8 @@ import { INSET, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
 import { IconButton, Toggle } from './controls.tsx'
-import { ArrowLeftIcon, SidebarIcon } from './icons.tsx'
+import { ArrowLeftIcon, MoreIcon, SidebarIcon } from './icons.tsx'
+import { useDismiss } from '../useDismiss.ts'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
 
 /**
@@ -18,6 +19,12 @@ import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
  * header, and the dark mode switch at its foot. Hiding the panel leaves a
  * small bar with the same header in its place, so the canvas keeps its width.
  *
+ * A tool with only a couple of controls can skip the panel: it passes them
+ * as `actions` and no sections. The canvas then takes the full width, and the
+ * controls, Export and a "more" menu (with the dark mode switch) float over
+ * the canvas's top right corner. On narrow screens the controls move into
+ * the menu.
+ *
  * Narrow viewports give the canvas the whole window. Export and a button that
  * opens the panel float over its top right corner; the panel opens over a
  * scrim.
@@ -26,6 +33,7 @@ export function ToolLayout({
   toolId,
   canvas,
   toolbar,
+  actions,
   left,
   right,
   exports,
@@ -33,6 +41,8 @@ export function ToolLayout({
   toolId: string
   canvas: ReactNode
   toolbar?: ReactNode
+  /** A few controls for a tool with no panel, shown beside Export. Ignored when there are sections. */
+  actions?: ReactNode
   /** Presets: the panel's first tab. */
   left: PanelSection[]
   /** The tool's settings. */
@@ -45,8 +55,10 @@ export function ToolLayout({
   const [collapsed, setCollapsed] = useCollapsed()
 
   const hasPanel = left.length > 0 || right.length > 0
+  const compact = !hasPanel && actions !== undefined
   const showPanel = hasPanel && (narrow ? open : !collapsed)
-  const canvasRight = narrow ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+  const canvasRight = narrow || compact ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+  const darkToggle = <Toggle label="Dark mode" checked={dark} onChange={(_, track) => toggleTheme(track)} />
   const heading = <ToolName name={toolName} />
 
   useEffect(() => {
@@ -79,7 +91,16 @@ export function ToolLayout({
           </IconButton>
           <DocNameInput value={docName} onChange={setDocName} />
         </div>
-        {narrow && (
+        {compact ? (
+          <div className={clsx(OVERLAY_PILL, 'shrink-0 gap-1')}>
+            {!narrow && actions}
+            <ExportMenu actions={exports} />
+            <MoreMenu>
+              {narrow && <div className="-mx-4 mb-1 flex flex-col items-start gap-2 border-b border-line px-4 pt-1 pb-3">{actions}</div>}
+              {darkToggle}
+            </MoreMenu>
+          </div>
+        ) : narrow && (
           <div className={clsx(OVERLAY_PILL, 'shrink-0 gap-0.5')}>
             <ExportMenu actions={exports} />
             {hasPanel && (
@@ -127,7 +148,7 @@ export function ToolLayout({
                   {!narrow && <ExportMenu actions={exports} />}
                 </>
               }
-              footer={<Toggle label="Dark mode" checked={dark} onChange={(_, track) => toggleTheme(track)} />}
+              footer={darkToggle}
             />
           </PanelSlot>
         )}
@@ -136,7 +157,7 @@ export function ToolLayout({
       {/* With no panel, or with it hidden, a bar holds the panel's place.
           It sits under the panel (z-10 < z-20), so a panel growing back covers it. */}
       <AnimatePresence initial={false}>
-        {!narrow && !showPanel && (
+        {!narrow && !compact && !showPanel && (
           <motion.div
             key={`${toolId}-title-bar`}
             className="absolute z-10 flex h-header items-center gap-1 rounded-pill bg-panel pr-1.5 pl-2 shadow-panel ring-1 ring-line ring-inset"
@@ -185,6 +206,35 @@ function PanelSlot({ narrow, children }: { narrow: boolean; children: ReactNode 
     >
       <div className="pointer-events-auto flex h-full min-h-0 flex-col">{children}</div>
     </motion.div>
+  )
+}
+
+/** The "more" button in a panel-less tool's pill, opening a small menu of rows below it. */
+function MoreMenu({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useDismiss(open, root, () => setOpen(false))
+  return (
+    <div ref={root} className="relative">
+      <IconButton label="More" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={clsx('size-inner', open && 'bg-sunken text-ink')}>
+        <MoreIcon />
+      </IconButton>
+      <AnimatePresence>
+        {open && (
+          <motion.section
+            role="dialog"
+            aria-label="More"
+            // Grows out of the button's corner; leaves faster than it arrives.
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: ENTER }}
+            exit={{ opacity: 0, y: -4, scale: 0.98, transition: EXIT }}
+            className="absolute top-[calc(100%+8px)] -right-0.5 z-30 flex w-64 origin-top-right flex-col rounded-float border border-line bg-panel px-4 py-2 shadow-frame"
+          >
+            {children}
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 

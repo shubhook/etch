@@ -14,7 +14,6 @@ import { exportBaseName, type DiffMode, type DiffState } from '../../core/types.
 import { Button, Segmented } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
 import { SwapIcon } from '../components/icons.tsx'
-import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
 import { OVERLAY_CLEARANCE } from '../shell.ts'
 import type { ToolProps } from './types.ts'
@@ -24,7 +23,7 @@ const MODES: { value: DiffMode; label: string }[] = [
   { value: 'json', label: 'JSON' },
 ]
 
-/** The two texts and their diff fill the canvas; how to compare them sits in the panel. */
+/** The two texts and their diff fill the canvas. Diff has no panel: its two controls sit beside Export. */
 export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   const set = <K extends keyof DiffState>(key: K, value: DiffState[K]) => onChange({ ...state, [key]: value })
 
@@ -106,23 +105,19 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
     </div>
   )
 
-  const sections: PanelSection[] = [
-    {
-      id: 'compare',
-      title: 'Compare',
-      controls: 2,
-      content: (
-        <>
-          <Segmented label="Compare as" value={state.mode} options={MODES} onChange={(v) => set('mode', v)} />
-          <Button onClick={() => onChange({ ...state, left: state.right, right: state.left })}>
-            <SwapIcon /> Swap sides
-          </Button>
-        </>
-      ),
-    },
-  ]
+  // Only two controls, so no panel: they sit beside Export over the canvas.
+  const actions = (
+    <>
+      <div className="w-32">
+        <Segmented label="Compare as" value={state.mode} options={MODES} onChange={(v) => set('mode', v)} />
+      </div>
+      <Button variant="ghost" onClick={() => onChange({ ...state, left: state.right, right: state.left })}>
+        <SwapIcon /> Swap
+      </Button>
+    </>
+  )
 
-  return <ToolLayout toolId="diff" canvas={canvas} left={[]} right={sections} exports={exports} />
+  return <ToolLayout toolId="diff" canvas={canvas} actions={actions} left={[]} right={[]} exports={exports} />
 }
 
 function jsonErrorOf(text: string): JsonError | undefined {
