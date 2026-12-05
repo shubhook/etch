@@ -40,7 +40,7 @@ export function useRunAction() {
 }
 
 const ITEM =
-  'flex h-9 w-full items-center rounded-control px-3 text-left text-[13px] hover:bg-sunken disabled:opacity-40'
+  'flex h-control w-full items-center rounded-inner px-3 text-left text-[13px] hover:bg-sunken disabled:opacity-40'
 
 /**
  * The primary button over the canvas's top-right corner. Opens a menu of the
@@ -62,7 +62,7 @@ export function ExportMenu({ actions }: { actions: ExportAction[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="raised-primary inline-flex h-9 items-center gap-1 rounded-control bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
+        className="hit raised-primary inline-flex h-control items-center gap-1 rounded-control bg-primary pr-3 pl-4 text-[13px] font-medium text-on-primary hover:bg-primary-hover"
       >
         Export
         <motion.span

@@ -172,7 +172,7 @@ export function ImageColorsTool({ state, onChange }: ToolProps<'imagecolors'>) {
                 {palette.map((p, i) => (
                   <div key={i} className="flex min-w-0 flex-col gap-1" style={{ flex: Math.max(p.share, 0.06) }}>
                     <Chip color={p.color} className="min-h-0 flex-1 rounded-float" />
-                    <span className="truncate text-center font-mono text-[11px] text-mute">{Math.round(p.share * 100)}%</span>
+                    <span className="truncate text-center font-mono text-[12px] text-mute">{Math.round(p.share * 100)}%</span>
                   </div>
                 ))}
               </div>
@@ -197,7 +197,7 @@ export function ImageColorsTool({ state, onChange }: ToolProps<'imagecolors'>) {
               type in the panel. Based on Machado et al. (2009).
             </p>
             {palette.length > 0 && (
-              <div className="flex h-10 gap-1">
+              <div className="flex h-bar gap-1">
                 {palette.map((p, i) => (
                   <span key={i} className="flex-1 rounded-[6px]" style={{ background: toHex(p.color), filter: matrix ? `url(#${filterId})` : undefined }} />
                 ))}

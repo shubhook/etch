@@ -10,6 +10,7 @@ import {
   svgToPngBlob,
 } from '../../core/export.ts'
 import { BADGE_STYLES, exportBaseName, type BadgeState } from '../../core/types.ts'
+import { ColorField } from '../components/ColorField.tsx'
 import { Readout, Row, Slider, SwatchList, TextInput } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
 import { DropIcon, ShapeIcon } from '../components/icons.tsx'
@@ -192,27 +193,12 @@ function ColorRow({
   value: string
   onChange: (value: string) => void
 }) {
-  const resolved = resolveBadgeColor(value)
-  const pickerValue = /^#[0-9a-f]{6}$/i.test(resolved) ? resolved : expandHex(resolved)
+  // Preset names ("brightgreen") and bare hex ("4c1") resolve before parsing.
   return (
     <Row label={label} htmlFor={id}>
-      <div className="flex gap-2">
-        <input
-          type="color"
-          value={pickerValue}
-          onChange={(e) => onChange(e.target.value)}
-          aria-label={`${label} color picker`}
-          className="h-9 w-10 shrink-0 cursor-pointer rounded-control border border-line bg-transparent p-1"
-        />
-        <TextInput id={id} value={value} onChange={onChange} mono />
-      </div>
+      <ColorField id={id} value={value} onChange={onChange} alpha={false} resolve={resolveBadgeColor} />
     </Row>
   )
-}
-
-function expandHex(color: string): string {
-  const m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(color)
-  return m ? `#${m[1]}${m[1]}${m[2]}${m[2]}${m[3]}${m[3]}` : '#000000'
 }
 
 /** The style's shape (corners, gloss) as a 16px-tall swatch. */

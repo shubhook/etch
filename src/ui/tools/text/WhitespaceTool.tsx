@@ -55,7 +55,7 @@ export function WhitespaceTool({ state, onChange }: ToolProps<'whitespace'>) {
               <Fragment key={i}>
                 <span
                   title={WHITESPACE_KINDS.find((k) => k.id === s.kind)?.name}
-                  className={SUSPICIOUS.has(s.kind) ? 'rounded-[2px] bg-warn/20 text-warn' : 'text-mute/60'}
+                  className={SUSPICIOUS.has(s.kind) ? 'rounded-[4px] bg-warn/20 text-warn' : 'text-mute/60'}
                 >
                   {GLYPH[s.kind]}
                 </span>

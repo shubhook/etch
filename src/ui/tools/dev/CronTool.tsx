@@ -61,12 +61,12 @@ export function CronTool({ state, onChange }: ToolProps<'cron'>) {
   const input = (
     <div className="flex min-h-64 flex-1 flex-col gap-4 bg-sunken p-4">
       <LineInput label="Cron expression" value={state.expression} onChange={(v) => set('expression', v)} placeholder="*/15 * * * *" invalid={!!result.error} />
-      {r && <p className="m-0 text-[15px] leading-relaxed font-medium">{r.description}</p>}
+      {r && <p className="m-0 text-[14px] leading-relaxed font-medium">{r.description}</p>}
       {r && (
         <div className={clsx('grid gap-2', r.parsed.hasSeconds ? 'grid-cols-3 @lg:grid-cols-6' : 'grid-cols-3 @lg:grid-cols-5')}>
           {r.parsed.fields.map((f) => (
             <div key={f.field.name} className="flex min-w-0 flex-col gap-1 rounded-float border border-line bg-panel p-2">
-              <code className="truncate font-mono text-[15px]">{f.raw}</code>
+              <code className="truncate font-mono text-[14px]">{f.raw}</code>
               <span className="text-[12px] text-mute">{f.field.name}</span>
               <span className="text-[12px] [overflow-wrap:anywhere]">{explainField(f)}</span>
             </div>

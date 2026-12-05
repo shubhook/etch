@@ -46,7 +46,7 @@ export function JsPlayground({ state, onChange }: ToolProps<'jsplayground'>) {
             action={
               <>
                 {entries.length > 0 && (
-                  <Button variant="ghost" className="h-8 px-3" onClick={clear}>
+                  <Button variant="ghost" onClick={clear}>
                     Clear
                   </Button>
                 )}

@@ -2,11 +2,12 @@
 // list (left panel), URL, headers and body (canvas), and Body and Auth
 // sections (right panel).
 
+import clsx from 'clsx'
 import type { ReactNode } from 'react'
 import { AUTH_TYPES, BODY_TYPES, HTTP_METHODS, type AuthType, type BodyType, type HttpMethod, type RequestFields } from '../../../core/http/request.ts'
-import { Row, Select } from '../../components/controls.tsx'
+import { fieldClass, Row, Select } from '../../components/controls.tsx'
 import type { PanelSection } from '../../components/SettingsPanel.tsx'
-import { Field, FormPane, paneInput, paneTextarea } from '../gen/form.tsx'
+import { Field, FormPane, paneInputWide, paneTextarea } from '../gen/form.tsx'
 import { optionSection } from '../text/kit.tsx'
 
 const METHOD_INFO: Record<HttpMethod, string> = {
@@ -78,7 +79,7 @@ export function RequestForm({
         <label htmlFor={`${id}-url`} className="text-[12px] font-medium text-mute">
           URL
         </label>
-        <div className="flex gap-2">
+        <div className="flex max-w-[640px] gap-2">
           <div className="relative min-w-0 flex-1">
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-[12px] font-semibold">{state.method}</span>
             <input
@@ -89,7 +90,7 @@ export function RequestForm({
               spellCheck={false}
               autoComplete="off"
               autoCapitalize="off"
-              className={`${paneInput} font-mono`}
+              className={`${paneInputWide} font-mono`}
               style={{ paddingLeft: `${state.method.length * 8 + 24}px` }}
             />
           </div>
@@ -179,7 +180,7 @@ function SecretInput({ id, value, onChange, placeholder, visible }: { id: string
       spellCheck={false}
       autoComplete="off"
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full rounded-control border border-line bg-sunken px-3 font-mono text-[13px] outline-none focus:border-mute/50 focus:bg-panel"
+      className={clsx(fieldClass, 'font-mono')}
     />
   )
 }

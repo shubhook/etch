@@ -102,7 +102,7 @@ export function HashTool({ state, onChange }: ToolProps<'hash'>) {
         <div className="flex flex-col">
           {HASH_ALGORITHMS.map((a) => (
             <div key={a} className={clsx('border-b border-line px-4 py-2 last:border-b-0', match === a && 'bg-add-bg/60')}>
-              <div className="flex h-8 items-center gap-2">
+              <div className="flex h-control items-center gap-2">
                 <span className="flex-1 text-[12px] font-semibold">
                   {a}
                   {match === a && <span className="ml-2 font-normal text-add-ink">matches</span>}

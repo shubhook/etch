@@ -64,11 +64,11 @@ export function HttpClientTool({ state, onChange }: ToolProps<'httpclient'>) {
 
   const sendButton =
     outcome.kind === 'sending' ? (
-      <Button className="h-10 w-24 shrink-0" onClick={() => abort.current?.abort()}>
+      <Button className="w-20" onClick={() => abort.current?.abort()}>
         Cancel
       </Button>
     ) : (
-      <Button variant="primary" type="submit" className="h-10 w-24 shrink-0">
+      <Button variant="primary" type="submit" className="w-20">
         Send
       </Button>
     )

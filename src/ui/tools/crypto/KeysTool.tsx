@@ -186,7 +186,7 @@ export function KeysTool({ state, onChange }: ToolProps<'keys'>) {
               <Button variant="primary" disabled={busy} onClick={() => setRound((r) => r + 1)}>
                 {busy ? 'Generating…' : 'New key'}
               </Button>
-              {pair && <Stat label="Fingerprint" value={<span className="text-[11px]">{pair.fingerprint.slice(0, 22)}…</span>} />}
+              {pair && <Stat label="Fingerprint" value={<span className="text-[12px]">{pair.fingerprint.slice(0, 22)}…</span>} />}
               <p className="m-0 text-[12px] text-mute">Keys are made in this browser and never saved or sent anywhere.</p>
             </>
           ),

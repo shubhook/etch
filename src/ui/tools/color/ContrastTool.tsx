@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { apcaContrast, contrastRatio, fixContrast, parseColor, toHex, tryParseColor, VISION_INFO, VISION_TYPES, simulateVision, wcagGrades, type Rgba } from '../../../core/color/color.ts'
 import type { ContrastState } from '../../../core/types.ts'
 import { ColorField } from '../../components/ColorField.tsx'
-import { Button, Row, TextInput } from '../../components/controls.tsx'
+import { Button, Row, SwatchList, TextInput } from '../../components/controls.tsx'
 import { SwapIcon } from '../../components/icons.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
@@ -104,7 +104,7 @@ export function ContrastTool({ state, onChange }: ToolProps<'contrast'>) {
                         <span className="rounded-control px-3 py-1 text-[13px]" style={{ background: toHex(b), color: toHex(color) }}>
                           {toHex(color)}
                         </span>
-                        <Button variant="ghost" className="h-8 px-2 text-[12px]" onClick={() => set('fg', toHex(color))}>
+                        <Button variant="ghost" onClick={() => set('fg', toHex(color))}>
                           Use
                         </Button>
                       </div>
@@ -120,7 +120,7 @@ export function ContrastTool({ state, onChange }: ToolProps<'contrast'>) {
               const sb = simulateVision(b, v)
               return (
                 <div key={v} className="flex flex-col gap-1 rounded-float border border-line p-3" style={{ background: toHex(sb) }}>
-                  <span className="text-[15px] font-semibold" style={{ color: toHex(sf) }}>
+                  <span className="text-[14px] font-semibold" style={{ color: toHex(sf) }}>
                     Aa {contrastRatio(sf, sb).toFixed(1)}:1
                   </span>
                   <span className="text-[11px]" style={{ color: toHex(sf), opacity: 0.8 }}>
@@ -138,24 +138,25 @@ export function ContrastTool({ state, onChange }: ToolProps<'contrast'>) {
           title: 'Examples',
           controls: 1,
           content: (
-            <div className="-mx-2 flex flex-col">
-              {PAIRS.map(([fgc, bgc, name]) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => onChange({ ...state, fg: fgc, bg: bgc })}
-                  className={clsx(
-                    'flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium',
-                    state.fg === fgc && state.bg === bgc ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
-                  )}
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-[4px] border border-black/10 text-[10px] font-bold" style={{ background: bgc, color: fgc }}>
+            // Examples set both colors; editing either one leaves no example selected.
+            <SwatchList
+              actions
+              label="Examples"
+              value={PAIRS.find(([fgc, bgc]) => state.fg === fgc && state.bg === bgc)?.[2]}
+              onChange={(name) => {
+                const pair = PAIRS.find((p) => p[2] === name)
+                if (pair) onChange({ ...state, fg: pair[0], bg: pair[1] })
+              }}
+              options={PAIRS.map(([fgc, bgc, name]) => ({
+                value: name,
+                name,
+                swatch: (
+                  <span className="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-black/10 text-[10px] leading-none font-bold" style={{ background: bgc, color: fgc }}>
                     A
                   </span>
-                  {name}
-                </button>
-              ))}
-            </div>
+                ),
+              }))}
+            />
           ),
         },
       ]}

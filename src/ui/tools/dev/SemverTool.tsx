@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { useMemo } from 'react'
 import { bumps, checkRange, compareVersions, describeRange, parseVersion, sortVersions } from '../../../core/version/semver.ts'
 import { SEMVER_MODES, type SemverState } from '../../../core/types.ts'
-import { Toggle } from '../../components/controls.tsx'
+import { SwatchList, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
 import { GroupHeading, rowsText, ValueRows, type ValueRow } from '../net/ValueRows.tsx'
@@ -191,22 +191,14 @@ function RangeView({ state, set, modeSection }: ViewProps) {
           title: 'Range examples',
           controls: 1,
           content: (
-            <div className="-mx-2 flex flex-col">
-              {RANGES.map((x) => (
-                <button
-                  key={x.value}
-                  type="button"
-                  onClick={() => set('range', x.value)}
-                  className={clsx(
-                    'flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium',
-                    state.range === x.value ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate">{x.name}</span>
-                  <span className="shrink-0 font-mono text-[12px]">{x.value}</span>
-                </button>
-              ))}
-            </div>
+            <SwatchList
+              actions
+              swatches={false}
+              label="Range examples"
+              value={state.range}
+              onChange={(v) => set('range', v)}
+              options={RANGES.map((x) => ({ value: x.value, name: x.name, hint: x.value }))}
+            />
           ),
         },
       ]}

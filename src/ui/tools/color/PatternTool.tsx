@@ -4,7 +4,7 @@ import { safeColor } from '../../../core/color/color.ts'
 import { copyBlobToClipboard, copyTextToClipboard, downloadBlob, nodeToPngBlob } from '../../../core/export.ts'
 import { exportBaseName, PATTERN_KIND_IDS, type PatternState } from '../../../core/types.ts'
 import { ColorField } from '../../components/ColorField.tsx'
-import { NumberInput, Row, Slider } from '../../components/controls.tsx'
+import { NumberInput, Row, Slider, SwatchList } from '../../components/controls.tsx'
 import { SwapIcon } from '../../components/icons.tsx'
 import { Button } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
@@ -57,24 +57,21 @@ export function PatternTool({ state, onChange }: ToolProps<'pattern'>) {
           title: 'Pattern',
           controls: 1,
           content: (
-            <div role="radiogroup" aria-label="Pattern" className="-mx-2 flex flex-col">
-              {PATTERN_KIND_IDS.map((k) => {
-                const swatch = pattern({ ...state, kind: k, fg: '#71717a', bg: '#f4f4f5', size: 8, thickness: 1 })
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    role="radio"
-                    aria-checked={state.kind === k}
-                    onClick={() => set('kind', k)}
-                    className={`flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium ${state.kind === k ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink'}`}
-                  >
-                    <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={backgroundStyle(swatch)} />
-                    {KIND_NAME[k]}
-                  </button>
-                )
-              })}
-            </div>
+            <SwatchList
+              label="Pattern"
+              value={state.kind}
+              onChange={(k) => set('kind', k)}
+              options={PATTERN_KIND_IDS.map((k) => ({
+                value: k,
+                name: KIND_NAME[k],
+                swatch: (
+                  <span
+                    className="size-4 shrink-0 rounded-[4px] border border-black/10"
+                    style={backgroundStyle(pattern({ ...state, kind: k, fg: '#71717a', bg: '#f4f4f5', size: 8, thickness: 1 }))}
+                  />
+                ),
+              }))}
+            />
           ),
         },
       ]}

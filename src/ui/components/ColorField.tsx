@@ -10,14 +10,27 @@ export const CHECKER = 'repeating-conic-gradient(#d4d4d8 0% 25%, #fafafa 0% 50%)
 /**
  * A color text field with a swatch. The swatch opens an inline picker under
  * the field (saturation/brightness area, hue and alpha strips). Any CSS color
- * can be typed; the picker writes hex.
+ * can be typed; the picker writes hex. `resolve` maps tool-specific names to a
+ * CSS color first (e.g. badge presets like "brightgreen").
  */
-export function ColorField({ id, value, onChange, alpha = true }: { id?: string; value: string; onChange: (v: string) => void; alpha?: boolean }) {
+export function ColorField({
+  id,
+  value,
+  onChange,
+  alpha = true,
+  resolve,
+}: {
+  id?: string
+  value: string
+  onChange: (v: string) => void
+  alpha?: boolean
+  resolve?: (v: string) => string
+}) {
   const [open, setOpen] = useState(false)
-  const parsed = tryParseColor(value)
+  const parsed = tryParseColor(resolve ? resolve(value) : value)
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex h-9 items-center gap-2 rounded-control border border-line bg-sunken pr-3 pl-1 focus-within:border-mute/50 focus-within:bg-panel">
+      <div className="flex h-control items-center gap-2 rounded-control border border-line bg-sunken pr-3 pl-1 focus-within:border-mute/50 focus-within:bg-panel">
         <motion.button
           whileTap={TAP}
           transition={TAP_TRANSITION}
@@ -25,7 +38,7 @@ export function ColorField({ id, value, onChange, alpha = true }: { id?: string;
           aria-label={open ? 'Close color picker' : 'Open color picker'}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="relative size-7 shrink-0 overflow-hidden rounded-[6px] border border-black/10"
+          className="relative size-6 shrink-0 overflow-hidden rounded-[6px] border border-black/10"
           style={{ background: CHECKER }}
         >
           <span className="absolute inset-0" style={{ background: parsed ? toHex(parsed) : 'transparent' }} />

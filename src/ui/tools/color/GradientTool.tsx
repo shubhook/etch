@@ -5,7 +5,7 @@ import { safeColor } from '../../../core/color/color.ts'
 import { copyBlobToClipboard, copyTextToClipboard, downloadBlob, nodeToPngBlob } from '../../../core/export.ts'
 import { exportBaseName, GRADIENT_KIND_IDS, INTERPOLATION_IDS, RADIAL_SHAPES, type GradientState } from '../../../core/types.ts'
 import { ColorField } from '../../components/ColorField.tsx'
-import { Button, IconButton, NumberInput, Row, Segmented, Slider } from '../../components/controls.tsx'
+import { Button, IconButton, NumberInput, Row, Segmented, Slider, SwatchList } from '../../components/controls.tsx'
 import { PlusIcon, TrashIcon } from '../../components/icons.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import { ENTER, EXIT } from '../../motion.ts'
@@ -87,19 +87,20 @@ export function GradientTool({ state, onChange }: ToolProps<'gradient'>) {
           title: 'Presets',
           controls: 1,
           content: (
-            <div className="-mx-2 flex flex-col">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  onClick={() => set('stops', p.stops)}
-                  className="flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium text-mute hover:bg-sunken/60 hover:text-ink"
-                >
-                  <span className="size-4 shrink-0 rounded-[4px]" style={{ background: `linear-gradient(135deg, ${p.stops.map((s) => `${s.color} ${s.pos}%`).join(', ')})` }} />
-                  {p.name}
-                </button>
-              ))}
-            </div>
+            // Presets apply their stops once; they aren't a selection.
+            <SwatchList
+              actions
+              label="Presets"
+              onChange={(name) => {
+                const p = PRESETS.find((x) => x.name === name)
+                if (p) set('stops', p.stops)
+              }}
+              options={PRESETS.map((p) => ({
+                value: p.name,
+                name: p.name,
+                swatch: <span className="size-4 shrink-0 rounded-[4px]" style={{ background: `linear-gradient(135deg, ${p.stops.map((s) => `${s.color} ${s.pos}%`).join(', ')})` }} />,
+              }))}
+            />
           ),
         },
       ]}

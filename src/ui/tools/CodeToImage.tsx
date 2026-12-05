@@ -270,7 +270,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
                 <span className="size-3 rounded-full bg-[#febc2e]" />
                 <span className="size-3 rounded-full bg-[#28c840]" />
                 {state.title && (
-                  <span className="absolute inset-x-20 truncate text-center text-xs opacity-60">{state.title}</span>
+                  <span className="absolute inset-x-20 truncate text-center text-[12px] leading-4 opacity-60">{state.title}</span>
                 )}
               </div>
             )}

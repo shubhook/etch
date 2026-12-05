@@ -155,12 +155,12 @@ function ShotArt({ state }: { state: ShotState }) {
         <div className="relative rounded-[10px] p-3 shadow-[0_20px_40px_-18px_rgb(0_0_0/0.6)]" style={{ background: bg }}>
           <div className="overflow-hidden rounded-[6px] bg-white text-[#1f2328] shadow-[0_8px_20px_-10px_rgb(0_0_0/0.45)]">
             {state.chrome !== 'none' && (
-              <div className="relative flex h-4 items-center gap-[3px] bg-[#f3f3f2] px-1.5">
-                <span className="size-[5px] rounded-full bg-[#ff5f57]" />
-                <span className="size-[5px] rounded-full bg-[#febc2e]" />
-                <span className="size-[5px] rounded-full bg-[#28c840]" />
+              <div className="relative flex h-4 items-center gap-1 bg-[#f3f3f2] px-1.5">
+                <span className="size-1.5 rounded-full bg-[#ff5f57]" />
+                <span className="size-1.5 rounded-full bg-[#febc2e]" />
+                <span className="size-1.5 rounded-full bg-[#28c840]" />
                 {state.chrome === 'browser' && (
-                  <span className="absolute inset-x-8 truncate rounded-[3px] bg-white px-1 text-center text-[6px] leading-[10px] text-[#8a8a86]">
+                  <span className="absolute inset-x-8 truncate rounded-[4px] bg-white px-1 text-center text-[6px] leading-[10px] text-[#8a8a86]">
                     {state.url || 'example.com'}
                   </span>
                 )}
@@ -175,7 +175,7 @@ function ShotArt({ state }: { state: ShotState }) {
               </div>
               <span className="h-1.5 w-full rounded-full bg-[#ececea]" />
               <span className="h-1.5 w-4/5 rounded-full bg-[#ececea]" />
-              <span className="mt-0.5 block h-9 w-full rounded-[4px] opacity-85" style={{ background: bg }} />
+              <span className="mt-0.5 block h-8 w-full rounded-[4px] opacity-85" style={{ background: bg }} />
             </div>
           </div>
           <svg aria-hidden="true" viewBox="0 0 200 130" preserveAspectRatio="none" className="pointer-events-none absolute -inset-2 size-[calc(100%+16px)] overflow-visible text-ink">

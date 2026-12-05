@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { REGEX_PATTERNS, REGEX_SYNTAX, searchPatterns, type RegexPattern } from '../../../core/regex/patterns.ts'
 import { cleanFlags, compileRegex, escapeRegex, FLAG_INFO, REGEX_FLAGS, segments, type RegexFlag, type RegexMatch } from '../../../core/regex/regex.ts'
 import { ESCAPE_TARGETS, REGEX_MODES, type RegexState } from '../../../core/types.ts'
-import { Button, Readout, Row, TextInput, Toggle } from '../../components/controls.tsx'
+import { Button, mainFieldClass, Readout, Row, TextInput, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
 import { GroupHeading } from '../net/ValueRows.tsx'
@@ -256,7 +256,8 @@ function PatternField({
   return (
     <div
       className={clsx(
-        'flex h-12 items-center rounded-float border bg-panel px-4 font-mono text-[15px] focus-within:border-mute/50',
+        mainFieldClass,
+        'flex items-center focus-within:border-mute/50',
         invalid ? 'border-del-ink/50' : 'border-line',
       )}
     >
@@ -368,7 +369,7 @@ function Patterns({ state, onChange, modeSection }: { state: RegexState; onChang
                   <article key={p.id} className="flex flex-col gap-1 border-b border-line px-4 py-3 last:border-b-0">
                     <div className="flex items-center gap-2">
                       <h4 className="m-0 flex-1 text-[13px] font-semibold">{p.name}</h4>
-                      <Button variant="ghost" className="h-8 px-2 text-[12px]" onClick={() => use(p)}>
+                      <Button variant="ghost" onClick={() => use(p)}>
                         Try it
                       </Button>
                     </div>

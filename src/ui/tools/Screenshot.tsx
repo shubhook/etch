@@ -161,8 +161,8 @@ export function Screenshot({ state, onChange, asset = null, onAssetChange }: Too
           {asset && natural && (
             <Readout label="Source" value={`${natural.width} × ${natural.height}`} />
           )}
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant={asset ? 'default' : 'primary'} onClick={() => fileInput.current?.click()} className={asset ? '' : 'col-span-2'}>
+          <div className="flex gap-2">
+            <Button variant={asset ? 'default' : 'primary'} onClick={() => fileInput.current?.click()}>
               {asset ? 'Replace' : 'Choose image'}
             </Button>
             {asset && <Button onClick={() => setImage(null)}>Remove</Button>}
@@ -425,7 +425,7 @@ function EmptyDrop({ onChoose }: { onChoose: () => void }) {
       exit={{ opacity: 0, transition: EXIT }}
     >
       <ImageIcon size={32} />
-      <p className="m-0 text-[15px]">Drop, paste or choose a screenshot</p>
+      <p className="m-0 text-[14px]">Drop, paste or choose a screenshot</p>
       <Button variant="primary" onClick={onChoose}>
         Choose image
       </Button>
@@ -446,7 +446,7 @@ function TiltGlyph({ tilt }: { tilt: ShotTilt }) {
   return (
     <span className="flex size-4 shrink-0 items-center justify-center" style={{ perspective: 40 }}>
       <span
-        className="size-3 rounded-[2px] border border-mute/70"
+        className="size-3 rounded-[4px] border border-mute/70"
         style={{ transform: `rotateX(${t.rotateX * 2}deg) rotateY(${t.rotateY * 2}deg)` }}
       />
     </span>

@@ -2,7 +2,6 @@
 // it as an image (code to image, screenshot): backdrop presets, aspect ratios,
 // and the measuring/aspect math.
 
-import { motion } from 'motion/react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   CODE_ASPECTS,
@@ -11,10 +10,9 @@ import {
   type CodeAspect,
   type CodeGradient,
 } from '../../core/types.ts'
-import { SwatchList } from '../components/controls.tsx'
+import { IconButton, SwatchList } from '../components/controls.tsx'
 import { AspectIcon, FillIcon, GradientIcon, PlusIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
-import { TAP, TAP_TRANSITION } from '../motion.ts'
 
 export const BACKGROUNDS = [
   { value: '#d8dee9', name: 'Frost' },
@@ -87,7 +85,7 @@ function AspectGlyph({ aspect }: { aspect: CodeAspect }) {
   const h = a >= b ? Math.round((16 * b) / a) : 16
   return (
     <span className="flex size-4 shrink-0 items-center justify-center">
-      <span className="rounded-[2px] border border-mute/70" style={{ width: w, height: h }} />
+      <span className="rounded-[4px] border border-mute/70" style={{ width: w, height: h }} />
     </span>
   )
 }
@@ -97,17 +95,9 @@ function CustomColorAction({ value, onChange }: { value: string; onChange: (hex:
   const input = useRef<HTMLInputElement>(null)
   return (
     <span className="relative flex">
-      <motion.button
-        whileTap={TAP}
-        transition={TAP_TRANSITION}
-        type="button"
-        aria-label="Add custom background"
-        title="Custom color"
-        onClick={() => input.current?.click()}
-        className="flex size-8 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink"
-      >
+      <IconButton label="Add custom background" onClick={() => input.current?.click()}>
         <PlusIcon />
-      </motion.button>
+      </IconButton>
       {/* Kept in the layout (not display:none) so Safari opens it. */}
       <input
         ref={input}

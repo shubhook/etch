@@ -109,18 +109,29 @@
   --color-chip: var(--chip-bg);
   --color-chip-line: var(--chip-line);
   --color-hush: var(--hush);
-  /* Radius scale, multiples of 4. Containers are soft; anything nested inside a
-     rounded container is proportionally a little rounder than it (radius about
-     a third of the element's height), which reads nicer than strict concentric
-     corners. */
+  /* Control heights (2px grid). Every button, field, select, slider and
+     segmented group is `h-control` (32px, the cap); anything nested inside a
+     control (segmented options, swatches, icon buttons inside a field) is
+     `h-inner` (28px). Main tool inputs, floating bars and pane headers are
+     `h-bar` (36px); side panel headers and the rail width are `header` (44px). */
+  --spacing-control: 32px;
+  --spacing-inner: 28px;
+  --spacing-bar: 36px;
+  --spacing-header: 44px;
+  /* Radius scale, multiples of 2: 20 / 16 / 12 / 10 / 8 / 6 / 4. Anything nested
+     inside a rounded container is proportionally a little rounder than it
+     (radius about a third of the element's height), which reads nicer than
+     strict concentric corners. */
   /* Panels, canvas, bento cards (20 / 200+px tall). */
   --radius-shell: 20px;
-  /* Top pills, back button, preset chips, bento previews (16 / ~52px). */
+  /* Top pills, back button, preset chips, bento previews (16 / ~44px). */
   --radius-pill: 16px;
-  /* Menus, toasts, zoom and reopen pills, segmented groups, list rows, toggle track. */
+  /* Menus, toasts, zoom bar, reopen pills, list rows (12 / 36-44px). */
   --radius-float: 12px;
-  /* Buttons, fields, tabs, options inside a container (12 / 32-36px). */
-  --radius-control: 12px;
+  /* Buttons, fields, selects, sliders, segmented groups (10 / 32px). */
+  --radius-control: 10px;
+  /* Anything nested inside a control: segmented options, swatches (8 / 28px). */
+  --radius-inner: 8px;
   /* Small insets: chip preview bars (8 / 24px). */
   --radius-small: 8px;
   /* The output frame shown on the canvas. */
@@ -301,6 +312,27 @@
 
 
 
+
+/* Touch: buttons keep their compact 32px look but get a 44px hit area from an
+   invisible pseudo-element centred on them. In the components layer so a
+   utility like `absolute` on the button still wins over `relative` here. */
+@layer components {
+  @media (pointer: coarse) {
+    .hit {
+      position: relative;
+    }
+
+    .hit::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
 
 /* Highlighted code inside the small bento preview. */
 .code-preview pre,

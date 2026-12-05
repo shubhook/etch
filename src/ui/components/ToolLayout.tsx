@@ -167,7 +167,7 @@ export function ToolLayout({
         {!narrow && !showRight && (
           <motion.div
             key={`${toolId}-title-bar`}
-            className="absolute z-10 flex h-12 items-center gap-1 rounded-pill border border-line bg-panel py-1 pr-1 pl-2 shadow-panel"
+            className="absolute z-10 flex h-header items-center gap-1 rounded-pill bg-panel pr-1.5 pl-2 shadow-panel ring-1 ring-line ring-inset"
             style={{ top: INSET, right: INSET, width: RIGHT_PANEL_WIDTH, transformOrigin: 'top right' }}
             // Appears as the panel finishes shrinking into it.
             initial={{ opacity: 0, scale: 0.96 }}
@@ -253,7 +253,7 @@ function PanelSlot({ side, narrow, children }: { side: Side; narrow: boolean; ch
 }
 
 /** Floating surface for the canvas overlays, the same as the panels. */
-const OVERLAY_PILL = 'pointer-events-auto flex items-center rounded-pill border border-line bg-panel p-1 shadow-panel'
+const OVERLAY_PILL = 'pointer-events-auto flex h-bar items-center rounded-float bg-panel p-0.5 shadow-panel ring-1 ring-line ring-inset'
 
 const COLLAPSED_KEY = 'etch-collapsed-panels'
 
@@ -278,10 +278,6 @@ function useCollapsed(): [Record<Side, boolean>, (next: Record<Side, boolean>) =
   return [collapsed, set]
 }
 
-/**
- * "Tool / Document name". The tool name gives way first when space runs out;
- * below 960px only the document name shows.
- */
 /**
  * The tool name over the document name, as the right panel header (and the bar
  * that stands in for it). On narrow screens only the document name shows.
@@ -336,7 +332,7 @@ function DocNameInput({ value, onChange, compact }: { value: string; onChange: (
         onBlur={() => value !== value.trim() && onChange(value.trim())}
         className={clsx(
           'col-start-1 row-start-1 w-full',
-          compact ? 'h-7' : 'h-9',
+          compact ? 'h-inner' : 'h-control',
           ' min-w-0 rounded-control bg-transparent px-2 text-ink outline-none placeholder:text-ink hover:bg-sunken focus:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent',
         )}
       />

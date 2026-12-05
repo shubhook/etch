@@ -4,7 +4,7 @@ import { cleanPrefix, sheetCss, sheetLayout, sheetSvg, symbolSprite, symbolUsage
 import { forImage, svgDataUri, trySvg, type ParsedSvg } from '../../../core/svg/svg.ts'
 import { exportBaseName, SPRITE_MODES, type SpriteState } from '../../../core/types.ts'
 import { zip } from '../../../core/zip.ts'
-import { Button, Readout, Row, Slider, TextInput, Toggle } from '../../components/controls.tsx'
+import { Button, IconButton, Readout, Row, Slider, TextInput, Toggle } from '../../components/controls.tsx'
 import { CloseIcon } from '../../components/icons.tsx'
 import type { ExportAction } from '../../components/ExportMenu.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
@@ -145,18 +145,13 @@ export function SpriteTool({ state, onChange }: ToolProps<'sprite'>) {
       )}
       <ul className="m-0 flex list-none flex-col p-2">
         {icons.map((icon) => (
-          <li key={icon.key} className="flex h-10 items-center gap-3 rounded-control px-2 text-[13px] hover:bg-panel">
+          <li key={icon.key} className="flex h-bar items-center gap-3 rounded-control pr-0.5 pl-2 text-[13px] hover:bg-panel">
             <img src={icon.href} alt="" className="size-6 shrink-0 object-contain" />
             <span className="min-w-0 flex-1 truncate">{icon.name}</span>
             {state.mode === 'symbol' && !icon.svg && <span className="text-[12px] text-mute">not SVG, skipped</span>}
-            <button
-              type="button"
-              aria-label={`Remove ${icon.name}`}
-              onClick={() => setIcons((list) => list.filter((i) => i.key !== icon.key))}
-              className="flex size-7 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink"
-            >
-              <CloseIcon size={14} />
-            </button>
+            <IconButton label={`Remove ${icon.name}`} onClick={() => setIcons((list) => list.filter((i) => i.key !== icon.key))}>
+              <CloseIcon size={16} />
+            </IconButton>
           </li>
         ))}
       </ul>
@@ -171,7 +166,7 @@ export function SpriteTool({ state, onChange }: ToolProps<'sprite'>) {
         {usable.map((icon, n) => (
           <figure key={icon.key} className="m-0 flex flex-col items-center gap-2 rounded-float border border-line p-3">
             <img src={icon.href} alt="" className="size-8 object-contain" />
-            <figcaption className="w-full truncate text-center font-mono text-[11px] text-mute" title={ids[n]}>
+            <figcaption className="w-full truncate text-center font-mono text-[12px] text-mute" title={ids[n]}>
               #{ids[n]}
             </figcaption>
           </figure>

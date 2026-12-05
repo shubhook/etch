@@ -4,7 +4,7 @@ import { safeColor } from '../../../core/color/color.ts'
 import { boxShadowCss, smoothShadow, textShadowCss, type ShadowLayer } from '../../../core/css/generators.ts'
 import { SHADOW_MODES, type ShadowState } from '../../../core/types.ts'
 import { ColorField } from '../../components/ColorField.tsx'
-import { IconButton, Row, Slider, TextInput, Toggle } from '../../components/controls.tsx'
+import { IconButton, Row, Slider, SwatchList, TextInput, Toggle } from '../../components/controls.tsx'
 import { PlusIcon, TrashIcon } from '../../components/icons.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import { ENTER, EXIT, SLIDE } from '../../motion.ts'
@@ -94,23 +94,23 @@ export function ShadowTool({ state, onChange }: ToolProps<'shadow'>) {
           title: 'Presets',
           controls: 1,
           content: (
-            <div role="radiogroup" aria-label="Presets" className="-mx-2 flex flex-col">
-              {presets.map((p) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={current === p.name}
-                  onClick={() => set('layers', p.layers)}
-                  className={`flex h-8 items-center gap-3 rounded-float px-2 text-left text-[13px] font-medium ${current === p.name ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink'}`}
-                >
+            <SwatchList
+              label="Presets"
+              value={current}
+              onChange={(name) => {
+                const p = presets.find((x) => x.name === name)
+                if (p) set('layers', p.layers)
+              }}
+              options={presets.map((p) => ({
+                value: p.name,
+                name: p.name,
+                swatch: (
                   <span className="size-4 shrink-0 rounded-[4px] bg-panel" style={{ boxShadow: isBox ? boxShadowCss(p.layers.map((l) => ({ ...l, x: l.x / 4, y: l.y / 4, blur: l.blur / 4, spread: l.spread / 4 }))).replace(/\n\s*/g, ' ') : undefined }}>
                     {!isBox && <span className="block text-center text-[11px] leading-4 font-bold" style={{ textShadow: textShadowCss(p.layers.map((l) => ({ ...l, x: l.x / 3, y: l.y / 3, blur: l.blur / 3 }))).replace(/\n\s*/g, ' ') }}>A</span>}
                   </span>
-                  {p.name}
-                </button>
-              ))}
-            </div>
+                ),
+              }))}
+            />
           ),
         },
       ]}

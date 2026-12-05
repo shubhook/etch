@@ -98,7 +98,7 @@ export function Catalog({
   return (
     <section aria-label="All tools" className="glass flex min-h-0 flex-col overflow-hidden rounded-shell">
       <div className="shrink-0 border-b border-glass-line px-3 pt-3 pb-2">
-        <label className="flex h-9 items-center gap-2 rounded-control border border-glass-line bg-hush px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+        <label className="flex h-bar items-center gap-2 rounded-control border border-glass-line bg-hush px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
           <SearchIcon className="shrink-0 text-mute" />
           <input
             type="search"

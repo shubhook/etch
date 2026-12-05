@@ -2,6 +2,7 @@
 
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
+import { mainFieldClass } from '../../components/controls.tsx'
 import type { TextToolError } from '../../components/TextTool.tsx'
 
 /** Run a computation that may throw; the error becomes the output pane's message. */
@@ -40,7 +41,8 @@ export function LineInput({
       autoCapitalize="off"
       autoCorrect="off"
       className={clsx(
-        'h-12 w-full rounded-float border bg-panel px-4 font-mono text-[15px] outline-none focus:border-mute/50',
+        mainFieldClass,
+        'outline-none focus:border-mute/50',
         invalid ? 'border-del-ink/50' : 'border-line',
       )}
     />

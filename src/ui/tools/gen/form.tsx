@@ -1,12 +1,18 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
 
-/** Inputs inside a canvas pane: the pane is sunken, so fields sit on the panel color. */
-export const paneInput =
-  'h-10 w-full rounded-float border border-line bg-panel px-3 text-[13px] outline-none placeholder:text-mute focus:border-mute/50'
+/**
+ * Inputs inside a canvas pane: the pane is sunken, so fields sit on the panel
+ * color. Same 32px height and radius as panel fields; `paneInput` caps the
+ * width at 480px, `paneInputWide` is for a field that shares its row.
+ */
+export const paneInputWide =
+  'h-control w-full shrink-0 rounded-control border border-line bg-panel px-3 text-[13px] outline-none placeholder:text-mute focus:border-mute/50'
+
+export const paneInput = `${paneInputWide} max-w-[480px]`
 
 export const paneTextarea =
-  'min-h-24 w-full resize-y rounded-float border border-line bg-panel px-3 py-2 text-[13px] leading-relaxed outline-none placeholder:text-mute focus:border-mute/50'
+  'min-h-24 w-full resize-y rounded-control border border-line bg-panel px-3 py-2 text-[13px] leading-relaxed outline-none placeholder:text-mute focus:border-mute/50'
 
 /** The input pane body for form-style tools. */
 export function FormPane({ children, className }: { children: ReactNode; className?: string }) {

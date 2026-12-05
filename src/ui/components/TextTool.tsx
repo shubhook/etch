@@ -201,7 +201,7 @@ function Pane({
       aria-label={title}
       className={clsx('flex min-h-0 min-w-0 flex-col', divider && 'border-t border-line @xl:border-t-0 @xl:border-l')}
     >
-      <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line pr-1 pl-4 whitespace-nowrap">
+      <div className="flex h-bar shrink-0 items-center gap-3 border-b border-line pr-0.5 pl-4 whitespace-nowrap">
         <h2 className="m-0 shrink-0 text-[13px] font-semibold">{title}</h2>
         {meta && <span className="min-w-0 truncate text-[12px] text-mute tabular-nums">{meta}</span>}
         <span className="ml-auto flex shrink-0">{action}</span>

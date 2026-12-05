@@ -45,14 +45,14 @@ export function PaletteTool({ state, onChange }: ToolProps<'palette'>) {
             {colors.map((c, i) => (
               <div key={i} className="flex min-w-0 flex-1 flex-col gap-1">
                 <Chip color={c} className="min-h-0 flex-1 rounded-float" />
-                <span className="truncate text-center font-mono text-[11px] text-mute">{toHex(c)}</span>
+                <span className="truncate text-center font-mono text-[12px] text-mute">{toHex(c)}</span>
               </div>
             ))}
           </div>
           <PreviewHeading meta="contrast on white">Shades</PreviewHeading>
           <div className="flex flex-col gap-px p-4">
             {shades.map((s) => (
-              <div key={s.step} className="flex h-9 items-center gap-3 rounded-[6px] px-3 font-mono text-[12px]" style={{ background: toHex(s.color), color: inkOn(s.color) }}>
+              <div key={s.step} className="flex h-bar items-center gap-3 rounded-[6px] px-3 font-mono text-[12px]" style={{ background: toHex(s.color), color: inkOn(s.color) }}>
                 <span className="w-10">{s.step}</span>
                 <span className="flex-1">{toHex(s.color)}</span>
                 {s.step === near && <span className="font-sans">≈ base</span>}

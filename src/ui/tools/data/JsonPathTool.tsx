@@ -89,7 +89,7 @@ export function JsonPathTool({ state, onChange }: ToolProps<'jsonpath'>) {
             {matches.length === 0 && <li className="px-4 py-3 text-[13px] text-mute">No matches.</li>}
             {matches.map((m, i) => (
               <li key={m.path + i} className="border-b border-line last:border-b-0">
-                <div className="flex min-h-9 items-center gap-2 pr-1 pl-4">
+                <div className="flex min-h-bar items-center gap-2 pr-0.5 pl-4">
                   <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-mute" title={m.path}>
                     {m.path}
                   </code>
