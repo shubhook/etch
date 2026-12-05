@@ -3,7 +3,8 @@
 // (default 500). The counts live in Upstash Redis (its REST API, the env vars
 // the Vercel integration sets), because each function call may run on a fresh
 // instance. Visitors are counted by a hash of their IP address, never the
-// address itself. Without a store, free captures are off on Vercel and counted
+// address itself. Videos have their own, lower limits: ETCH_ANON_VIDEOS_PER_HOUR
+// (default 5) and ETCH_ANON_VIDEOS_PER_DAY (default 50). Without a store, free captures are off on Vercel and counted
 // in memory on your own machine.
 
 import { createHash } from 'node:crypto'
@@ -69,8 +70,12 @@ export function limiterFor(env: Env): Limiter | null {
   return (local ??= memoryLimiter())
 }
 
-export function limitsFor(env: Env) {
+/** What a free call costs: a capture (shot or block list), or a video, which runs a browser about ten times longer. */
+export type FreeKind = 'capture' | 'video'
+
+export function limitsFor(env: Env, kind: FreeKind = 'capture') {
   const num = (v: string | undefined, fallback: number) => (v !== undefined && Number.isFinite(Number(v)) ? Number(v) : fallback)
+  if (kind === 'video') return { perHour: num(env.ETCH_ANON_VIDEOS_PER_HOUR, 5), perDay: num(env.ETCH_ANON_VIDEOS_PER_DAY, 50) }
   return { perHour: num(env.ETCH_ANON_PER_HOUR, 20), perDay: num(env.ETCH_ANON_PER_DAY, 500) }
 }
 

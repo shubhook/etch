@@ -5,7 +5,7 @@
 import { lazy, type ComponentType } from 'react'
 import { DEFAULTS } from '../../core/defaults.ts'
 import type { ToolId, ToolStateMap } from '../../core/types.ts'
-import { BadgeIcon, CodeIcon, DiffIcon, GlobeIcon, ImageIcon } from '../components/icons.tsx'
+import { BadgeIcon, CodeIcon, DiffIcon, GlobeIcon, ImageIcon, VideoIcon } from '../components/icons.tsx'
 import { LANG_NAMES } from './langNames.ts'
 import { BadgePreview, CodePreview, DiffPreview, ShotPreview } from './previews.tsx'
 import { glyphIcon } from './text/kit.tsx'
@@ -79,10 +79,39 @@ export type ToolDef = {
 
 export const TOOLS: ToolDef[] = [
   {
+    id: 'video',
+    name: 'Video studio',
+    description: 'Record a hover animation from any public page as an MP4.',
+    size: 'lg',
+    Icon: VideoIcon,
+    View: lazyView('video', () => import('./VideoStudio.tsx').then((m) => m.VideoStudio)),
+    describe: (s) => (s.page ? `${s.page.replace(/^https?:\/\//, '')} · ${s.aspect}, ${s.fps} fps` : 'No page yet'),
+  },
+  {
+    id: 'webshot',
+    name: 'Webpage shot',
+    description: 'Capture a block of any public page, framed for posts.',
+    size: 'wide',
+    Preview: ShotPreview,
+    Icon: GlobeIcon,
+    View: lazyView('webshot', () => import('./WebShot.tsx').then((m) => m.WebShot)),
+    describe: (s) => (s.page ? `${s.page.replace(/^https?:\/\//, '')}${s.select === 'auto' ? '' : ` · ${s.select}`}` : 'No page yet'),
+  },
+  {
+    id: 'shot',
+    name: 'Screenshot',
+    description: 'Frame screenshots for posts.',
+    size: 'sm',
+    Preview: ShotPreview,
+    Icon: ImageIcon,
+    View: lazyView('shot', () => import('./Screenshot.tsx').then((m) => m.Screenshot)),
+    describe: (s) => `${{ none: 'No frame', mac: 'macOS window', browser: 'Browser' }[s.chrome]}, ${s.aspect === 'auto' ? 'fit' : s.aspect}`,
+  },
+  {
     id: 'code',
     name: 'Code to image',
     description: 'Turn a snippet into a PNG you can post or paste.',
-    size: 'lg',
+    size: 'sm',
     Preview: CodePreview,
     Icon: CodeIcon,
     View: lazyView('code', () => import('./CodeToImage.tsx').then((m) => m.CodeToImage)),
@@ -109,26 +138,6 @@ export const TOOLS: ToolDef[] = [
     View: lazyView('badge', () => import('./BadgeGen.tsx').then((m) => m.BadgeGen)),
     describe: (s) => [s.label, s.message].filter(Boolean).join(' · ') || s.style,
   },
-  {
-    id: 'shot',
-    name: 'Screenshot',
-    description: 'Frame screenshots for posts.',
-    size: 'sm',
-    Preview: ShotPreview,
-    Icon: ImageIcon,
-    View: lazyView('shot', () => import('./Screenshot.tsx').then((m) => m.Screenshot)),
-    describe: (s) => `${{ none: 'No frame', mac: 'macOS window', browser: 'Browser' }[s.chrome]}, ${s.aspect === 'auto' ? 'fit' : s.aspect}`,
-  },  {
-    id: 'webshot',
-    name: 'Webpage shot',
-    description: 'Capture a block of any public page, framed for posts.',
-    size: 'wide',
-    Preview: ShotPreview,
-    Icon: GlobeIcon,
-    View: lazyView('webshot', () => import('./WebShot.tsx').then((m) => m.WebShot)),
-    describe: (s) => (s.page ? `${s.page.replace(/^https?:\/\//, '')}${s.select === 'auto' ? '' : ` · ${s.select}`}` : 'No page yet'),
-  },
-
 ]
 
 const glyphs = {

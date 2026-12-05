@@ -3,6 +3,7 @@
 //
 //   GET|POST /api/shot    -> image/png
 //   GET|POST /api/blocks  -> JSON list of blocks a capture can select
+//   POST     /api/video   -> a stream of frames for Video studio (see src/core/video.ts)
 //   POST     /api/mcp     -> MCP (streamable HTTP, stateless) with the same two tools
 //
 // With `Authorization: Bearer $ETCH_TOKEN` there are no limits. Without it,
@@ -16,8 +17,9 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { z } from 'zod'
 import { capture, listBlocks, SelectError } from './capture.ts'
 import { InputError } from './guard.ts'
-import { limiterFor, limitsFor, visitorKey, type Limiter } from './limit.ts'
-import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest } from './options.ts'
+import { limiterFor, limitsFor, visitorKey, type FreeKind, type Limiter } from './limit.ts'
+import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest, VideoRequest } from './options.ts'
+import { startVideo } from './video.ts'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { 'content-type': 'application/json', ...headers } })
@@ -48,31 +50,38 @@ type Env = Record<string, string | undefined>
  * visitor and per day. Browsers set that header and pages can't fake it;
  * a script can, which is why the counts are the real cap.
  */
-export async function admit(req: Request, env: Env = process.env, limiter: Limiter | null = limiterFor(env)): Promise<Response | null> {
+export async function admit(
+  req: Request,
+  env: Env = process.env,
+  limiter: Limiter | null = limiterFor(env),
+  kind: FreeKind = 'capture',
+): Promise<Response | null> {
   const hasToken = /^Bearer\s+\S/i.test(req.headers.get('authorization') ?? '')
   if (hasToken || (env.ETCH_TOKEN && req.headers.get('sec-fetch-site') !== 'same-origin')) return checkAuth(req, env)
   // Your own machine without a token: open, as before.
   if (!env.ETCH_TOKEN && !env.VERCEL) return null
   if (req.headers.get('sec-fetch-site') !== 'same-origin') return checkAuth(req, env)
 
-  const { perHour, perDay } = limitsFor(env)
+  const { perHour, perDay } = limitsFor(env, kind)
+  const noun = kind === 'video' ? 'videos' : 'captures'
+  const prefix = kind === 'video' ? 'etch:free:video' : 'etch:free'
   if (!limiter || perHour <= 0 || perDay <= 0) {
-    return json({ error: 'Free captures are off on this deployment. Add an access token in the Export tab.' }, 401)
+    return json({ error: `Free ${noun} are off on this deployment. Add an access token in the Export tab.` }, 401)
   }
   try {
     const [visitor, everyone] = await Promise.all([
-      limiter.hit(`etch:free:v:${visitorKey(req)}`, perHour, 3600),
-      limiter.hit('etch:free:day', perDay, 86400),
+      limiter.hit(`${prefix}:v:${visitorKey(req)}`, perHour, 3600),
+      limiter.hit(`${prefix}:day`, perDay, 86400),
     ])
     const over = !visitor.ok ? visitor : !everyone.ok ? everyone : null
     if (over) {
       const wait = over.retryAfter < 120 ? `${over.retryAfter} seconds` : `${Math.ceil(over.retryAfter / 60)} minutes`
-      const which = !visitor.ok ? `Free captures are limited to ${perHour} an hour` : `Today's free captures are used up`
+      const which = !visitor.ok ? `Free ${noun} are limited to ${perHour} an hour` : `Today's free ${noun} are used up`
       return json({ error: `${which}. Try again in ${wait}, or add an access token in the Export tab.` }, 429, { 'retry-after': String(over.retryAfter) })
     }
   } catch (err) {
     console.error(err)
-    return json({ error: 'Free captures are unavailable right now. Try again later.' }, 503)
+    return json({ error: `Free ${noun} are unavailable right now. Try again later.` }, 503)
   }
   return null
 }
@@ -141,6 +150,23 @@ export async function handleBlocks(req: Request): Promise<Response> {
   if (denied) return denied
   try {
     return json(await listBlocks(PickRequest.parse(await readInput(req))))
+  } catch (err) {
+    return errorResponse(err)
+  }
+}
+
+/**
+ * Video studio: answers with a stream of frames (application/octet-stream)
+ * once the page has loaded and the block is found; errors before that are
+ * plain JSON, like the other routes.
+ */
+export async function handleVideo(req: Request): Promise<Response> {
+  if (req.method !== 'POST') return json({ error: 'Use POST' }, 405)
+  const denied = await admit(req, process.env, limiterFor(process.env), 'video')
+  if (denied) return denied
+  try {
+    const { stream } = await startVideo(VideoRequest.parse(await readInput(req)))
+    return new Response(stream, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } })
   } catch (err) {
     return errorResponse(err)
   }

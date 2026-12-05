@@ -48,7 +48,8 @@ export async function capture(req: CaptureRequest): Promise<CaptureResult> {
       label = rule === 'page' ? 'Whole page' : 'Visible area'
     } else {
       if (!found.target) throw new SelectError(found.error ?? 'Nothing selected', found.blocks)
-      box = withMargin(found.target.box, req.margin, found.page)
+      // A dragged area (box:...) is taken exactly as drawn.
+      box = withMargin(found.target.box, rule.startsWith('box:') ? 0 : req.margin, found.page)
       // A rule the caller wrote (github:..., text:..., #id) is kept; "auto" reports what it found.
       select = rule === 'auto' ? found.target.select : rule
       label = found.target.label
@@ -90,10 +91,12 @@ export async function listBlocks(req: Omit<PickRequest, 'image'> & { image?: boo
   })
 }
 
-async function withPage<T>(
+export async function withPage<T>(
   opts: { width: number; theme: 'light' | 'dark'; scale: number },
   url: URL,
   run: (page: Page, context: BrowserContext) => Promise<T>,
+  /** Runs before the page loads, e.g. to add a script to every document. */
+  prepare?: (page: Page) => Promise<void>,
 ): Promise<T> {
   const browser = await getBrowser()
   const context = await browser.createBrowserContext()
@@ -102,6 +105,7 @@ async function withPage<T>(
     await page.setViewport({ width: opts.width, height: 900, deviceScaleFactor: opts.scale })
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: opts.theme }])
     await guardRequests(page)
+    await prepare?.(page)
     try {
       await page.goto(loadUrl(url), { waitUntil: 'networkidle2', timeout: NAV_TIMEOUT })
     } catch (err) {
@@ -139,7 +143,7 @@ async function guardRequests(page: Page) {
   })
 }
 
-async function inspect(
+export async function inspect(
   page: Page,
   opts: { hideSticky: boolean; hideBanners: boolean },
   url: URL,

@@ -9,10 +9,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { copyTextToClipboard } from '../../core/export.ts'
 import type { ShotState, WebShotState } from '../../core/types.ts'
+import { BlockSkeleton, PageSkeleton } from '../components/PageSkeleton.tsx'
 import { Button, fieldClass, Readout, Row, Segmented, Slider, TextInput, Toggle } from '../components/controls.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { ENTER, EXIT } from '../motion.ts'
 import { OVERLAY_CLEARANCE } from '../shell.ts'
+import { areaBlock, findBlock, MIN_AREA } from './pageArea.ts'
 import { ShotEditor } from './Screenshot.tsx'
 import type { ToolProps } from './types.ts'
 
@@ -24,7 +26,7 @@ const VIEWPORTS = [
   { value: '390', label: 'Phone' },
 ]
 
-interface PageBlock {
+export interface PageBlock {
   n: number
   x: number
   y: number
@@ -34,7 +36,7 @@ interface PageBlock {
   label: string
 }
 
-interface LoadedPage {
+export interface LoadedPage {
   url: string
   title: string
   image: string
@@ -51,6 +53,8 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
   const [loaded, setLoaded] = useState<LoadedPage | null>(null)
   const [image, setImage] = useState<Blob | null>(null)
   const [busy, setBusy] = useState<'page' | 'shot' | null>(null)
+  /** The block being captured, shimmering in the picker until it arrives. */
+  const [pending, setPending] = useState('')
   const [error, setError] = useState('')
   const [mode, setMode] = useState<Mode>('pick')
 
@@ -96,6 +100,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
   async function captureBlock(select: string) {
     if (!pageOptions.url) return
     setBusy('shot')
+    setPending(select)
     setError('')
     try {
       const res = await request('/api/shot', { ...pageOptions, select, margin: state.margin, style: 'none', scale: Math.min(state.scale, 3) })
@@ -107,6 +112,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
       setError(message(err))
     } finally {
       setBusy(null)
+      setPending('')
     }
   }
 
@@ -120,8 +126,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const autoBlock = loaded?.blocks.find((b) => b.select === loaded.auto?.select)
-  const selected = loaded?.blocks.find((b) => b.select === state.select) ?? (state.select === 'auto' ? autoBlock : undefined)
+  const selected = findBlock(loaded, state.select)
 
   const capture: PanelSection[] = [
     {
@@ -138,12 +143,12 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
           }}
         >
           <div className="flex gap-2">
-            <TextInput id="webshot-url" value={state.page} onChange={(v) => set('page', v)} placeholder="github.com/owner/repo/issues/1" mono />
+            <TextInput id="webshot-url" value={state.page} onChange={(v) => set('page', v)} placeholder="stripe.com/pricing" mono />
             <Button type="submit" variant="primary" disabled={!state.page.trim() || busy !== null}>
               Load
             </Button>
           </div>
-          <p className="m-0 text-[12px] text-mute">Public pages only. A link to a comment (#issuecomment-…) picks that comment.</p>
+          <p className="m-0 text-[12px] text-mute">Any public page. Click a block or drag an area. A link with an #anchor picks that element.</p>
         </form>
       ),
     },
@@ -183,7 +188,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
       controls: 2,
       content: (
         <>
-          <Readout label="Rule" value={<span className="font-mono">{state.select === 'auto' && autoBlock ? `auto → ${autoBlock.select}` : state.select}</span>} />
+          <Readout label="Rule" value={<span className="font-mono">{state.select === 'auto' && selected ? `auto → ${selected.select}` : state.select}</span>} />
           <Slider id="webshot-margin" label="Space around block" value={state.margin} min={0} max={64} step={2} unit="px" onChange={(v) => set('margin', v)} />
           <Button onClick={() => void captureBlock(state.select)} disabled={!state.page.trim() || busy !== null}>
             {image ? 'Capture again' : 'Capture'}
@@ -275,31 +280,28 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
     },
   ]
 
-  const status = busy === 'page' ? 'Loading the page…' : busy === 'shot' ? 'Capturing the block…' : ''
-
   const picker = (
     <div className="relative min-h-full px-6 pb-6" style={{ paddingTop: OVERLAY_CLEARANCE + 44 }}>
-      {loaded ? (
-        <PagePicker page={loaded} selected={selected} busy={busy !== null} onPick={(b) => void captureBlock(b.select)} />
+      {busy === 'page' ? (
+        <PageSkeleton />
+      ) : loaded ? (
+        <PagePicker page={loaded} selected={selected} pending={pending} busy={busy !== null} onPick={(b) => void captureBlock(b.select)} />
       ) : (
         <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
-          <p className="m-0 text-[14px] font-medium">{busy ? status : 'Paste a public page to start'}</p>
-          {!busy && <p className="m-0 max-w-[360px] text-[13px] text-mute">Enter a URL in the Page section, then click the block you want. It's captured along its own edges.</p>}
+          <p className="m-0 text-[14px] font-medium">Paste a public page to start</p>
+          <p className="m-0 max-w-[360px] text-[13px] text-mute">Enter a URL in the Page section, then click the block you want, or drag to draw any area. A block is captured along its own edges.</p>
           {error && <p className="m-0 max-w-[420px] text-[13px] text-warn">{error}</p>}
         </div>
       )}
       <AnimatePresence>
-        {loaded && (status || error) && (
+        {loaded && error && !busy && (
           <motion.div
-            className={clsx(
-              'fixed bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-panel px-4 py-2 text-[13px] shadow-frame ring-1 ring-line',
-              error && !status && 'text-warn',
-            )}
+            className="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-panel px-4 py-2 text-[13px] text-warn shadow-frame ring-1 ring-line"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0, transition: ENTER }}
             exit={{ opacity: 0, y: 8, transition: EXIT }}
           >
-            {status || error}
+            {error}
           </motion.div>
         )}
       </AnimatePresence>
@@ -333,7 +335,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
         ),
         empty: (
           <div className="flex size-full items-center justify-center p-6 text-center text-[13px] text-mute">
-            {busy === 'shot' ? 'Capturing the block…' : 'Pick a block of the page to frame it here.'}
+            {busy === 'shot' ? <BlockSkeleton /> : 'Pick a block of the page to frame it here.'}
           </div>
         ),
       }}
@@ -345,14 +347,17 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
  * The loaded page at the canvas's width, with its blocks over it. Hovering
  * outlines the smallest block under the pointer; clicking captures it.
  */
-function PagePicker({
+export function PagePicker({
   page,
   selected,
+  pending = '',
   busy,
   onPick,
 }: {
   page: LoadedPage
   selected: PageBlock | undefined
+  /** Select rule of a block being captured: it shimmers until the capture arrives. */
+  pending?: string
   busy: boolean
   onPick: (block: PageBlock) => void
 }) {
@@ -368,10 +373,14 @@ function PagePicker({
     return () => ro.disconnect()
   }, [page.page.width])
 
-  function blockAt(e: { clientX: number; clientY: number }) {
+  /** Where the pointer is, in page px. */
+  function pointAt(e: { clientX: number; clientY: number }) {
     const r = box.current!.getBoundingClientRect()
-    const x = (e.clientX - r.left) / scale
-    const y = (e.clientY - r.top) / scale
+    return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }
+  }
+
+  function blockAt(e: { clientX: number; clientY: number }) {
+    const { x, y } = pointAt(e)
     let best: PageBlock | null = null
     for (const b of page.blocks) {
       if (x < b.x || y < b.y || x > b.x + b.width || y > b.y + b.height) continue
@@ -380,18 +389,59 @@ function PagePicker({
     return best
   }
 
-  const place = (b: PageBlock) => ({ left: b.x * scale, top: b.y * scale, width: b.width * scale, height: b.height * scale })
+  const place = (b: { x: number; y: number; width: number; height: number }) => ({ left: b.x * scale, top: b.y * scale, width: b.width * scale, height: b.height * scale })
+
+  // Dragging draws any area of the page (a box: rule), for pages whose
+  // blocks don't split where you want them. A click still picks a block.
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const [drag, setDrag] = useState<PageBlock | null>(null)
+  const dragArea = (e: { clientX: number; clientY: number }): PageBlock | null => {
+    const a = start.current
+    if (!a) return null
+    const b = pointAt(e)
+    const x = Math.round(Math.max(0, Math.min(a.x, b.x)))
+    const y = Math.round(Math.max(0, Math.min(a.y, b.y)))
+    const width = Math.round(Math.min(page.page.width, Math.max(a.x, b.x)) - x)
+    const height = Math.round(Math.max(a.y, b.y) - y)
+    // Under 6 screen px it was a click, not a drag.
+    if (width * scale < 6 && height * scale < 6) return null
+    return areaBlock(`box:${x},${y},${width},${height}`) ?? null
+  }
 
   return (
     <div
       ref={box}
       className={clsx('relative mx-auto overflow-hidden rounded-frame shadow-frame', busy ? 'cursor-progress' : 'cursor-pointer')}
       style={{ maxWidth: page.page.width }}
-      onPointerMove={(e) => setHover(blockAt(e))}
+      onPointerDown={(e) => {
+        if (busy || e.button !== 0) return
+        // Touch scrolls the page; areas are drawn with a mouse or pen.
+        if (e.pointerType === 'touch') return
+        e.preventDefault()
+        e.currentTarget.setPointerCapture(e.pointerId)
+        start.current = pointAt(e)
+      }}
+      onPointerMove={(e) => {
+        const area = dragArea(e)
+        setDrag(area)
+        setHover(area ? null : blockAt(e))
+      }}
       onPointerLeave={() => setHover(null)}
-      onClick={(e) => {
+      onPointerCancel={() => {
+        start.current = null
+        setDrag(null)
+      }}
+      onPointerUp={(e) => {
+        const area = dragArea(e)
+        start.current = null
+        setDrag(null)
+        if (busy) return
+        if (area) {
+          if (area.width >= MIN_AREA && area.height >= MIN_AREA) onPick(area)
+          return
+        }
         const b = blockAt(e)
-        if (b && !busy) onPick(b)
+        if (b) onPick(b)
       }}
     >
       <img src={page.image} alt={`${page.title}, as loaded`} draggable={false} className="block w-full select-none" />
@@ -399,6 +449,19 @@ function PagePicker({
         <div className="pointer-events-none absolute rounded-[4px] outline-2 outline-accent" style={place(selected)}>
           <span className="absolute -top-6 left-0 rounded-[4px] bg-accent px-1.5 font-mono text-[11px] leading-5 whitespace-nowrap text-on-primary">
             {selected.select} · {selected.width} × {selected.height}
+          </span>
+        </div>
+      )}
+      {page.blocks
+        .filter((b) => b.select === pending)
+        .slice(0, 1)
+        .map((b) => (
+          <div key={b.n} className="skeleton pointer-events-none absolute rounded-[4px] opacity-60" style={place(b)} />
+        ))}
+      {drag && (
+        <div className="pointer-events-none absolute rounded-[4px] bg-accent/8 outline-2 outline-accent" style={place(drag)}>
+          <span className="absolute -top-6 left-0 rounded-[4px] bg-accent px-1.5 font-mono text-[11px] leading-5 whitespace-nowrap text-on-primary">
+            {drag.width} × {drag.height}
           </span>
         </div>
       )}
@@ -412,7 +475,7 @@ function PagePicker({
 }
 
 /** The API token, kept in this browser only (never in the state, links or history). */
-function useToken(): [string, (t: string) => void] {
+export function useToken(): [string, (t: string) => void] {
   const [token, setState] = useState(() => {
     try {
       return localStorage.getItem(TOKEN_KEY) ?? ''

@@ -35,6 +35,8 @@ export const GRADIENT_NAMES: Record<CodeGradient, string> = {
   meadow: 'Meadow',
   orchid: 'Orchid',
   steel: 'Steel',
+  haze: 'Haze',
+  night: 'Night',
 }
 
 const ASPECT_NAMES: Record<Exclude<CodeAspect, 'auto'>, string> = {

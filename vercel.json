@@ -6,9 +6,24 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "functions": {
-    "api/*.ts": {
+    "api/blocks.ts": {
       "memory": 2048,
       "maxDuration": 60,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+    },
+    "api/mcp.ts": {
+      "memory": 2048,
+      "maxDuration": 60,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+    },
+    "api/shot.ts": {
+      "memory": 2048,
+      "maxDuration": 60,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+    },
+    "api/video.ts": {
+      "memory": 2048,
+      "maxDuration": 300,
       "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
     }
   },

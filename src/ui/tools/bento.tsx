@@ -301,12 +301,65 @@ function WebShotArt({ state }: { state: WebShotState }) {
   )
 }
 
+/**
+ * A video frame with a card in it. On hover the cursor glides onto the card,
+ * the card lifts, a record dot lights up and the timeline fills.
+ */
+function VideoArt() {
+  return (
+    <div className="absolute inset-0">
+      <Glow background="gradient:haze" className="top-[18%] left-[18%] h-[50%] w-[64%]" />
+      <motion.div
+        className="absolute top-[14%] left-1/2 w-[72%] -translate-x-1/2 overflow-hidden rounded-[10px] shadow-[0_12px_24px_-14px_rgb(0_0_0/0.35)]"
+        style={{ background: codeBackgroundCss('gradient:night'), aspectRatio: '4 / 3' }}
+        variants={{ rest: { rotate: 2 }, hover: { rotate: 0 } }}
+        transition={HOVER}
+      >
+        {/* The recorded card. */}
+        <motion.div
+          className="absolute top-[24%] left-[20%] w-[60%] rounded-[6px] border border-white/10 bg-white/8 p-2"
+          variants={{ rest: { y: 0 }, hover: { y: -4 } }}
+          transition={{ ...HOVER, delay: 0.25 }}
+        >
+          <span className="block h-1.5 w-2/3 rounded-full bg-white/30" />
+          <span className="mt-1.5 block h-1 w-full rounded-full bg-white/15" />
+          <span className="mt-1 block h-1 w-4/5 rounded-full bg-white/15" />
+        </motion.div>
+        {/* The cursor glides on from the right. */}
+        <motion.svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="absolute top-[44%] left-[56%] size-4 drop-shadow-[0_1px_1px_rgb(0_0_0/0.4)]"
+          variants={{ rest: { x: 48, y: 18, opacity: 0 }, hover: { x: 0, y: 0, opacity: 1 } }}
+          transition={HOVER}
+        >
+          <path d="M5 2.5v17.2l4.3-4.1 2.7 6.2 3-1.3-2.7-6.1h6z" fill="#111" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
+        </motion.svg>
+        {/* Record dot and timeline. */}
+        <motion.span
+          className="absolute top-[8%] left-[6%] size-1.5 rounded-full bg-[#ff5f57]"
+          variants={{ rest: { opacity: 0.3 }, hover: { opacity: 1 } }}
+          transition={HOVER}
+        />
+        <div className="absolute inset-x-[6%] bottom-[8%] h-1 overflow-hidden rounded-full bg-white/15">
+          <motion.span
+            className="block h-full origin-left rounded-full bg-white/70"
+            variants={{ rest: { scaleX: 0.08 }, hover: { scaleX: 1 } }}
+            transition={{ duration: 1.4, ease: EASE_IN_OUT }}
+          />
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
 const ART: Partial<{ [K in ToolId]: (p: { state: ToolStateMap[K] }) => ReactNode }> = {
   code: CodeArt,
   diff: DiffArt,
   badge: BadgeArt,
   shot: ShotArt,
   webshot: WebShotArt,
+  video: VideoArt,
 }
 
 export function BentoArt({ id, state }: { id: ToolId; state: unknown }) {
