@@ -3,7 +3,8 @@ import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import type { ToolId, ToolStateMap } from '../core/types.ts'
 import { SearchIcon } from './components/icons.tsx'
-import { TAP, TAP_TRANSITION } from './motion.ts'
+import { BounceScroll } from './components/BounceScroll.tsx'
+import { MOVE, TAP, TAP_TRANSITION } from './motion.ts'
 import { CATALOG, preloadTool, TOOLS, type ToolDef } from './tools/registry.ts'
 
 const CATEGORIES = [
@@ -115,26 +116,37 @@ export function Catalog({
         {!query.trim() && (
           <div role="tablist" aria-label="Category" className="mt-2 flex gap-0.5">
             {tabs.map((t) => (
-              <button
+              <motion.button
                 key={t.id}
                 type="button"
                 role="tab"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
+                whileTap={TAP}
+                transition={TAP_TRANSITION}
                 className={clsx(
-                  'flex h-7 items-center gap-1.5 rounded-small px-2.5 text-[13px]',
-                  tab === t.id ? 'bg-hush text-ink shadow-[inset_0_0_0_1px_var(--glass-line)]' : 'text-mute hover:text-ink',
+                  'relative flex h-7 items-center gap-1.5 rounded-small px-2.5 text-[13px]',
+                  tab === t.id ? 'text-ink' : 'text-mute hover:text-ink',
                 )}
               >
-                {t.title}
-                <small className="font-mono text-[11px] text-mute">{t.count}</small>
-              </button>
+                {/* One highlight, shared by the tabs, sweeps to the clicked tab. */}
+                {tab === t.id && (
+                  <motion.span
+                    layoutId="catalog-tab"
+                    transition={MOVE}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-small bg-hush shadow-[inset_0_0_0_1px_var(--glass-line)]"
+                  />
+                )}
+                <span className="relative">{t.title}</span>
+                <small className="relative font-mono text-[11px] text-mute">{t.count}</small>
+              </motion.button>
             ))}
           </div>
         )}
       </div>
 
-      <div className="min-h-0 flex-1 px-2 pt-1 pb-3 min-[960px]:overflow-y-auto">
+      <BounceScroll className="min-h-0 flex-1 overscroll-contain min-[960px]:overflow-y-auto" contentClassName="px-2 pt-1 pb-3">
         {query.trim() ? (
           results.length ? (
             <div className="pt-2">
@@ -164,7 +176,7 @@ export function Catalog({
             })
           })
         )}
-      </div>
+      </BounceScroll>
     </section>
   )
 }

@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { HISTORY_LIMIT } from '../core/history.ts'
 import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
+import { BounceScroll } from './components/BounceScroll.tsx'
 import { IconButton, Toggle } from './components/controls.tsx'
 import { ArrowUpRightIcon, ChevronIcon, CloseIcon, SettingsIcon, TrashIcon } from './components/icons.tsx'
 import { Mark, Wordmark } from './components/Logo.tsx'
@@ -80,7 +81,7 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
   return (
     // The 4px padding (cancelled by the negative margin) keeps the hover lift
     // and the card shadows from being clipped by the scroll box.
-    <div className="-m-1 min-h-0 p-1 min-[960px]:overflow-y-auto min-[960px]:[scrollbar-width:none]">
+    <BounceScroll className="-m-1 min-h-0 overscroll-contain p-1 min-[960px]:overflow-y-auto min-[960px]:[scrollbar-width:none]">
       <section
         aria-label="Tools"
         // Three rows fill the window height on desktop (56px header, 16px bottom
@@ -121,20 +122,20 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
               <span className="absolute inset-x-4 bottom-4 block">
                 <span
                   className={clsx(
-                    // Phone-sized cards are too short for a second line over the preview.
-                    'mb-0.5 block truncate text-[12px] text-mute max-[959px]:hidden',
-                    lg && 'min-[960px]:mb-1 min-[960px]:text-[13px]',
-                  )}
-                >
-                  {tool.description}
-                </span>
-                <span
-                  className={clsx(
                     'block truncate text-[16px] leading-6 font-semibold tracking-[-0.01em]',
                     lg && 'text-[20px] leading-[26px] min-[960px]:text-[26px] min-[960px]:leading-8 min-[960px]:tracking-[-0.02em]',
                   )}
                 >
                   {tool.name}
+                </span>
+                <span
+                  className={clsx(
+                    // Phone-sized cards are too short for a second line over the preview.
+                    'mt-0.5 block truncate text-[12px] text-mute max-[959px]:hidden',
+                    lg && 'min-[960px]:mt-1 min-[960px]:text-[13px]',
+                  )}
+                >
+                  {tool.description}
                 </span>
               </span>
             </motion.button>
@@ -146,7 +147,7 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
           </div>
         )}
       </section>
-    </div>
+    </BounceScroll>
   )
 }
 
@@ -249,14 +250,16 @@ function HistoryDialog({ history, onOpen, onClose }: { history: HistoryApi; onOp
         {history.items.length === 0 ? (
           <p className="m-0 px-4 py-6 text-[13px] text-mute">Nothing yet. Export from any tool and it shows up here.</p>
         ) : (
-          <ul className="m-0 min-h-0 list-none overflow-y-auto p-2">
-            {/* A deleted row fades and folds away; the rows below slide up into its place. */}
-            <AnimatePresence initial={false}>
-              {history.items.map((item) => (
-                <HistoryRow key={item.id} item={item} onOpen={onOpen} onDelete={() => void history.remove(item.id)} />
-              ))}
-            </AnimatePresence>
-          </ul>
+          <BounceScroll className="min-h-0 overflow-y-auto overscroll-contain">
+            <ul className="m-0 list-none p-2">
+              {/* A deleted row fades and folds away; the rows below slide up into its place. */}
+              <AnimatePresence initial={false}>
+                {history.items.map((item) => (
+                  <HistoryRow key={item.id} item={item} onOpen={onOpen} onDelete={() => void history.remove(item.id)} />
+                ))}
+              </AnimatePresence>
+            </ul>
+          </BounceScroll>
         )}
 
         <p className="m-0 shrink-0 border-t border-line px-4 py-2.5 text-[12px] text-mute">
