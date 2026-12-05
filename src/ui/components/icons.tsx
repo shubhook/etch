@@ -129,7 +129,7 @@ export const SidebarIcon = ({ side, ...p }: IconProps & { side: 'left' | 'right'
   </Stroke>
 )
 
-// Section icons for the collapsed left rail.
+// Section icons.
 export const AspectIcon = (p: IconProps) => (
   <Stroke size={18} {...p}>
     <rect x="2.75" y="5.75" width="14.5" height="8.5" rx="1.5" />

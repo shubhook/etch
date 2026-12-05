@@ -14,8 +14,9 @@ import { exportBaseName, type DiffMode, type DiffState } from '../../core/types.
 import { Button, Segmented } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
 import { SwapIcon } from '../components/icons.tsx'
+import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
-import { OVERLAY_CLEARANCE, useNarrow } from '../shell.ts'
+import { OVERLAY_CLEARANCE } from '../shell.ts'
 import type { ToolProps } from './types.ts'
 
 const MODES: { value: DiffMode; label: string }[] = [
@@ -23,7 +24,7 @@ const MODES: { value: DiffMode; label: string }[] = [
   { value: 'json', label: 'JSON' },
 ]
 
-/** Diff has no settings panels: its few controls live on the frame, and the canvas takes the full width. */
+/** The two texts and their diff fill the canvas; how to compare them sits in the panel. */
 export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   const set = <K extends keyof DiffState>(key: K, value: DiffState[K]) => onChange({ ...state, [key]: value })
 
@@ -58,17 +59,10 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
     },
   ]
 
-  const narrow = useNarrow()
   const canvas = (
-    <div className="p-8" style={narrow ? { paddingTop: OVERLAY_CLEARANCE } : undefined}>
+    <div className="p-8" style={{ paddingTop: OVERLAY_CLEARANCE }}>
       <div className="mx-auto max-w-[1280px] overflow-hidden rounded-frame border border-line bg-panel shadow-frame">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-          <div className="w-40">
-            <Segmented label="Compare as" value={state.mode} options={MODES} onChange={(v) => set('mode', v)} />
-          </div>
-          <Button variant="ghost" onClick={() => onChange({ ...state, left: state.right, right: state.left })}>
-            <SwapIcon /> Swap sides
-          </Button>
+        <div className="flex min-h-bar flex-wrap items-center gap-2 border-b border-line px-3 py-1">
           <span className="text-[13px] text-mute">
             {isJson && result.effectiveMode === 'text' ? (
               <span className="text-warn">Invalid JSON, showing a plain text diff.</span>
@@ -112,7 +106,23 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
     </div>
   )
 
-  return <ToolLayout toolId="diff" canvas={canvas} left={[]} right={[]} exports={exports} />
+  const sections: PanelSection[] = [
+    {
+      id: 'compare',
+      title: 'Compare',
+      controls: 2,
+      content: (
+        <>
+          <Segmented label="Compare as" value={state.mode} options={MODES} onChange={(v) => set('mode', v)} />
+          <Button onClick={() => onChange({ ...state, left: state.right, right: state.left })}>
+            <SwapIcon /> Swap sides
+          </Button>
+        </>
+      ),
+    },
+  ]
+
+  return <ToolLayout toolId="diff" canvas={canvas} left={[]} right={sections} exports={exports} />
 }
 
 function jsonErrorOf(text: string): JsonError | undefined {
