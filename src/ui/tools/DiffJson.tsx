@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useDeferredValue, useMemo } from 'react'
+import { useDeferredValue, useMemo, useRef } from 'react'
 import {
   computeDiff,
   diffToHtml,
@@ -13,9 +13,11 @@ import { copyTextToClipboard, downloadText } from '../../core/export.ts'
 import { exportBaseName, type DiffMode, type DiffState } from '../../core/types.ts'
 import { Button, Segmented } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
+import { EdgeFades } from '../components/EdgeFade.tsx'
 import { SwapIcon } from '../components/icons.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
-import { OVERLAY_CLEARANCE } from '../shell.ts'
+import { NARROW_ACTIONS_CLEARANCE, OVERLAY_CLEARANCE, useNarrow } from '../shell.ts'
+import { useOverflowEdges } from '../useOverflowEdges.ts'
 import type { ToolProps } from './types.ts'
 
 const MODES: { value: DiffMode; label: string }[] = [
@@ -32,6 +34,7 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   const right = useDeferredValue(state.right)
   const result = useMemo(() => computeDiff(left, right, state.mode), [left, right, state.mode])
 
+  const narrow = useNarrow()
   const isJson = state.mode === 'json'
   const leftError = isJson ? jsonErrorOf(state.left) : undefined
   const rightError = isJson ? jsonErrorOf(state.right) : undefined
@@ -59,7 +62,8 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   ]
 
   const canvas = (
-    <div className="p-8" style={{ paddingTop: OVERLAY_CLEARANCE }}>
+    // Narrow screens: tighter margins, and room for the controls row under the corner pills.
+    <div className="p-3 min-[960px]:p-8" style={{ paddingTop: OVERLAY_CLEARANCE + (narrow ? NARROW_ACTIONS_CLEARANCE : 0) }}>
       <div className="mx-auto max-w-[1280px] overflow-hidden rounded-frame border border-line bg-panel shadow-frame">
         <div className="flex min-h-bar flex-wrap items-center gap-2 border-b border-line px-3 py-1">
           <span className="text-[13px] text-mute">
@@ -140,6 +144,9 @@ function Side({
   onFormat?: () => void
   divider?: boolean
 }) {
+  const input = useRef<HTMLTextAreaElement>(null)
+  const edges = useOverflowEdges(input, value)
+
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
     e.preventDefault()
@@ -158,24 +165,29 @@ function Side({
           </Button>
         )}
       </div>
-      <textarea
-        aria-label={title}
-        aria-invalid={error ? true : undefined}
-        value={value}
-        rows={12}
-        wrap="off"
-        spellCheck={false}
-        autoCorrect="off"
-        autoCapitalize="off"
-        autoComplete="off"
-        data-gramm="false"
-        onKeyDown={onKeyDown}
-        onChange={(e) => onChange(e.target.value)}
-        className={clsx(
-          'min-h-40 w-full resize-y bg-sunken px-3 py-2 font-mono text-[13px] leading-relaxed outline-none',
-          error ? 'shadow-[inset_2px_0_0_var(--del-ink)]' : 'focus:shadow-[inset_2px_0_0_var(--accent)]',
-        )}
-      />
+      {/* Long lines scroll sideways; a fade marks the clipped edge. Stops short of the resize grip. */}
+      <div className="relative flex min-w-0">
+        <textarea
+          ref={input}
+          aria-label={title}
+          aria-invalid={error ? true : undefined}
+          value={value}
+          rows={12}
+          wrap="off"
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
+          autoComplete="off"
+          data-gramm="false"
+          onKeyDown={onKeyDown}
+          onChange={(e) => onChange(e.target.value)}
+          className={clsx(
+            'min-h-40 w-full resize-y bg-sunken px-3 py-2 font-mono text-[13px] leading-relaxed outline-none',
+            error ? 'shadow-[inset_2px_0_0_var(--del-ink)]' : 'focus:shadow-[inset_2px_0_0_var(--accent)]',
+          )}
+        />
+        <EdgeFades {...edges} color="var(--sunken)" bottom={14} />
+      </div>
       {error && (
         <p className="m-0 px-3 py-2 text-[12px] leading-4 text-del-ink">
           {error.line !== undefined && `Line ${error.line}, col ${error.column}: `}
@@ -195,23 +207,28 @@ const ROW_STYLE = {
 const ROW_PREFIX = { added: '+', removed: '−', unchanged: ' ' } as const
 
 function DiffTable({ rows }: { rows: DiffRow[] }) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const edges = useOverflowEdges(scroller, rows)
   if (rows.length === 0) {
     return <p className="m-0 px-4 py-6 text-[13px] text-mute">Both sides are empty.</p>
   }
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse font-mono text-[13px] leading-relaxed">
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i} className={ROW_STYLE[row.type]}>
-              <td className="w-10 px-2 text-right text-mute opacity-70 select-none">{row.leftLine ?? ''}</td>
-              <td className="w-10 px-2 text-right text-mute opacity-70 select-none">{row.rightLine ?? ''}</td>
-              <td className="w-5 text-center select-none">{ROW_PREFIX[row.type]}</td>
-              <td className="pr-4 whitespace-pre">{row.text}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="relative">
+      <div ref={scroller} className="overflow-x-auto">
+        <table className="w-full border-collapse font-mono text-[13px] leading-relaxed">
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i} className={ROW_STYLE[row.type]}>
+                <td className="w-10 px-2 text-right text-mute opacity-70 select-none">{row.leftLine ?? ''}</td>
+                <td className="w-10 px-2 text-right text-mute opacity-70 select-none">{row.rightLine ?? ''}</td>
+                <td className="w-5 text-center select-none">{ROW_PREFIX[row.type]}</td>
+                <td className="pr-4 whitespace-pre">{row.text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <EdgeFades {...edges} color="var(--panel)" />
     </div>
   )
 }

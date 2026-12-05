@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import type { ToolId, ToolStateMap } from '../core/types.ts'
 import { SearchIcon } from './components/icons.tsx'
+import { Select } from './components/Select.tsx'
 import { toolRequestUrl } from './toolRequest.ts'
 import { BounceScroll } from './components/BounceScroll.tsx'
 import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from './motion.ts'
@@ -67,90 +68,137 @@ function search(index: Entry[], query: string): Entry[] {
     .slice(0, 24)
 }
 
-type Tab = 'all' | (typeof CATEGORIES)[number]['id']
+export type Tab = 'all' | (typeof CATEGORIES)[number]['id']
+
+type OpenTool = (tool: ToolId, state?: ToolStateMap[ToolId]) => void
 
 /**
- * The right column of the tools page: a search field and category tabs pinned
- * at the top, then every Developer and Design tool as a compact row, grouped
- * by section. Searching lists matching tools and jellykit-style names, each
- * opening the right tool and mode.
+ * The tools page's search and category filter. The tools page owns it so the
+ * same filter can drive the catalog column on desktop and a sticky bar on
+ * phones.
  */
-export function Catalog({
-  states,
-  onOpen,
-}: {
-  states: ToolStateMap
-  onOpen: (tool: ToolId, state?: ToolStateMap[ToolId]) => void
-}) {
+export function useCatalogFilter(states: ToolStateMap, onOpen: OpenTool) {
   const [query, setQuery] = useState('')
-  const [tab, setTab] = useState<Tab>('all')
+  const [tab, setTabState] = useState<Tab>('all')
   // +1 when the new tab is to the right of the old one, -1 to the left.
   const [direction, setDirection] = useState(1)
   const index = useMemo(() => buildIndex(), [])
   const results = useMemo(() => search(index, query), [index, query])
   const open = (e: Entry) =>
     onOpen(e.tool.id, e.preset ? ({ ...states[e.tool.id], ...e.preset } as ToolStateMap[ToolId]) : undefined)
-  const total = TOOLS.length + CATALOG.length
   const tabs: { id: Tab; title: string; count: number }[] = [
     { id: 'all', title: 'All', count: CATALOG.length },
     ...CATEGORIES.map((c) => ({ ...c, count: CATALOG.filter((t) => t.catalog?.category === c.id).length })),
   ]
+  const setTab = (next: Tab) => {
+    setDirection(tabs.findIndex((x) => x.id === next) >= tabs.findIndex((x) => x.id === tab) ? 1 : -1)
+    setTabState(next)
+  }
+  return { query, setQuery, tab, setTab, tabs, direction, results, open }
+}
+
+export type CatalogFilter = ReturnType<typeof useCatalogFilter>
+
+/** The search field. Enter opens the top result; Escape clears. */
+function SearchField({ filter, className }: { filter: CatalogFilter; className?: string }) {
+  const { query, setQuery, results, open } = filter
+  return (
+    <label
+      className={clsx(
+        'flex items-center gap-2 rounded-control border border-glass-line bg-hush px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
+        className,
+      )}
+    >
+      <SearchIcon className="shrink-0 text-mute" />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && results[0]) open(results[0])
+          if (e.key === 'Escape') setQuery('')
+        }}
+        placeholder={`Search ${TOOLS.length + CATALOG.length} tools`}
+        aria-label="Search tools"
+        spellCheck={false}
+        autoComplete="off"
+        enterKeyHint="go"
+        // 16px on phones so iOS doesn't zoom the page when the field takes focus.
+        className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-mute min-[960px]:text-[13px]"
+      />
+    </label>
+  )
+}
+
+/**
+ * The phone version of the catalog's header: search and a category dropdown in
+ * one row, pinned to the top of the tools page so finding a tool never means
+ * scrolling past the bento grid.
+ */
+export function CatalogSearchBar({ filter }: { filter: CatalogFilter }) {
+  const labels = Object.fromEntries(filter.tabs.map((t) => [t.id, `${t.title} · ${t.count}`])) as Record<Tab, string>
+  return (
+    // More opaque than the cards' glass: list rows scroll right under it.
+    <div className="glass flex items-center gap-2 rounded-shell p-2" style={{ background: 'color-mix(in srgb, var(--panel) 88%, transparent)' }}>
+      <SearchField filter={filter} className="h-control min-w-0 flex-1" />
+      {/* While searching the results span every category, so the filter steps aside. */}
+      {!filter.query.trim() && (
+        <div className="w-36 shrink-0">
+          <Select value={filter.tab} options={filter.tabs.map((t) => t.id)} labels={labels} onChange={filter.setTab} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The right column of the tools page: a search field and category tabs pinned
+ * at the top, then every Developer and Design tool as a compact row, grouped
+ * by section. Searching lists matching tools and jellykit-style names, each
+ * opening the right tool and mode. With `header={false}` (phones) the search
+ * lives in CatalogSearchBar instead.
+ */
+export function Catalog({ filter, header = true }: { filter: CatalogFilter; header?: boolean }) {
+  const { query, tab, setTab, tabs, direction, results, open } = filter
 
   return (
     <section aria-label="All tools" className="glass flex min-h-0 flex-col overflow-hidden rounded-shell">
-      <div className="shrink-0 border-b border-glass-line px-3 pt-3 pb-2">
-        <label className="flex h-bar items-center gap-2 rounded-control border border-glass-line bg-hush px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
-          <SearchIcon className="shrink-0 text-mute" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && results[0]) open(results[0])
-              if (e.key === 'Escape') setQuery('')
-            }}
-            placeholder={`Search ${total} tools`}
-            aria-label="Search tools"
-            spellCheck={false}
-            autoComplete="off"
-            className="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-mute"
-          />
-        </label>
-        {!query.trim() && (
-          <div role="tablist" aria-label="Category" className="mt-2 flex gap-0.5">
-            {tabs.map((t) => (
-              <motion.button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => {
-                  setDirection(tabs.findIndex((x) => x.id === t.id) >= tabs.findIndex((x) => x.id === tab) ? 1 : -1)
-                  setTab(t.id)
-                }}
-                whileTap={TAP}
-                transition={TAP_TRANSITION}
-                className={clsx(
-                  'relative flex h-7 items-center gap-1.5 rounded-small px-2.5 text-[13px]',
-                  tab === t.id ? 'text-ink' : 'text-mute hover:text-ink',
-                )}
-              >
-                {/* One highlight, shared by the tabs, sweeps to the clicked tab. */}
-                {tab === t.id && (
-                  <motion.span
-                    layoutId="catalog-tab"
-                    transition={MOVE}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-small bg-hush shadow-[inset_0_0_0_1px_var(--glass-line)]"
-                  />
-                )}
-                <span className="relative">{t.title}</span>
-                <small className="relative font-mono text-[11px] text-mute">{t.count}</small>
-              </motion.button>
-            ))}
-          </div>
-        )}
-      </div>
+      {header && (
+        <div className="shrink-0 border-b border-glass-line px-3 pt-3 pb-2">
+          <SearchField filter={filter} className="h-bar" />
+          {!query.trim() && (
+            <div role="tablist" aria-label="Category" className="mt-2 flex gap-0.5">
+              {tabs.map((t) => (
+                <motion.button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                  whileTap={TAP}
+                  transition={TAP_TRANSITION}
+                  className={clsx(
+                    'relative flex h-7 items-center gap-1.5 rounded-small px-2.5 text-[13px]',
+                    tab === t.id ? 'text-ink' : 'text-mute hover:text-ink',
+                  )}
+                >
+                  {/* One highlight, shared by the tabs, sweeps to the clicked tab. */}
+                  {tab === t.id && (
+                    <motion.span
+                      layoutId="catalog-tab"
+                      transition={MOVE}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-small bg-hush shadow-[inset_0_0_0_1px_var(--glass-line)]"
+                    />
+                  )}
+                  <span className="relative">{t.title}</span>
+                  <small className="relative font-mono text-[11px] text-mute">{t.count}</small>
+                </motion.button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <BounceScroll className="min-h-0 flex-1 overscroll-contain min-[960px]:overflow-y-auto" contentClassName="px-2 pt-1 pb-3">
         {query.trim() ? (

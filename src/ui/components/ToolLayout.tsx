@@ -22,8 +22,8 @@ import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
  * A tool with only a couple of controls can skip the panel: it passes them
  * as `actions` and no sections. The canvas then takes the full width, and the
  * controls, Export and a "more" menu (with the dark mode switch) float over
- * the canvas's top right corner. On narrow screens the controls move into
- * the menu.
+ * the canvas's top right corner. On narrow screens the controls move to a
+ * second row under that corner.
  *
  * Narrow viewports give the canvas the whole window. Export and a button that
  * opens the panel float over its top right corner; the panel opens over a
@@ -102,10 +102,7 @@ export function ToolLayout({
           <div className={clsx(OVERLAY_PILL, 'shrink-0 gap-1')}>
             {!narrow && actions}
             <ExportMenu actions={exports} />
-            <MoreMenu>
-              {narrow && <div className="-mx-4 mb-1 flex flex-col items-start gap-2 border-b border-line px-4 pt-1 pb-3">{actions}</div>}
-              {darkToggle}
-            </MoreMenu>
+            <MoreMenu>{darkToggle}</MoreMenu>
           </div>
         ) : narrow && (
           <div className={clsx(OVERLAY_PILL, 'shrink-0 gap-0.5')}>
@@ -118,6 +115,17 @@ export function ToolLayout({
           </div>
         )}
       </div>
+
+      {compact && narrow && actions && (
+        // On narrow screens the controls get their own row under the corner pills,
+        // so they stay one tap away. Canvases pad their top by NARROW_ACTIONS_CLEARANCE.
+        <div
+          className="pointer-events-none absolute z-5 flex justify-end px-3"
+          style={{ top: INSET + 56, left: INSET, right: canvasRight }}
+        >
+          <div className={clsx(OVERLAY_PILL, 'gap-1 px-1')}>{actions}</div>
+        </div>
+      )}
 
       {canvasTop && (
         // Below the corner pills on narrow screens, between them on wide ones.
@@ -199,6 +207,64 @@ export function ToolLayout({
       </AnimatePresence>
     </>
   )
+}
+
+/** [indent %, width %] of each text line in the loading card. */
+const SKELETON_LINES = [
+  [0, 62],
+  [6, 78],
+  [6, 54],
+  [12, 70],
+  [12, 40],
+  [6, 30],
+  [0, 18],
+] as const
+
+/**
+ * What a tool page shows while its code downloads: the same chrome (back
+ * button, panel with the tool name, Export) around placeholder blocks, so
+ * opening a tool never flashes an empty window. `panel: false` matches tools
+ * whose controls float over the canvas instead of sitting in a panel.
+ */
+export function ToolSkeleton({ toolId, panel }: { toolId: string; panel: boolean }) {
+  // A card shaped like most tools' output: a title bar, then lines of text.
+  const canvas = (
+    <div aria-busy="true" aria-label="Loading" className="flex size-full items-center justify-center p-8">
+      <div aria-hidden="true" className="w-full max-w-[560px] rounded-frame bg-panel p-5 shadow-frame">
+        <div className="mb-5 flex items-center gap-2">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="skeleton size-3 rounded-full" />
+          ))}
+          <span className="skeleton ml-auto h-3 w-24 rounded-full" />
+        </div>
+        <div className="flex flex-col gap-3">
+          {SKELETON_LINES.map(([indent, width], i) => (
+            <span key={i} className="skeleton h-3 rounded-full" style={{ marginLeft: `${indent}%`, width: `${width}%` }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+  const sections: PanelSection[] = panel
+    ? [
+        {
+          id: 'loading',
+          title: 'Settings',
+          controls: 1,
+          content: (
+            <div aria-hidden="true" className="flex flex-col gap-4">
+              {[72, 56, 64, 48, 60].map((w, i) => (
+                <div key={i} className="flex items-center justify-between gap-4">
+                  <span className="skeleton h-3 rounded-full" style={{ width: w }} />
+                  <span className="skeleton h-control w-1/2 rounded-control" />
+                </div>
+              ))}
+            </div>
+          ),
+        },
+      ]
+    : []
+  return <ToolLayout toolId={toolId} canvas={canvas} left={[]} right={sections} exports={[]} actions={panel ? undefined : null} />
 }
 
 /**

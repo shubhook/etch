@@ -60,6 +60,8 @@ export type ToolDef = {
     /** Bento card size (lg 2×2, wide 2×1, sm 1×1). Flagship tools only. */
     size?: 'lg' | 'wide' | 'sm'
     Preview?: ComponentType<{ state: ToolStateMap[K] }>
+    /** True for a tool with no settings panel (its few controls float over the canvas). */
+    noPanel?: true
     /** Catalog tools only. */
     catalog?: CatalogInfo<K>
     /**
@@ -91,6 +93,7 @@ export const TOOLS: ToolDef[] = [
     name: 'Diff',
     description: 'Compare two texts or JSON documents line by line.',
     size: 'wide',
+    noPanel: true,
     Preview: DiffPreview,
     Icon: DiffIcon,
     View: lazyView('diff', () => import('./DiffJson.tsx').then((m) => m.DiffJson)),

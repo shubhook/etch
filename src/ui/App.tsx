@@ -9,6 +9,7 @@ import { saveHistoryIfChanged } from '../core/history.ts'
 import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } from '../core/permalink.ts'
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
 import { DoodleLayer } from './components/Doodle.tsx'
+import { ToolSkeleton } from './components/ToolLayout.tsx'
 import { doodleBurst } from './doodle.ts'
 import { Home } from './Home.tsx'
 import { EASE_OUT } from './motion.ts'
@@ -143,8 +144,8 @@ function Shell() {
         // A tool: two blocks, the canvas and its settings panel. No rail or top bar;
         // back and the document name float over the canvas.
         <div className="relative h-full min-w-0">
-          {/* Tool views load on first open. */}
-          <Suspense fallback={null}>
+          {/* Tool views load on first open; until then the tool's chrome shows around placeholders. */}
+          <Suspense fallback={<ToolSkeleton toolId={tool.id} panel={!tool.noPanel} />}>
             <View
               key={view}
               state={states[tool.id]}

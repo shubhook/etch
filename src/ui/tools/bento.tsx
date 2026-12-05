@@ -74,7 +74,7 @@ function CodeArt({ state }: { state: CodeState }) {
             </div>
           ) : (
             <div
-              className={clsx('code-preview overflow-hidden px-4 pb-4 text-[14px] [&_pre]:whitespace-pre', !state.windowChrome && 'pt-4')}
+              className={clsx('code-preview fade-right overflow-hidden px-4 pb-4 text-[14px] [&_pre]:whitespace-pre', !state.windowChrome && 'pt-4')}
               dangerouslySetInnerHTML={{ __html: out?.html ?? '' }}
             />
           )}

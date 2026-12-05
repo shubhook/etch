@@ -39,7 +39,7 @@ export function CodePreview({ state }: { state: CodeState }) {
           </div>
         )}
         <div
-          className={clsx('code-preview overflow-hidden px-3 pb-3', !state.windowChrome && 'pt-3')}
+          className={clsx('code-preview fade-right overflow-hidden px-3 pb-3', !state.windowChrome && 'pt-3')}
           dangerouslySetInnerHTML={{ __html: out?.html ?? '' }}
         />
       </div>
