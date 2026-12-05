@@ -13,15 +13,20 @@ import { codeBackgroundCss, type BadgeState, type CodeState, type DiffState, typ
 import { EASE_IN_OUT, MOVE } from '../motion.ts'
 
 const CODE_LINES = 9
+/** Widths of the placeholder lines drawn when the snippet is empty. */
+const SKETCH_LINES = ['62%', '48%', '40%', '54%', '30%', '22%']
 const DIFF_ROWS = 7
 const HOVER = { duration: 0.5, ease: EASE_IN_OUT }
 
-/** The card's own background color, blurred into a soft light behind the art. */
+/**
+ * The card's own background color, blurred into a soft light behind the art.
+ * Dimmer in dark mode, where a light background would read as fog.
+ */
 function Glow({ background, className }: { background: string; className: string }) {
   return (
     <motion.div
       aria-hidden="true"
-      className={clsx('absolute rounded-full blur-[48px]', className)}
+      className={clsx('absolute rounded-full blur-[48px] dark:brightness-50', className)}
       style={{ background: codeBackgroundCss(background) }}
       variants={{ rest: { opacity: 0.45, scale: 1 }, hover: { opacity: 0.7, scale: 1.08 } }}
       transition={HOVER}
@@ -31,10 +36,11 @@ function Glow({ background, className }: { background: string; className: string
 
 function CodeArt({ state }: { state: CodeState }) {
   const [out, setOut] = useState<{ html: string; bg: string; fg: string } | null>(null)
-  const code = state.code.split('\n').slice(0, CODE_LINES).join('\n') || ' '
+  const code = state.code.split('\n').slice(0, CODE_LINES).join('\n')
+  const empty = !code.trim()
   useEffect(() => {
     let cancelled = false
-    Promise.all([highlightToHtml(code, state.lang, state.theme), themeColors(state.theme)]).then(([html, c]) => {
+    Promise.all([highlightToHtml(code || ' ', state.lang, state.theme), themeColors(state.theme)]).then(([html, c]) => {
       if (!cancelled) setOut({ html, ...c })
     })
     return () => {
@@ -59,10 +65,19 @@ function CodeArt({ state }: { state: CodeState }) {
               <span className="size-2.5 rounded-full bg-[#28c840]" />
             </div>
           )}
-          <div
-            className={clsx('code-preview overflow-hidden px-4 pb-4 text-[14px] [&_pre]:whitespace-pre', !state.windowChrome && 'pt-4')}
-            dangerouslySetInnerHTML={{ __html: out?.html ?? '' }}
-          />
+          {empty ? (
+            // No code yet: placeholder lines in the theme's text color, so the window keeps its shape.
+            <div className={clsx('flex flex-col gap-2.5 px-4 pb-5', !state.windowChrome && 'pt-5')} aria-hidden="true">
+              {SKETCH_LINES.map((w, i) => (
+                <span key={i} className="h-2 rounded-full bg-current opacity-20" style={{ width: w, marginLeft: i % 3 === 1 ? 16 : i % 3 === 2 ? 32 : 0 }} />
+              ))}
+            </div>
+          ) : (
+            <div
+              className={clsx('code-preview overflow-hidden px-4 pb-4 text-[14px] [&_pre]:whitespace-pre', !state.windowChrome && 'pt-4')}
+              dangerouslySetInnerHTML={{ __html: out?.html ?? '' }}
+            />
+          )}
           {/* A band of light sweeps across the window on hover. */}
           <motion.span
             aria-hidden="true"
