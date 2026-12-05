@@ -8,11 +8,8 @@ import { copyTextToClipboard } from '../core/export.ts'
 import { saveHistoryIfChanged } from '../core/history.ts'
 import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } from '../core/permalink.ts'
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
-import { AppRail } from './components/AppRail.tsx'
 import { DoodleLayer } from './components/Doodle.tsx'
 import { doodleBurst } from './doodle.ts'
-import { IconButton, Toggle } from './components/controls.tsx'
-import { ArrowLeftIcon } from './components/icons.tsx'
 import { Home } from './Home.tsx'
 import { EASE_OUT } from './motion.ts'
 import { ShellContext } from './shell.ts'
@@ -50,7 +47,6 @@ export default function App() {
 function Shell() {
   const [{ view, states }, setApp] = useState(() => fromLocation(structuredClone(DEFAULTS)))
   const [theme, toggleTheme] = useTheme()
-  const [railSlot, setRailSlot] = useState<HTMLElement | null>(null)
 
   const current: Permalink | null = view === 'home' ? null : ({ tool: view, state: states[view] } as Permalink)
 
@@ -133,7 +129,8 @@ function Shell() {
   return (
     <ShellContext.Provider
       value={{
-        railSlot,
+        dark: theme === 'dark',
+        toggleTheme: (from) => switchTheme(from, toggleTheme),
         copyLink,
         onExported,
         toolName: tool?.name ?? '',
@@ -143,35 +140,22 @@ function Shell() {
       }}
     >
       {tool && View ? (
-        // A tool: no top bar. The rail on the left is the only chrome, and the rest
-        // of the window is the tool. No minimum width, so it never scrolls sideways.
-        <div className="flex h-full min-w-0">
-          <AppRail
-            top={
-              <IconButton label="Back to tools" onClick={goHome}>
-                <ArrowLeftIcon />
-              </IconButton>
-            }
-            slotRef={setRailSlot}
-            settings={
-              <Toggle label="Dark mode" checked={theme === 'dark'} onChange={(_, track) => switchTheme(track, toggleTheme)} />
-            }
-          />
-          <div className="relative min-w-0 flex-1">
-            {/* Tool views load on first open; the rail stays up meanwhile. */}
-            <Suspense fallback={null}>
-              <View
-                key={view}
-                state={states[tool.id]}
-                onChange={(s) => update(tool.id, s as never)}
-                asset={tool.id === 'shot' ? shotImage : undefined}
-                onAssetChange={tool.id === 'shot' ? setShotImage : undefined}
-              />
-            </Suspense>
-          </div>
+        // A tool: two blocks, the canvas and its settings panel. No rail or top bar;
+        // back and the document name float over the canvas.
+        <div className="relative h-full min-w-0">
+          {/* Tool views load on first open. */}
+          <Suspense fallback={null}>
+            <View
+              key={view}
+              state={states[tool.id]}
+              onChange={(s) => update(tool.id, s as never)}
+              asset={tool.id === 'shot' ? shotImage : undefined}
+              onAssetChange={tool.id === 'shot' ? setShotImage : undefined}
+            />
+          </Suspense>
         </div>
       ) : (
-        // The tools page: no rail. Home draws its own full-width header.
+        // The tools page draws its own full-width header.
         <Home states={states} onOpen={open} dark={theme === 'dark'} onToggleTheme={(from) => switchTheme(from, toggleTheme)} />
       )}
       <DoodleLayer />

@@ -1,40 +1,39 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { INSET, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
+import { INSET, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
-import { ENTER, EXIT, MOVE } from '../motion.ts'
-import { IconButton } from './controls.tsx'
-import { SidebarIcon } from './icons.tsx'
-import { LeftRail } from './LeftRail.tsx'
+import { ENTER, EXIT } from '../motion.ts'
+import { IconButton, Toggle } from './controls.tsx'
+import { ArrowLeftIcon, MoreIcon, SidebarIcon } from './icons.tsx'
+import { useDismiss } from '../useDismiss.ts'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
-
-type Side = 'left' | 'right'
-
-const SIDE_LABEL: Record<Side, string> = { left: 'Presets', right: 'Properties' }
 
 /**
  * What each tool renders: the canvas, an optional canvas toolbar, settings
- * sections for each side, and export actions. A side with no sections mounts
- * no panel, and the canvas takes that width.
+ * sections, presets and export actions. Two blocks: the canvas, and one
+ * panel on the right holding the presets (first tab) and the settings.
  *
- * There is no top bar. On wide viewports the tool name, document name and
- * Export sit in the right panel's header. A tool with no right panel, or with
- * the right panel hidden, keeps a small bar with the same three in the right
- * column instead, so nothing floats over the canvas and the canvas keeps the
- * same width either way. Narrow viewports float the document name and Export
- * over the canvas's top corners.
+ * There is no top bar or rail. Back and the document name float over the
+ * canvas's top left corner. The tool name and Export sit in the panel's
+ * header, and the dark mode switch at its foot. Hiding the panel leaves a
+ * small bar with the same header in its place, so the canvas keeps its width.
  *
- * Wide viewports show both panels at full height. Hiding the left panel moves
- * its section buttons into the app rail (hover or click for a flyout) and the
- * canvas grows into the freed space. Narrow viewports show one panel at a
- * time, picked with buttons in the app rail, over a scrim.
+ * A tool with only a couple of controls can skip the panel: it passes them
+ * as `actions` and no sections. The canvas then takes the full width, and the
+ * controls, Export and a "more" menu (with the dark mode switch) float over
+ * the canvas's top right corner. On narrow screens the controls move into
+ * the menu.
+ *
+ * Narrow viewports give the canvas the whole window. Export and a button that
+ * opens the panel float over its top right corner; the panel opens over a
+ * scrim.
  */
 export function ToolLayout({
   toolId,
   canvas,
   toolbar,
+  actions,
   left,
   right,
   exports,
@@ -42,82 +41,90 @@ export function ToolLayout({
   toolId: string
   canvas: ReactNode
   toolbar?: ReactNode
+  /** A few controls for a tool with no panel, shown beside Export. Ignored when there are sections. */
+  actions?: ReactNode
+  /** Presets: the panel's first tab. */
   left: PanelSection[]
+  /** The tool's settings. */
   right: PanelSection[]
   exports: ExportAction[]
 }) {
-  const { railSlot, toolName, docName, setDocName } = useShell()
+  const { toolName, docName, setDocName, goHome, dark, toggleTheme } = useShell()
   const narrow = useNarrow()
-  const [openSide, setOpenSide] = useState<Side | null>(null)
+  const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useCollapsed()
 
-  const hasLeft = left.length > 0
-  const hasRight = right.length > 0
-  const sides = [hasLeft && 'left', hasRight && 'right'].filter(Boolean) as Side[]
-
-  const showLeft = hasLeft && (narrow ? openSide === 'left' : !collapsed.left)
-  const showRight = hasRight && (narrow ? openSide === 'right' : !collapsed.right)
-
-  // Left: the canvas grows into the space a collapsed panel frees, up to the app rail.
-  // Right: the column always holds the panel or the title bar, so the canvas keeps its slot.
-  const canvasLeft = narrow || !hasLeft || collapsed.left ? INSET : INSET + LEFT_PANEL_WIDTH + INSET
-  const canvasRight = narrow ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
-  const title = <DocTitle toolName={toolName} docName={docName} setDocName={setDocName} showTool={!narrow} />
-
-  // Narrow: the header button closes the overlay. Wide: it collapses the panel.
-  const hide = (side: Side) => (narrow ? setOpenSide(null) : setCollapsed({ ...collapsed, [side]: true }))
-  const show = (side: Side) => setCollapsed({ ...collapsed, [side]: false })
+  const hasPanel = left.length > 0 || right.length > 0
+  const compact = !hasPanel && actions !== undefined
+  const showPanel = hasPanel && (narrow ? open : !collapsed)
+  const canvasRight = narrow || compact ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+  const darkToggle = <Toggle label="Dark mode" checked={dark} onChange={(_, track) => toggleTheme(track)} />
+  const heading = <ToolName name={toolName} />
 
   useEffect(() => {
-    if (!narrow || !openSide) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenSide(null)
+    if (!narrow || !open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [narrow, openSide])
+  }, [narrow, open])
 
   return (
     <>
-      <motion.main
+      <main
         aria-label="Canvas"
         className="absolute overflow-auto rounded-shell bg-canvas"
-        style={{ top: INSET, right: canvasRight, bottom: INSET }}
-        initial={false}
-        animate={{ left: canvasLeft }}
-        transition={MOVE}
+        style={{ top: INSET, left: INSET, right: canvasRight, bottom: INSET }}
       >
         {canvas}
-      </motion.main>
+      </main>
 
-      {/* Narrow only: the document name and Export over the canvas's top corners.
-          Only the two pills take pointer events, so the canvas stays usable around them. */}
-      {narrow && (
-        <div className="pointer-events-none absolute z-5 flex items-start justify-between gap-2 p-3" style={{ top: INSET, left: INSET, right: INSET }}>
-          <div className={clsx(OVERLAY_PILL, 'min-w-0')}>{title}</div>
-          <div className={clsx(OVERLAY_PILL, 'shrink-0')}>
+      {/* Back and the document name over the canvas's top left corner; on narrow
+          screens Export and the panel button over its top right. Only the pills
+          take pointer events, so the canvas stays usable around them. */}
+      <div
+        className="pointer-events-none absolute z-5 flex items-start justify-between gap-2 p-3"
+        style={{ top: INSET, left: INSET, right: canvasRight }}
+      >
+        <div className={clsx(OVERLAY_PILL, 'min-w-0 gap-0.5')}>
+          <IconButton label="Back to tools" onClick={goHome} className="size-inner">
+            <ArrowLeftIcon />
+          </IconButton>
+          <DocNameInput value={docName} onChange={setDocName} />
+        </div>
+        {compact ? (
+          <div className={clsx(OVERLAY_PILL, 'shrink-0 gap-1')}>
+            {!narrow && actions}
             <ExportMenu actions={exports} />
+            <MoreMenu>
+              {narrow && <div className="-mx-4 mb-1 flex flex-col items-start gap-2 border-b border-line px-4 pt-1 pb-3">{actions}</div>}
+              {darkToggle}
+            </MoreMenu>
           </div>
+        ) : narrow && (
+          <div className={clsx(OVERLAY_PILL, 'shrink-0 gap-0.5')}>
+            <ExportMenu actions={exports} />
+            {hasPanel && (
+              <IconButton label="Settings" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="size-inner">
+                <SidebarIcon side="right" />
+              </IconButton>
+            )}
+          </div>
+        )}
+      </div>
+
+      {toolbar && (
+        <div className="pointer-events-none absolute flex justify-center" style={{ left: INSET, right: canvasRight, bottom: INSET + 12 }}>
+          <div className="pointer-events-auto">{toolbar}</div>
         </div>
       )}
 
-      {toolbar && (
-        <motion.div
-          className="pointer-events-none absolute flex justify-center"
-          style={{ right: canvasRight, bottom: INSET + 12 }}
-          initial={false}
-          animate={{ left: canvasLeft }}
-          transition={MOVE}
-        >
-          <div className="pointer-events-auto">{toolbar}</div>
-        </motion.div>
-      )}
-
       <AnimatePresence>
-        {narrow && openSide && (
+        {narrow && open && (
           <motion.div
             key="scrim"
             className="absolute inset-0 z-10 bg-scrim"
             aria-hidden="true"
-            onClick={() => setOpenSide(null)}
+            onClick={() => setOpen(false)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: ENTER }}
             exit={{ opacity: 0, transition: EXIT }}
@@ -125,46 +132,32 @@ export function ToolLayout({
         )}
       </AnimatePresence>
 
-      {/* Wide: each panel in its own column. Narrow: the open one covers the canvas area edge to edge. */}
       <AnimatePresence initial={false}>
-        {showLeft && (
-          <PanelSlot key={`${toolId}-left`} side="left" narrow={narrow}>
+        {showPanel && (
+          <PanelSlot key={`${toolId}-panel`} narrow={narrow}>
             <SettingsPanel
-              label={`${toolName} presets`}
-              title={SIDE_LABEL.left}
-              side="left"
-              onCollapse={() => hide('left')}
+              label={`${toolName} settings`}
+              title="Settings"
+              onCollapse={() => (narrow ? setOpen(false) : setCollapsed(true))}
               closeMode={narrow}
-              sections={left}
-            />
-          </PanelSlot>
-        )}
-        {showRight && (
-          <PanelSlot key={`${toolId}-right`} side="right" narrow={narrow}>
-            <SettingsPanel
-              label={`${toolName} properties`}
-              title={SIDE_LABEL.right}
-              side="right"
-              onCollapse={() => hide('right')}
-              closeMode={narrow}
+              presets={left}
               sections={right}
               header={
-                narrow ? undefined : (
-                  <>
-                    {title}
-                    <ExportMenu actions={exports} />
-                  </>
-                )
+                <>
+                  {heading}
+                  {!narrow && <ExportMenu actions={exports} />}
+                </>
               }
+              footer={darkToggle}
             />
           </PanelSlot>
         )}
       </AnimatePresence>
 
-      {/* With no right panel, or with it hidden, the title bar holds the right column.
+      {/* With no panel, or with it hidden, a bar holds the panel's place.
           It sits under the panel (z-10 < z-20), so a panel growing back covers it. */}
       <AnimatePresence initial={false}>
-        {!narrow && !showRight && (
+        {!narrow && !compact && !showPanel && (
           <motion.div
             key={`${toolId}-title-bar`}
             className="absolute z-10 flex h-header items-center gap-1 rounded-pill bg-panel pr-1.5 pl-2 shadow-panel ring-1 ring-line ring-inset"
@@ -174,73 +167,37 @@ export function ToolLayout({
             animate={{ opacity: 1, scale: 1, transition: { ...ENTER, delay: 0.08 } }}
             exit={{ opacity: 0, transition: { duration: 0 } }}
           >
-            {title}
+            {heading}
             <ExportMenu actions={exports} />
-            {hasRight && (
-              <IconButton label="Show properties panel" onClick={() => show('right')}>
+            {hasPanel && (
+              <IconButton label="Show settings panel" onClick={() => setCollapsed(false)}>
                 <SidebarIcon side="right" />
               </IconButton>
             )}
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* The app rail's middle: a collapsed left panel's section buttons (wide),
-          or the Presets / Properties buttons that open one panel at a time (narrow). */}
-      {railSlot &&
-        createPortal(
-          narrow ? (
-            sides.length > 0 && (
-              <div role="group" aria-label="Settings panels" className="flex flex-col items-center gap-1">
-                <div className="my-1 h-px w-6 bg-line" aria-hidden="true" />
-                {sides.map((side) => (
-                  <IconButton
-                    key={side}
-                    label={SIDE_LABEL[side]}
-                    aria-pressed={openSide === side}
-                    onClick={() => setOpenSide((s) => (s === side ? null : side))}
-                    className={clsx(openSide === side && 'bg-sunken text-ink')}
-                  >
-                    <SidebarIcon side={side} />
-                  </IconButton>
-                ))}
-              </div>
-            )
-          ) : (
-            <AnimatePresence initial={false}>
-              {hasLeft && collapsed.left && (
-                <LeftRail key={`${toolId}-rail`} sections={left} label={`${toolName} presets`} onExpand={() => show('left')} />
-              )}
-            </AnimatePresence>
-          ),
-          railSlot,
-        )}
     </>
   )
 }
 
 /**
- * Positions a panel on its side, full height from the top of the canvas to the
- * bottom inset, and animates it in and out.
- *   Wide: grows from / shrinks into its top corner, where the reopen pill sits.
+ * Positions the panel on the right, full height from the top of the canvas to
+ * the bottom inset, and animates it in and out.
+ *   Wide: grows from / shrinks into its top right corner, where the reopen bar sits.
  *   Narrow: full width (12px inset each side) over the scrim, sliding 8px in
- *   from its own edge.
- * Ease-out on the way in, a shorter ease-in on the way out.
+ *   from the right.
  */
-function PanelSlot({ side, narrow, children }: { side: Side; narrow: boolean; children: ReactNode }) {
-  const hidden = narrow
-    ? { opacity: 0, x: side === 'left' ? -8 : 8 }
-    : { opacity: 0, scale: 0.96, x: side === 'left' ? -4 : 4, y: -4 }
+function PanelSlot({ narrow, children }: { narrow: boolean; children: ReactNode }) {
+  const hidden = narrow ? { opacity: 0, x: 8 } : { opacity: 0, scale: 0.96, x: 4, y: -4 }
   return (
     <motion.div
       className="absolute z-20 flex flex-col"
       style={{
         top: INSET,
         bottom: INSET,
-        ...(narrow
-          ? { left: INSET, right: INSET }
-          : { [side]: INSET, width: side === 'left' ? LEFT_PANEL_WIDTH : RIGHT_PANEL_WIDTH }),
-        transformOrigin: `top ${side}`,
+        ...(narrow ? { left: INSET, right: INSET } : { right: INSET, width: RIGHT_PANEL_WIDTH }),
+        transformOrigin: 'top right',
         pointerEvents: 'none',
       }}
       initial={hidden}
@@ -252,59 +209,79 @@ function PanelSlot({ side, narrow, children }: { side: Side; narrow: boolean; ch
   )
 }
 
+/** The "more" button in a panel-less tool's pill, opening a small menu of rows below it. */
+function MoreMenu({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useDismiss(open, root, () => setOpen(false))
+  return (
+    <div ref={root} className="relative">
+      <IconButton label="More" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={clsx('size-inner', open && 'bg-sunken text-ink')}>
+        <MoreIcon />
+      </IconButton>
+      <AnimatePresence>
+        {open && (
+          <motion.section
+            role="dialog"
+            aria-label="More"
+            // Grows out of the button's corner; leaves faster than it arrives.
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: ENTER }}
+            exit={{ opacity: 0, y: -4, scale: 0.98, transition: EXIT }}
+            className="absolute top-[calc(100%+8px)] -right-0.5 z-30 flex w-64 origin-top-right flex-col rounded-float border border-line bg-panel px-4 py-2 shadow-frame"
+          >
+            {children}
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 /** Floating surface for the canvas overlays, the same as the panels. */
 const OVERLAY_PILL = 'pointer-events-auto flex h-bar items-center rounded-float bg-panel p-0.5 shadow-panel ring-1 ring-line ring-inset'
 
-const COLLAPSED_KEY = 'etch-collapsed-panels'
+const COLLAPSED_KEY = 'etch-panel-hidden'
 
-/** Which wide-layout panels are collapsed. Remembered per browser; works without storage. */
-function useCollapsed(): [Record<Side, boolean>, (next: Record<Side, boolean>) => void] {
-  const [collapsed, setState] = useState<Record<Side, boolean>>(() => {
+/** Whether the wide-layout panel is hidden. Remembered per browser; works without storage. */
+function useCollapsed(): [boolean, (next: boolean) => void] {
+  const [collapsed, setState] = useState(() => {
     try {
-      const v = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '{}')
-      return { left: v.left === true, right: v.right === true }
+      return localStorage.getItem(COLLAPSED_KEY) === '1'
     } catch {
-      return { left: false, right: false }
+      return false
     }
   })
-  const set = (next: Record<Side, boolean>) => {
+  const set = (next: boolean) => {
     setState(next)
     try {
-      localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next))
+      localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0')
     } catch {
-      // Blocked storage: collapse still works for this session.
+      // Blocked storage: hiding still works for this session.
     }
   }
   return [collapsed, set]
 }
 
-/**
- * The tool name over the document name, as the right panel header (and the bar
- * that stands in for it). On narrow screens only the document name shows.
- */
-function DocTitle({ toolName, docName, setDocName, showTool }: { toolName: string; docName: string; setDocName: (n: string) => void; showTool: boolean }) {
+/** The tool's name, as the panel heading. */
+function ToolName({ name }: { name: string }) {
   return (
-    <h1 className="m-0 flex min-w-0 flex-1 flex-col items-start text-[14px] font-medium">
-      {showTool && (
-        <span className="max-w-full truncate px-2 text-[12px] leading-4 text-mute" title={toolName}>
-          {toolName}
-        </span>
-      )}
-      <DocNameInput value={docName} onChange={setDocName} compact={showTool} />
+    <h1 className="m-0 min-w-0 flex-1 truncate px-2 text-[14px] leading-5 font-semibold tracking-[-0.01em]" title={name}>
+      {name}
     </h1>
   )
 }
 
 /**
- * The document name next to the tool name: plain text until you click it, then an
+ * The document name beside the back button: plain text until you click it, then an
  * input that grows with its content. Enter keeps the edit, Escape reverts it.
  * The name becomes the export file name.
  */
-function DocNameInput({ value, onChange, compact }: { value: string; onChange: (name: string) => void; compact: boolean }) {
+function DocNameInput({ value, onChange }: { value: string; onChange: (name: string) => void }) {
   const before = useRef(value)
   return (
     // The hidden span sizes the grid cell, so the input is exactly as wide as its text.
-    <span className={clsx('inline-grid min-w-0', compact ? 'max-w-full' : 'max-w-[280px]')}>
+    <span className="inline-grid max-w-[280px] min-w-0">
       <span aria-hidden="true" className="invisible col-start-1 row-start-1 truncate px-2 whitespace-pre">
         {value || 'Untitled'}
       </span>
@@ -332,8 +309,7 @@ function DocNameInput({ value, onChange, compact }: { value: string; onChange: (
         onBlur={() => value !== value.trim() && onChange(value.trim())}
         className={clsx(
           'col-start-1 row-start-1 w-full',
-          compact ? 'h-inner' : 'h-control',
-          ' min-w-0 rounded-control bg-transparent px-2 text-ink outline-none placeholder:text-ink hover:bg-sunken focus:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent',
+          'h-inner min-w-0 rounded-control bg-transparent px-2 text-ink outline-none placeholder:text-ink hover:bg-sunken focus:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent',
         )}
       />
     </span>

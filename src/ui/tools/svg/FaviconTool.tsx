@@ -8,7 +8,7 @@ import { Row, SwatchList, TextInput } from '../../components/controls.tsx'
 import type { ExportAction } from '../../components/ExportMenu.tsx'
 import type { PanelSection } from '../../components/SettingsPanel.tsx'
 import { ToolLayout } from '../../components/ToolLayout.tsx'
-import { OVERLAY_CLEARANCE, useNarrow } from '../../shell.ts'
+import { OVERLAY_CLEARANCE } from '../../shell.ts'
 import { CHECKER } from '../../components/ColorField.tsx'
 import type { ToolProps } from '../types.ts'
 import { bytesBlob, drawIcon, DropHint, dropHandlers, glyphSections, hexOf, icoBytes, iconContent, renderIconFiles, sourceSection, SvgImg, useIconSource } from './kit.tsx'
@@ -29,7 +29,6 @@ export function FaviconTool({ state, onChange }: ToolProps<'favicon'>) {
   const base = exportBaseName(state.name, 'favicon')
   const bg = hexOf(state.bg)
   const html = faviconHtml({ vector })
-  const narrow = useNarrow()
 
   const exports: ExportAction[] = [
     {
@@ -55,7 +54,7 @@ export function FaviconTool({ state, onChange }: ToolProps<'favicon'>) {
   ]
 
   const canvas = (
-    <div className="flex min-h-full flex-col items-center justify-center gap-8 px-6 py-12" style={narrow ? { paddingTop: OVERLAY_CLEARANCE } : undefined} {...(state.source === 'image' ? dropHandlers(src) : {})}>
+    <div className="flex min-h-full flex-col items-center justify-center gap-8 px-6 py-12" style={{ paddingTop: OVERLAY_CLEARANCE }} {...(state.source === 'image' ? dropHandlers(src) : {})}>
       {content ? (
         <>
           <div className="flex size-64 items-center justify-center rounded-frame border border-line shadow-frame" style={{ background: CHECKER }}>

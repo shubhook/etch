@@ -5,7 +5,7 @@ import { exportBaseName } from '../../core/types.ts'
 import { Button } from './controls.tsx'
 import type { ExportAction } from './ExportMenu.tsx'
 import type { PanelSection } from './SettingsPanel.tsx'
-import { OVERLAY_CLEARANCE, useNarrow } from '../shell.ts'
+import { OVERLAY_CLEARANCE } from '../shell.ts'
 import { ToolLayout } from './ToolLayout.tsx'
 
 export interface TextToolError {
@@ -17,7 +17,7 @@ export interface TextToolError {
 /**
  * Shared layout for text-in/text-out tools: an input pane and an output pane
  * side by side on the canvas (stacked when the canvas is narrow), presets in
- * the left panel and options in the right one. Exports copy or download the
+ * the Presets tab and options in the Settings tab. Exports copy or download the
  * output; a successful export saves the tool's state to history like any tool.
  */
 export function TextTool({
@@ -92,15 +92,14 @@ export function TextTool({
     ...extraExports,
   ]
 
-  const narrow = useNarrow()
   const hasInput = (input !== undefined && onInput !== undefined) || inputView !== undefined
 
   const canvas = (
     <div className="@container h-full">
-      {/* On narrow screens the top padding clears the floating tool name and Export pills. */}
+      {/* The top padding clears the back button and document name pill. */}
       <div
         className="flex h-full min-h-0 flex-col p-3 @xl:p-8"
-        style={narrow ? { paddingTop: OVERLAY_CLEARANCE } : undefined}
+        style={{ paddingTop: OVERLAY_CLEARANCE }}
       >
       <div
         className={clsx(

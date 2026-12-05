@@ -1,4 +1,4 @@
-// Starter code for the playgrounds' left panels. The first starter of each
+// Starter code for the playgrounds' Presets tabs. The first starter of each
 // list is the tool's default state.
 
 export interface WebStarter {

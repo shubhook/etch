@@ -2,24 +2,22 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 
 /** Layout constants, in CSS pixels, measured from sombra.design at 1280 × 800. */
 export const INSET = 12
-export const LEFT_PANEL_WIDTH = 256
 export const RIGHT_PANEL_WIDTH = 300
 export const MIN_CANVAS_WIDTH = 480
-/** Width of the app rail on the left: one 32px square button plus 6px padding each side. */
-export const RAIL_WIDTH = 44
 /**
- * Room the tool name and Export pills take at the top of the canvas on narrow
- * screens (12px inset, a 36px pill, 12px gap). On wide screens
- * they sit in the right panel header instead, so nothing floats over the canvas.
- * Canvases whose content starts at the top pad by this much only when narrow.
+ * Room the back button and document name pill takes at the top of the canvas
+ * (12px inset, a 36px pill, 12px gap). Canvases whose content starts at the
+ * top pad by this much.
  */
 export const OVERLAY_CLEARANCE = 60
-/** Below this viewport width only one settings panel shows at a time. */
+/** Below this viewport width the settings panel opens over the canvas. */
 export const NARROW_BELOW = 960
 
 export interface ShellContextValue {
-  /** Middle of the app rail, where the open tool portals its rail buttons. */
-  railSlot: HTMLElement | null
+  /** Whether dark mode is on, for the switch at the foot of the panel. */
+  dark: boolean
+  /** Switches the theme; the reveal grows from `from`. */
+  toggleTheme: (from: HTMLElement) => void
   /** Copies the open document's share link (an item in the Export menu). */
   copyLink: () => void
   /** Called after any export succeeds, so the shell can save the state to history. */
@@ -33,7 +31,8 @@ export interface ShellContextValue {
 }
 
 export const ShellContext = createContext<ShellContextValue>({
-  railSlot: null,
+  dark: false,
+  toggleTheme: () => {},
   copyLink: () => {},
   onExported: () => {},
   toolName: '',

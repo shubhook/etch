@@ -6,7 +6,7 @@ import type { PanelSection } from '../../components/SettingsPanel.tsx'
 import { optionSection } from '../text/kit.tsx'
 
 /**
- * The left panel's starter list. Picking a starter replaces the code; when
+ * The Presets tab's starter list. Picking a starter replaces the code; when
  * that throws away code that isn't a starter, a toast offers Undo.
  */
 export function startersSection<S extends { id: string; name: string; glyph: string }, St>({

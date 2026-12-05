@@ -121,6 +121,13 @@ export const CloseIcon = (p: IconProps) => (
   </Stroke>
 )
 
+/** More: three dots, for an overflow menu. */
+export const MoreIcon = (p: IconProps) => (
+  <Stroke size={18} strokeWidth={2} strokeLinecap="round" {...p}>
+    <path d="M5 10h.01M10 10h.01M15 10h.01" />
+  </Stroke>
+)
+
 /** Sidebar toggle: a window with the panel drawn on the given side. */
 export const SidebarIcon = ({ side, ...p }: IconProps & { side: 'left' | 'right' }) => (
   <Stroke size={18} {...p}>
@@ -129,7 +136,7 @@ export const SidebarIcon = ({ side, ...p }: IconProps & { side: 'left' | 'right'
   </Stroke>
 )
 
-// Section icons for the collapsed left rail.
+// Section icons.
 export const AspectIcon = (p: IconProps) => (
   <Stroke size={18} {...p}>
     <rect x="2.75" y="5.75" width="14.5" height="8.5" rx="1.5" />

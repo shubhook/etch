@@ -1,5 +1,5 @@
 // The request form shared by the cURL generator and the HTTP client: method
-// list (left panel), URL, headers and body (canvas), and Body and Auth
+// list (Presets tab), URL, headers and body (canvas), and Body and Auth
 // sections (right panel).
 
 import clsx from 'clsx'
