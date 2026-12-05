@@ -1,0 +1,33 @@
+name: Tool request
+description: Ask for a new tool in etch.
+title: "[Tool request]: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      description: A short name, e.g. "Unix timestamp converter".
+    validations:
+      required: true
+  - type: textarea
+    id: job
+    attributes:
+      label: What should it do?
+      description: What you put in, and what you want out.
+      placeholder: Paste a timestamp, get the date in UTC and my time zone.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you use today?
+      description: Another site, a script, a CLI. Links help.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Developer
+        - Design
+        - Not sure
