@@ -97,6 +97,12 @@ curl -H "Authorization: Bearer $ETCH_TOKEN" -H 'content-type: application/json' 
 
 Options (query string or JSON body): `url`, `select`, `width` (viewport, default 1280), `theme` (`light`/`dark`), `margin` (page kept around the block, default 12), `hideSticky`, `hideBanners` (both default true), `style` and `scale` (1 to 3, default 2). `style` is a preset (`x-post` 16:9 with a browser bar, `window`, `clean`, `dark`, or `none` for the plain crop) or an object of the Screenshot tool's frame fields: `preset`, `aspect`, `background`, `padding`, `chrome`, `url`, `cardRadius`, `tilt`, `border`, `shadowBlur`, `shadowOpacity`, `shadowOffset`. The response is the PNG. The `x-etch-select` header holds a rule that picks the same block again.
 
+### Video studio
+
+`api/video.ts` records one block of a public page while a cursor moves onto it and rests there, so the clip shows the block's hover animation. The Video studio tool sends it the same page options plus `select`, `isolate` (hide the rest of the page, default true), `aspect` (`4:3`, `1:1`, `4:5`, `16:9`, `9:16`; at most 1080p), `fill` (share of the frame the block takes, 0.3 to 0.9), `hover` (seconds the cursor rests, 1 to 4) and `fps` (30 or 60).
+
+The page's clock is frozen once it loads and moves forward one frame at a time, so every frame is evenly spaced however long a screenshot takes. Frames where nothing moved are not captured again. The response streams the frames as WebP, each record a type byte and a 4-byte length (see `src/core/video.ts`); the browser draws the cursor and encodes the MP4 with WebCodecs, so the server never runs a video encoder. A 6 s clip at 60 fps takes about 10 s. Free videos have their own limits: `ETCH_ANON_VIDEOS_PER_HOUR` per visitor (default 5) and `ETCH_ANON_VIDEOS_PER_DAY` in total (default 50).
+
 For AI agents, `/api/mcp` is an MCP server over streamable HTTP with two tools: `capture_webpage` (same options, returns the PNG as image content) and `list_webpage_blocks`. Add it to a client as a remote server:
 
 ```json

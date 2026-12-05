@@ -98,6 +98,8 @@ import {
   WEBSHOT_THEMES,
 } from './types.ts'
 
+import { FILL_RANGE, HOVER_RANGE, VIDEO_ASPECTS } from './video.ts'
+
 export const CURRENT_SCHEMA_VERSION = 1
 
 type RawState = Record<string, unknown>
@@ -112,6 +114,7 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   badge: {},
   shot: {},
   webshot: {},
+  video: {},
   json: {},
   html: {},
   css: {},
@@ -188,6 +191,7 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   badge: { style: BADGE_STYLES },
   shot: { aspect: CODE_ASPECTS, chrome: SHOT_CHROMES, tilt: SHOT_TILTS, border: SHOT_BORDERS },
   webshot: { aspect: CODE_ASPECTS, chrome: SHOT_CHROMES, tilt: SHOT_TILTS, border: SHOT_BORDERS, theme: WEBSHOT_THEMES },
+  video: { theme: WEBSHOT_THEMES, aspect: VIDEO_ASPECTS },
   json: { mode: JSON_MODES, indent: INDENTS },
   html: { mode: FORMAT_MODES, indent: INDENTS },
   css: { mode: FORMAT_MODES, indent: INDENTS },
@@ -294,6 +298,7 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
     viewport: [320, 2560],
     margin: [0, 160],
   },
+  video: { viewport: [320, 2560], fill: [...FILL_RANGE], hover: [...HOVER_RANGE], fps: [30, 60] },
   json: {},
   html: {},
   css: {},
@@ -385,6 +390,8 @@ function safeColors(s: RawState, tool: ToolId, keys: string[]): RawState {
 
 /** Array fields: the type check above only sees "object", so their items are checked here. */
 const ARRAYS: Partial<Record<ToolId, (s: RawState) => RawState>> = {
+  // Not an array, but the same kind of fix-up: fps is 30 or 60, nothing between.
+  video: (s) => ({ ...s, fps: s.fps === 30 ? 30 : 60 }),
   mock: (s) => {
     const fields = Array.isArray(s.fields) ? s.fields : []
     const ok = fields

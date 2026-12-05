@@ -3,6 +3,7 @@ import { MOCK_FORMATS, type MockField } from './gen/mock.ts'
 import type { GradientStop } from './color/background.ts'
 import type { ShadowLayer } from './css/generators.ts'
 import { CASES } from './text/case.ts'
+import type { VideoAspect, VideoFps } from './video.ts'
 import { CODECS } from './text/encode.ts'
 import { CREDENTIALS } from './http/client.ts'
 import { CODE_TARGETS } from './http/codegen.ts'
@@ -16,6 +17,7 @@ export const TOOL_IDS = [
   'badge',
   'shot',
   'webshot',
+  'video',
   // Developer catalog, group A (text in/out)
   'json',
   'html',
@@ -204,6 +206,34 @@ export function codeBackgroundCss(value: string): string {
   const id = value.startsWith('gradient:') ? (value.slice(9) as CodeGradient) : null
   if (id && id in CODE_GRADIENTS) return CODE_GRADIENTS[id]
   return '#d8dee9'
+}
+
+// ---- video studio ----
+
+/**
+ * A short video of one block of a public page while a cursor moves onto it,
+ * so its hover animation plays (see server/webshot/video.ts). Like
+ * WebShotState, the page and rule are the state, not the video.
+ */
+export interface VideoState {
+  schemaVersion: 1
+  name: string
+  page: string
+  select: string
+  viewport: number
+  theme: WebShotTheme
+  hideSticky: boolean
+  hideBanners: boolean
+  /** Hide the rest of the page, keeping the backgrounds behind the block. */
+  isolate: boolean
+  aspect: VideoAspect
+  /** Share of the frame the block takes along its tighter side, 0.3 to 0.9. */
+  fill: number
+  /** Seconds the cursor rests on the block. */
+  hover: number
+  fps: VideoFps
+  /** Draw the cursor in the video. */
+  cursor: boolean
 }
 
 // ---- diff ----
@@ -1157,6 +1187,7 @@ export interface ToolStateMap {
   badge: BadgeState
   shot: ShotState
   webshot: WebShotState
+  video: VideoState
   json: JsonToolState
   html: FormatterState
   css: FormatterState

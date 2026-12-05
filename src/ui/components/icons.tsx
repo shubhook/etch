@@ -129,6 +129,14 @@ export const GlobeIcon = (p: IconProps) => (
   </Stroke>
 )
 
+/** Video: a frame with a play triangle. */
+export const VideoIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <rect x="2.75" y="4.25" width="14.5" height="11.5" rx="2.5" />
+    <path d="M8.5 7.75v4.5l3.75-2.25Z" />
+  </Stroke>
+)
+
 /** More: three dots, for an overflow menu. */
 export const MoreIcon = (p: IconProps) => (
   <Stroke size={18} strokeWidth={2} strokeLinecap="round" {...p}>

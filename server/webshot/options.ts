@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 import { DEFAULT_SHOT } from '../../src/core/defaults.ts'
+import { FILL_RANGE, HOVER_RANGE, VIDEO_ASPECTS } from '../../src/core/video.ts'
 import { CODE_ASPECTS, SHOT_BORDERS, SHOT_CHROMES, SHOT_TILTS, type ShotState } from '../../src/core/types.ts'
 
 /** Frame settings: the Screenshot tool's options that make sense for a capture. */
@@ -96,6 +97,19 @@ export const PickRequest = BlocksRequest.extend({
   image: z.boolean().default(false).describe('Also return a JPEG of the page (up to 8000px tall) as a data URL'),
 }).strict()
 export type PickRequest = z.infer<typeof PickRequest>
+
+/** A hover clip of one block (Video studio): the page fields, then the clip's own. */
+export const VIDEO_FIELDS = {
+  ...BLOCK_FIELDS,
+  select: CAPTURE_FIELDS.select,
+  isolate: z.boolean().default(true).describe('Hide everything on the page except the block and the backgrounds behind it'),
+  aspect: z.enum(VIDEO_ASPECTS).default('4:3').describe('Video aspect ratio; the size is up to 1080p'),
+  fill: z.number().min(FILL_RANGE[0]).max(FILL_RANGE[1]).default(0.6).describe('Share of the frame the block takes'),
+  hover: z.number().min(HOVER_RANGE[0]).max(HOVER_RANGE[1]).default(2.5).describe('Seconds the cursor rests on the block'),
+  fps: z.union([z.literal(30), z.literal(60)]).default(60),
+}
+export const VideoRequest = z.object(VIDEO_FIELDS).strict()
+export type VideoRequest = z.infer<typeof VideoRequest>
 
 /** The frame to draw, or null for a plain capture. */
 export function resolveStyle(style: CaptureRequest['style'], pageUrl: URL): FrameStyle | null {

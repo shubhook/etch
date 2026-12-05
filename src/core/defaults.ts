@@ -53,6 +53,7 @@ import type {
   LoremState,
   ShotState,
   WebShotState,
+  VideoState,
   TextInputState,
   ToolId,
   ToolStateMap,
@@ -162,6 +163,23 @@ export const DEFAULT_WEBSHOT: WebShotState = {
   // The block keeps its own corners and edge, so no extra border or zoom.
   border: 'none',
   url: '',
+}
+
+export const DEFAULT_VIDEO: VideoState = {
+  schemaVersion: 1,
+  name: '',
+  page: '',
+  select: 'auto',
+  viewport: 1280,
+  theme: 'light',
+  hideSticky: true,
+  hideBanners: true,
+  isolate: true,
+  aspect: '4:3',
+  fill: 0.6,
+  hover: 2.5,
+  fps: 60,
+  cursor: true,
 }
 
 const formatter = (input: string): FormatterState => ({
@@ -942,6 +960,7 @@ export const DEFAULTS: ToolStateMap = {
   badge: DEFAULT_BADGE,
   shot: DEFAULT_SHOT,
   webshot: DEFAULT_WEBSHOT,
+  video: DEFAULT_VIDEO,
   json: DEFAULT_JSON,
   html: formatter('<!doctype html><html><head><title>etch</title></head><body><main class="page"><h1>Hello</h1><p>Format <b>HTML</b> in the browser.</p><ul><li>One</li><li>Two</li></ul></main></body></html>'),
   css: formatter('.card,.panel{display:flex;gap:8px;padding:16px 24px}.card:hover{box-shadow:0 2px 4px rgb(0 0 0/.1)}@media (min-width:600px){.card{width:calc(100% - 32px)}}'),

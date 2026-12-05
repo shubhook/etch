@@ -3,6 +3,7 @@
 //
 //   GET|POST /api/shot    -> image/png
 //   GET|POST /api/blocks  -> JSON list of blocks a capture can select
+//   POST     /api/video   -> a stream of frames for Video studio (see src/core/video.ts)
 //   POST     /api/mcp     -> MCP (streamable HTTP, stateless) with the same two tools
 //
 // With `Authorization: Bearer $ETCH_TOKEN` there are no limits. Without it,
@@ -17,7 +18,8 @@ import { z } from 'zod'
 import { capture, listBlocks, SelectError } from './capture.ts'
 import { InputError } from './guard.ts'
 import { limiterFor, limitsFor, visitorKey, type FreeKind, type Limiter } from './limit.ts'
-import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest } from './options.ts'
+import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest, VideoRequest } from './options.ts'
+import { startVideo } from './video.ts'
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { 'content-type': 'application/json', ...headers } })
@@ -148,6 +150,23 @@ export async function handleBlocks(req: Request): Promise<Response> {
   if (denied) return denied
   try {
     return json(await listBlocks(PickRequest.parse(await readInput(req))))
+  } catch (err) {
+    return errorResponse(err)
+  }
+}
+
+/**
+ * Video studio: answers with a stream of frames (application/octet-stream)
+ * once the page has loaded and the block is found; errors before that are
+ * plain JSON, like the other routes.
+ */
+export async function handleVideo(req: Request): Promise<Response> {
+  if (req.method !== 'POST') return json({ error: 'Use POST' }, 405)
+  const denied = await admit(req, process.env, limiterFor(process.env), 'video')
+  if (denied) return denied
+  try {
+    const { stream } = await startVideo(VideoRequest.parse(await readInput(req)))
+    return new Response(stream, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } })
   } catch (err) {
     return errorResponse(err)
   }

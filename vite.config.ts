@@ -17,6 +17,7 @@ function captureApi(): Plugin {
     '/api/shot': 'handleShot',
     '/api/blocks': 'handleBlocks',
     '/api/mcp': 'handleMcp',
+    '/api/video': 'handleVideo',
   }
   return {
     name: 'etch-capture-api',
