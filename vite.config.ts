@@ -39,7 +39,9 @@ function captureApi(): Plugin {
           const response = await handler(request)
           res.statusCode = response.status
           response.headers.forEach((v, k) => res.setHeader(k, v))
-          res.end(Buffer.from(await response.arrayBuffer()))
+          // Streamed, so /api/video sends frames as they are taken.
+          if (!response.body) return void res.end()
+          Readable.fromWeb(response.body as import('node:stream/web').ReadableStream).pipe(res)
         } catch (err) {
           next(err)
         }
