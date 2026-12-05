@@ -216,7 +216,7 @@ function RequestCard({ className }: { className: string }) {
           variants={{ rest: { y: 0, rotate: 0, scale: 1 }, hover: { y: -6, rotate: -1.5, scale: 1.02 } }}
           transition={{ duration: 0.5, ease: EASE_IN_OUT }}
         >
-          <svg viewBox="0 0 200 120" className="h-[72%] max-h-40 w-auto overflow-visible" fill="none" strokeLinecap="round">
+          <svg viewBox="0 0 200 120" className="h-[72%] max-h-40 w-auto max-w-[88%] overflow-visible" fill="none" strokeLinecap="round">
             {/* The form at rest: a title field and three text lines, faint. */}
             <rect x="20" y="14" width="124" height="18" rx="6" className="fill-chip stroke-chip-line" />
             {[46, 60, 74].map((y, i) => (
