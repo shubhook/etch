@@ -9,6 +9,8 @@ import { saveHistoryIfChanged } from '../core/history.ts'
 import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } from '../core/permalink.ts'
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
 import { AppRail } from './components/AppRail.tsx'
+import { DoodleLayer } from './components/Doodle.tsx'
+import { doodleBurst } from './doodle.ts'
 import { IconButton, Toggle } from './components/controls.tsx'
 import { ArrowLeftIcon } from './components/icons.tsx'
 import { Home } from './Home.tsx'
@@ -82,6 +84,7 @@ function Shell() {
   const onExported = useCallback(() => {
     const { link, shotImage: image } = latest.current
     if (!link) return
+    doodleBurst()
     saveHistoryIfChanged(link.tool, shareableState(link.tool, link.state), link.tool === 'shot' ? (image ?? undefined) : undefined).catch((err: unknown) =>
       toast.error(`Not saved to history: ${err instanceof Error ? err.message : String(err)}`),
     )
@@ -171,6 +174,7 @@ function Shell() {
         // The tools page: no rail. Home draws its own full-width header.
         <Home states={states} onOpen={open} dark={theme === 'dark'} onToggleTheme={(from) => switchTheme(from, toggleTheme)} />
       )}
+      <DoodleLayer />
       <Toaster
         theme={theme}
         position="bottom-right"

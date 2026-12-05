@@ -1,5 +1,5 @@
-// Bento card art for the flagship tools: a live preview of each tool's current
-// state and an icon, both animated. They have no frame of their own and sit
+// Bento card art for the flagship tools: an animated live preview of each
+// tool's current state. They have no frame of their own and sit
 // straight on the card's glass. Motion runs on the card's "rest" / "hover"
 // variants, which the card passes down, plus one slow idle float.
 
@@ -69,8 +69,8 @@ function CodeArt({ state }: { state: CodeState }) {
           <motion.span
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 w-1/3 bg-[linear-gradient(100deg,transparent,rgb(255_255_255/0.12),transparent)]"
-            variants={{ rest: { x: '-120%' }, hover: { x: '360%' } }}
-            transition={{ duration: 0.9, ease: EASE_IN_OUT }}
+            // Sweeps once on the way in; jumps back unseen on the way out.
+            variants={{ rest: { x: '-120%', transition: { duration: 0 } }, hover: { x: '360%', transition: { duration: 0.9, ease: EASE_IN_OUT } } }}
           />
         </motion.div>
       </motion.div>
@@ -179,53 +179,4 @@ const ART: Partial<{ [K in ToolId]: (p: { state: ToolStateMap[K] }) => ReactNode
 export function BentoArt({ id, state }: { id: ToolId; state: unknown }) {
   const Art = ART[id] as ((p: { state: unknown }) => ReactNode) | undefined
   return Art ? <Art state={state} /> : null
-}
-
-// ---- icons ----
-
-/** 20px line icons whose parts move on the card's hover. */
-function IconSvg({ children }: { children: ReactNode }) {
-  return (
-    <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {children}
-    </svg>
-  )
-}
-
-const ICONS: Partial<Record<ToolId, ReactNode>> = {
-  code: (
-    <IconSvg>
-      <motion.path d="M7 6 3 10l4 4" variants={{ rest: { x: 0 }, hover: { x: -1.5 } }} transition={MOVE} />
-      <motion.path d="m13 6 4 4-4 4" variants={{ rest: { x: 0 }, hover: { x: 1.5 } }} transition={MOVE} />
-      <motion.path d="m11.25 4.5-2.5 11" variants={{ rest: { rotate: 0 }, hover: { rotate: 12 } }} transition={MOVE} style={{ originX: '50%', originY: '50%' }} />
-    </IconSvg>
-  ),
-  diff: (
-    <IconSvg>
-      {/* The added and removed lines trade places. */}
-      <motion.g variants={{ rest: { y: 0 }, hover: { y: 7 } }} transition={MOVE}>
-        <path d="M3.5 6.5h4M5.5 4.5v4M10 6.5h6.5" />
-      </motion.g>
-      <motion.g variants={{ rest: { y: 0 }, hover: { y: -7 } }} transition={MOVE}>
-        <path d="M3.5 13.5h4M10 13.5h6.5" />
-      </motion.g>
-    </IconSvg>
-  ),
-  badge: (
-    <IconSvg>
-      <rect x="2" y="6.25" width="16" height="7.5" rx="2" />
-      <motion.path d="M8.5 6.25v7.5" variants={{ rest: { x: 0 }, hover: { x: 3 } }} transition={MOVE} />
-    </IconSvg>
-  ),
-  shot: (
-    <IconSvg>
-      <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" />
-      <motion.circle cx="7.25" cy="8.25" r="1.25" variants={{ rest: { y: 0 }, hover: { y: -1.5 } }} transition={MOVE} />
-      <path d="m3.5 14.5 4.25-4 3 2.75 2.5-2.25 3.75 3.5" />
-    </IconSvg>
-  ),
-}
-
-export function BentoIcon({ id, fallback }: { id: ToolId; fallback: ReactNode }) {
-  return <>{ICONS[id] ?? fallback}</>
 }

@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { HISTORY_LIMIT } from '../core/history.ts'
 import type { HistoryItem, ToolId, ToolStateMap } from '../core/types.ts'
 import { BounceScroll } from './components/BounceScroll.tsx'
+import { BrushUnderline, ScribbleRing } from './components/Doodle.tsx'
 import { IconButton, Toggle } from './components/controls.tsx'
 import { ArrowUpRightIcon, ChevronIcon, CloseIcon, SettingsIcon, TrashIcon } from './components/icons.tsx'
 import { Mark, Wordmark } from './components/Logo.tsx'
 import { Catalog } from './Catalog.tsx'
-import { BentoArt, BentoIcon } from './tools/bento.tsx'
+import { BentoArt } from './tools/bento.tsx'
 import { getTool, preloadTool, TOOLS } from './tools/registry.ts'
 import { useAllHistory, type HistoryApi } from './useHistory.ts'
 import { useDismiss } from './useDismiss.ts'
@@ -117,10 +118,8 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
               <div className="preview-fade pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                 <BentoArt id={tool.id} state={states[tool.id]} />
               </div>
-              <span className="absolute top-3.5 left-3.5 flex size-8 items-center justify-center rounded-[10px] bg-chip text-ink shadow-[var(--glass-edge)] backdrop-blur-sm">
-                <BentoIcon id={tool.id} fallback={<tool.Icon size={18} />} />
-              </span>
               <ArrowUpRightIcon className="absolute top-4 right-4 text-mute transition-colors duration-150 group-hover:text-ink" />
+              <ScribbleRing className="pointer-events-none absolute top-1.5 right-1.5 size-9 text-ink" />
               <span className="absolute inset-x-4 bottom-4 block">
                 <span
                   className={clsx(
@@ -128,7 +127,11 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
                     lg && 'text-[20px] leading-[26px] min-[960px]:text-[26px] min-[960px]:leading-8 min-[960px]:tracking-[-0.02em]',
                   )}
                 >
-                  {tool.name}
+                  {/* A brush stroke draws under the name on hover. */}
+                  <span className="relative inline-block max-w-full truncate align-top">
+                    {tool.name}
+                    <BrushUnderline />
+                  </span>
                 </span>
                 <span
                   className={clsx(
