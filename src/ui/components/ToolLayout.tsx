@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { INSET, RIGHT_PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { INSET, PANEL_SHARE, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
 import { IconButton, Toggle } from './controls.tsx'
@@ -63,7 +63,8 @@ export function ToolLayout({
   const hasPanel = left.length > 0 || right.length > 0
   const compact = !hasPanel && actions !== undefined
   const showPanel = hasPanel && (narrow ? open : !collapsed)
-  const canvasRight = narrow || compact ? INSET : INSET + RIGHT_PANEL_WIDTH + INSET
+  const [panelWidth, setShare, resetShare] = usePanelWidth()
+  const canvasRight = narrow || compact ? INSET : INSET + panelWidth + INSET
   const darkToggle = <Toggle label="Dark mode" checked={dark} onChange={(_, track) => toggleTheme(track)} />
   const heading = <ToolName name={toolName} />
 
@@ -150,7 +151,7 @@ export function ToolLayout({
 
       <AnimatePresence initial={false}>
         {showPanel && (
-          <PanelSlot key={`${toolId}-panel`} narrow={narrow}>
+          <PanelSlot key={`${toolId}-panel`} narrow={narrow} width={panelWidth}>
             <SettingsPanel
               label={`${toolName} settings`}
               title="Settings"
@@ -171,6 +172,8 @@ export function ToolLayout({
         )}
       </AnimatePresence>
 
+      {!narrow && showPanel && <ResizeHandle right={INSET + panelWidth} onShare={setShare} onReset={resetShare} />}
+
       {/* With no panel, or with it hidden, a bar holds the panel's place.
           It sits under the panel (z-10 < z-20), so a panel growing back covers it. */}
       <AnimatePresence initial={false}>
@@ -178,7 +181,7 @@ export function ToolLayout({
           <motion.div
             key={`${toolId}-title-bar`}
             className="absolute z-10 flex h-header items-center gap-1 rounded-pill bg-panel pr-1.5 pl-2 shadow-panel ring-1 ring-line ring-inset"
-            style={{ top: INSET, right: INSET, width: RIGHT_PANEL_WIDTH, transformOrigin: 'top right' }}
+            style={{ top: INSET, right: INSET, width: panelWidth, transformOrigin: 'top right' }}
             // Appears as the panel finishes shrinking into it.
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1, transition: { ...ENTER, delay: 0.08 } }}
@@ -205,7 +208,7 @@ export function ToolLayout({
  *   Narrow: full width (12px inset each side) over the scrim, sliding 8px in
  *   from the right.
  */
-function PanelSlot({ narrow, children }: { narrow: boolean; children: ReactNode }) {
+function PanelSlot({ narrow, width, children }: { narrow: boolean; width: number; children: ReactNode }) {
   const hidden = narrow ? { opacity: 0, x: 8 } : { opacity: 0, scale: 0.96, x: 4, y: -4 }
   return (
     <motion.div
@@ -213,7 +216,7 @@ function PanelSlot({ narrow, children }: { narrow: boolean; children: ReactNode 
       style={{
         top: INSET,
         bottom: INSET,
-        ...(narrow ? { left: INSET, right: INSET } : { right: INSET, width: RIGHT_PANEL_WIDTH }),
+        ...(narrow ? { left: INSET, right: INSET } : { right: INSET, width }),
         transformOrigin: 'top right',
         pointerEvents: 'none',
       }}
@@ -224,6 +227,90 @@ function PanelSlot({ narrow, children }: { narrow: boolean; children: ReactNode 
       <div className="pointer-events-auto flex h-full min-h-0 flex-col">{children}</div>
     </motion.div>
   )
+}
+
+/**
+ * The gap between the canvas and the panel. Drag it to resize the panel,
+ * between PANEL_SHARE.min and .max of the window; double-click resets it.
+ * With focus, the arrow keys move it by 1%.
+ */
+function ResizeHandle({ right, onShare, onReset }: { right: number; onShare: (share: number) => void; onReset: () => void }) {
+  const [dragging, setDragging] = useState(false)
+  const share = (clientX: number) => (innerWidth - clientX - INSET) / innerWidth
+  const now = (right - INSET) / innerWidth
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize settings panel"
+      aria-valuemin={PANEL_SHARE.min * 100}
+      aria-valuemax={PANEL_SHARE.max * 100}
+      aria-valuenow={Math.round(now * 100)}
+      tabIndex={0}
+      className="group absolute z-30 flex cursor-col-resize touch-none justify-center outline-none"
+      style={{ top: INSET, bottom: INSET, right, width: INSET }}
+      onPointerDown={(e) => {
+        e.preventDefault()
+        e.currentTarget.setPointerCapture(e.pointerId)
+        setDragging(true)
+      }}
+      onPointerMove={(e) => dragging && onShare(share(e.clientX))}
+      onPointerUp={() => setDragging(false)}
+      onPointerCancel={() => setDragging(false)}
+      onDoubleClick={onReset}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') onShare(now + 0.01)
+        else if (e.key === 'ArrowRight') onShare(now - 0.01)
+        else return
+        e.preventDefault()
+      }}
+    >
+      {/* A short grip in the middle of the gap, shown on hover, focus and while dragging. */}
+      <span
+        className={clsx(
+          'my-auto h-control w-1 rounded-full bg-mute/50 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:bg-accent group-focus-visible:opacity-100',
+          dragging && 'bg-ink/60 opacity-100',
+        )}
+      />
+      {/* While dragging, a full-window layer keeps the col-resize cursor and stops the canvas reacting. */}
+      {dragging && <div className="fixed inset-0 cursor-col-resize" />}
+    </div>
+  )
+}
+
+const PANEL_KEY = 'etch-panel-share'
+
+const readShare = () => {
+  try {
+    const v = Number(localStorage.getItem(PANEL_KEY))
+    return v >= PANEL_SHARE.min && v <= PANEL_SHARE.max ? v : PANEL_SHARE.default
+  } catch {
+    return PANEL_SHARE.default
+  }
+}
+
+const subscribeResize = (cb: () => void) => {
+  addEventListener('resize', cb)
+  return () => removeEventListener('resize', cb)
+}
+
+/**
+ * The panel's width in px: a share of the window (PANEL_SHARE), so it scales
+ * with the window. The share is remembered per browser; works without storage.
+ */
+function usePanelWidth(): [number, (share: number) => void, () => void] {
+  const [share, setState] = useState(readShare)
+  const windowWidth = useSyncExternalStore(subscribeResize, () => innerWidth)
+  const set = (next: number) => {
+    const v = Math.min(PANEL_SHARE.max, Math.max(PANEL_SHARE.min, next))
+    setState(v)
+    try {
+      localStorage.setItem(PANEL_KEY, String(v))
+    } catch {
+      // Blocked storage: the width holds for this session.
+    }
+  }
+  return [Math.round(windowWidth * share), set, () => set(PANEL_SHARE.default)]
 }
 
 /** The "more" button in a panel-less tool's pill, opening a small menu of rows below it. */
