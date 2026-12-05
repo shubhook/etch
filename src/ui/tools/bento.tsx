@@ -1,7 +1,7 @@
 // Bento card art for the flagship tools: an animated live preview of each
 // tool's current state. They have no frame of their own and sit
-// straight on the card's glass. Motion runs on the card's "rest" / "hover"
-// variants, which the card passes down, plus one slow idle float.
+// straight on the card's glass. They hold still until the card is hovered;
+// all motion runs on the card's "rest" / "hover" variants.
 
 import clsx from 'clsx'
 import { motion, type Variants } from 'motion/react'
@@ -15,8 +15,6 @@ import { EASE_IN_OUT, MOVE } from '../motion.ts'
 const CODE_LINES = 9
 const DIFF_ROWS = 7
 const HOVER = { duration: 0.5, ease: EASE_IN_OUT }
-/** A slow up-and-down drift so the cards feel alive at rest. */
-const FLOAT = { y: [0, -5, 0], transition: { duration: 6, ease: EASE_IN_OUT, repeat: Infinity } }
 
 /** The card's own background color, blurred into a soft light behind the art. */
 function Glow({ background, className }: { background: string; className: string }) {
@@ -47,7 +45,7 @@ function CodeArt({ state }: { state: CodeState }) {
   return (
     <div className="absolute inset-0 [perspective:1200px]">
       <Glow background={state.background} className="top-[26%] left-[10%] h-[42%] w-[80%]" />
-      <motion.div className="absolute inset-x-[8%] top-[22%]" animate={FLOAT}>
+      <motion.div className="absolute inset-x-[8%] top-[22%]">
         <motion.div
           className="relative w-full origin-center overflow-hidden rounded-[12px] shadow-[0_24px_48px_-20px_rgb(0_0_0/0.6)]"
           style={{ background: out?.bg, color: out?.fg }}
@@ -84,7 +82,7 @@ function DiffArt({ state }: { state: DiffState }) {
   const first = Math.max(0, rows.findIndex((r) => r.type !== 'unchanged') - 2)
   const shown = rows.slice(first, first + DIFF_ROWS)
   return (
-    <motion.div className="absolute inset-x-5 top-14 font-mono text-[12px] leading-[22px]" animate={FLOAT}>
+    <motion.div className="absolute inset-x-5 top-14 font-mono text-[12px] leading-[22px]">
       {shown.map((row, i) => {
         const changed = row.type !== 'unchanged'
         return (
@@ -122,7 +120,7 @@ function BadgeArt({ state }: { state: BadgeState }) {
     { rest: { scale: 1 }, hover: { scale: 1.06 } },
   ]
   return (
-    <motion.div className="absolute inset-x-0 top-[38%] flex justify-center" animate={FLOAT}>
+    <motion.div className="absolute inset-x-0 top-[38%] flex justify-center">
       <div className="relative">
         {styles.map((svg, i) => (
           <motion.div
@@ -143,7 +141,7 @@ function ShotArt({ state }: { state: ShotState }) {
   return (
     <div className="absolute inset-0 [perspective:900px]">
       <Glow background={state.background} className="top-[20%] left-[14%] h-[44%] w-[72%]" />
-      <motion.div className="absolute inset-x-[14%] top-[22%]" animate={FLOAT}>
+      <motion.div className="absolute inset-x-[14%] top-[22%]">
         <motion.div
           className="overflow-hidden rounded-[8px] bg-white shadow-[0_20px_40px_-16px_rgb(0_0_0/0.55)]"
           // Starts tilted, like the tool's tilt presets, and lies flat on hover.
