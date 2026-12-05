@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import type { ToolId, ToolStateMap } from '../core/types.ts'
 import { SearchIcon } from './components/icons.tsx'
+import { toolRequestUrl } from './toolRequest.ts'
 import { BounceScroll } from './components/BounceScroll.tsx'
 import { ENTER, EXIT, MOVE, TAP, TAP_TRANSITION } from './motion.ts'
 import { CATALOG, preloadTool, TOOLS, type ToolDef } from './tools/registry.ts'
@@ -158,7 +159,12 @@ export function Catalog({
               <RowList entries={results} onOpen={open} />
             </div>
           ) : (
-            <p className="m-0 px-2 pt-3 text-[13px] text-mute">No tool matches "{query.trim()}".</p>
+            <p className="m-0 px-2 pt-3 text-[13px] text-mute">
+              No tool matches "{query.trim()}".{' '}
+              <a href={toolRequestUrl(query)} target="_blank" rel="noreferrer" className="text-ink underline underline-offset-2">
+                Request it
+              </a>
+            </p>
           )
         ) : (
           // Switching tabs slides the old list out and the new one in, toward the
