@@ -108,7 +108,7 @@ function Bento({ states, onOpen }: { states: ToolStateMap; onOpen: OpenTool }) {
   return (
     // The 4px padding (cancelled by the negative margin) keeps the hover lift
     // and the card shadows from being clipped by the scroll box.
-    <BounceScroll className="-m-1 min-h-0 overscroll-contain p-1 min-[960px]:overflow-y-auto min-[960px]:[scrollbar-width:none]">
+    <BounceScroll className="-m-1 min-h-0 p-1 min-[960px]:overflow-y-auto min-[960px]:[scrollbar-width:none]">
       <section
         aria-label="Tools"
         // Three rows fill the window height on desktop (56px header, 16px bottom
@@ -350,7 +350,7 @@ function HistoryDialog({ history, onOpen, onClose }: { history: HistoryApi; onOp
         {history.items.length === 0 ? (
           <p className="m-0 px-4 py-6 text-[13px] text-mute">Nothing yet. Export from any tool and it shows up here.</p>
         ) : (
-          <BounceScroll className="min-h-0 overflow-y-auto overscroll-contain">
+          <BounceScroll className="min-h-0 overflow-y-auto">
             <ul className="m-0 list-none p-2">
               {/* A deleted row fades and folds away; the rows below slide up into its place. */}
               <AnimatePresence initial={false}>

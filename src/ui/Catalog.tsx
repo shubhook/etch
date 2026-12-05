@@ -200,7 +200,7 @@ export function Catalog({ filter, header = true }: { filter: CatalogFilter; head
         </div>
       )}
 
-      <BounceScroll className="min-h-0 flex-1 overscroll-contain min-[960px]:overflow-y-auto" contentClassName="px-2 pt-1 pb-3">
+      <BounceScroll className="min-h-0 flex-1 min-[960px]:overflow-y-auto" contentClassName="px-2 pt-1 pb-3">
         {query.trim() ? (
           results.length ? (
             <div className="pt-2">

@@ -1,28 +1,36 @@
+import clsx from 'clsx'
 import { motion, useMotionValue, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { BOUNCE } from '../motion.ts'
 
 /** Furthest the content stretches past the end, in px. */
 const MAX_PULL = 56
-/** How hard one wheel pixel pushes the content, in px/s of velocity. */
-const PUSH = 40
+/** Wheel pixels needed to reach about half of MAX_PULL. */
+const RESISTANCE = 0.55
+/** How fast the pull fades once input slows or stops, in seconds (time constant). */
+const PULL_DECAY = 0.15
 /** Largest wheel delta one event counts, so a mouse-wheel notch doesn't fling the content. */
-const MAX_DELTA = 30
+const MAX_DELTA = 60
+/**
+ * How quickly the content follows the pull, in 1/s: the natural frequency of
+ * a critically damped spring (stiffness 400), which never oscillates.
+ */
+const FOLLOW_RATE = 20
 /** Below these the content is at rest and the loop stops. */
 const REST_OFFSET = 0.05
-const REST_SPEED = 2
+const REST_SPEED = 0.5
 
 /**
  * A scroll container that stretches when you scroll past its top or bottom
- * with a wheel or trackpad, then springs back with a small bounce.
+ * with a wheel or trackpad, then eases back.
  *
- * The stretch is a spring simulation (the BOUNCE stiffness, damping and
- * mass), stepped every frame. Wheel input at an edge pushes the content; the
- * spring always pulls it back, harder the further it has gone, and each push
- * counts for less as it nears MAX_PULL. So a held scroll settles at a steady
- * stretch, trackpad momentum fades out smoothly instead of holding the
- * content stretched until it stops, and a quick flick gives one small bounce.
- * Nothing resets mid-gesture, so the content never jumps.
+ * Wheel input at an edge adds to a "pull" that fades on its own (PULL_DECAY).
+ * The pull maps to a stretch through a rubber band that approaches MAX_PULL
+ * but never reaches it, and the content follows that stretch through a
+ * critically damped spring. So a held scroll settles at a steady stretch,
+ * trackpad momentum fades out with the pull, and nothing oscillates: the
+ * content moves out once and back once per gesture, however many wheel
+ * events arrive. The browser's own overscroll bounce is turned off
+ * (overscroll-behavior: none) so the two never fight.
  *
  * Touch devices get their own native bounce, so only wheel input is handled.
  * Off with the OS reduce-motion setting, and while the container isn't
@@ -44,7 +52,7 @@ export function BounceScroll({
   useEffect(() => {
     const el = ref.current
     if (!el || reduce) return
-    const { stiffness, damping, mass } = BOUNCE
+    let pull = 0
     let offset = 0
     let velocity = 0
     let raf = 0
@@ -53,12 +61,17 @@ export function BounceScroll({
     const step = (now: number) => {
       const dt = Math.min((now - last) / 1000, 1 / 30)
       last = now
-      const accel = (-stiffness * offset - damping * velocity) / mass
-      velocity += accel * dt
-      offset = Math.max(-MAX_PULL, Math.min(MAX_PULL, offset + velocity * dt))
-      if (Math.abs(offset) < REST_OFFSET && Math.abs(velocity) < REST_SPEED) {
-        offset = 0
-        velocity = 0
+      pull *= Math.exp(-dt / PULL_DECAY)
+      const target = Math.sign(pull) * MAX_PULL * (1 - 1 / ((Math.abs(pull) / MAX_PULL) * RESISTANCE + 1))
+      // Exact step of a critically damped spring toward `target`: stable for
+      // any frame length, so a slow frame can't overshoot into a wobble.
+      const from = offset - target
+      const k = velocity + FOLLOW_RATE * from
+      const decay = Math.exp(-FOLLOW_RATE * dt)
+      offset = target + (from + k * dt) * decay
+      velocity = (velocity - FOLLOW_RATE * k * dt) * decay
+      if (Math.abs(pull) < REST_OFFSET && Math.abs(offset) < REST_OFFSET && Math.abs(velocity) < REST_SPEED) {
+        pull = offset = velocity = 0
         y.set(0)
         raf = 0
         return
@@ -76,9 +89,7 @@ export function BounceScroll({
       if (!atTop && !atBottom) return
       // Line-based wheels (Firefox) report lines, not pixels.
       const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
-      const delta = Math.max(-MAX_DELTA, Math.min(MAX_DELTA, px))
-      // Rubber band: each push counts for less the further the content already is.
-      velocity -= delta * PUSH * (1 - Math.abs(offset) / MAX_PULL)
+      pull -= Math.max(-MAX_DELTA, Math.min(MAX_DELTA, px))
       if (!raf) {
         last = performance.now()
         raf = requestAnimationFrame(step)
@@ -94,7 +105,7 @@ export function BounceScroll({
   }, [reduce, y])
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={clsx('overscroll-none', className)}>
       <motion.div style={{ y }} className={contentClassName}>
         {children}
       </motion.div>
