@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { INSET, PANEL_SHARE, useNarrow, useShell } from '../shell.ts'
+import { INSET, PANEL_MIN_WIDTH, PANEL_SHARE, useNarrow, useShell } from '../shell.ts'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { ENTER, EXIT } from '../motion.ts'
 import { IconButton, Toggle } from './controls.tsx'
@@ -231,7 +231,7 @@ function PanelSlot({ narrow, width, children }: { narrow: boolean; width: number
 
 /**
  * The gap between the canvas and the panel. Drag it to resize the panel,
- * between PANEL_SHARE.min and .max of the window; double-click resets it.
+ * from PANEL_MIN_WIDTH up to PANEL_SHARE.max of the window; double-click resets it.
  * With focus, the arrow keys move it by 1%.
  */
 function ResizeHandle({ right, onShare, onReset }: { right: number; onShare: (share: number) => void; onReset: () => void }) {
@@ -243,7 +243,7 @@ function ResizeHandle({ right, onShare, onReset }: { right: number; onShare: (sh
       role="separator"
       aria-orientation="vertical"
       aria-label="Resize settings panel"
-      aria-valuemin={PANEL_SHARE.min * 100}
+      aria-valuemin={Math.round((PANEL_MIN_WIDTH / innerWidth) * 100)}
       aria-valuemax={PANEL_SHARE.max * 100}
       aria-valuenow={Math.round(now * 100)}
       tabIndex={0}
@@ -283,7 +283,7 @@ const PANEL_KEY = 'etch-panel-share'
 const readShare = () => {
   try {
     const v = Number(localStorage.getItem(PANEL_KEY))
-    return v >= PANEL_SHARE.min && v <= PANEL_SHARE.max ? v : PANEL_SHARE.default
+    return v > 0 && v <= PANEL_SHARE.max ? v : PANEL_SHARE.default
   } catch {
     return PANEL_SHARE.default
   }
@@ -296,13 +296,13 @@ const subscribeResize = (cb: () => void) => {
 
 /**
  * The panel's width in px: a share of the window (PANEL_SHARE), so it scales
- * with the window. The share is remembered per browser; works without storage.
+ * with the window, kept between PANEL_MIN_WIDTH and the max share. The share is remembered per browser; works without storage.
  */
 function usePanelWidth(): [number, (share: number) => void, () => void] {
   const [share, setState] = useState(readShare)
   const windowWidth = useSyncExternalStore(subscribeResize, () => innerWidth)
   const set = (next: number) => {
-    const v = Math.min(PANEL_SHARE.max, Math.max(PANEL_SHARE.min, next))
+    const v = Math.min(PANEL_SHARE.max, Math.max(PANEL_MIN_WIDTH / innerWidth, next))
     setState(v)
     try {
       localStorage.setItem(PANEL_KEY, String(v))
@@ -310,7 +310,8 @@ function usePanelWidth(): [number, (share: number) => void, () => void] {
       // Blocked storage: the width holds for this session.
     }
   }
-  return [Math.round(windowWidth * share), set, () => set(PANEL_SHARE.default)]
+  const width = Math.max(PANEL_MIN_WIDTH, Math.min(windowWidth * PANEL_SHARE.max, windowWidth * share))
+  return [Math.round(width), set, () => set(PANEL_SHARE.default)]
 }
 
 /** The "more" button in a panel-less tool's pill, opening a small menu of rows below it. */
