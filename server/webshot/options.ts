@@ -38,7 +38,7 @@ const styleObject = z
   .object({
     preset: z.enum(PRESET_NAMES).optional().describe('Start from this preset, then apply the other fields'),
     aspect: z.enum(CODE_ASPECTS).optional(),
-    background: z.string().optional().describe('"#rrggbb", "transparent" or "gradient:<dusk|lagoon|peach|meadow|orchid|steel>"'),
+    background: z.string().optional().describe('"#rrggbb", "transparent" or "gradient:<dusk|lagoon|peach|meadow|orchid|steel|haze|night>"'),
     padding: z.number().min(0).max(256).optional().describe('Space around the card, px'),
     chrome: z.enum(SHOT_CHROMES).optional().describe('Window frame: none, mac (traffic lights) or browser (with a URL bar)'),
     url: z.string().max(200).optional().describe('Text in the browser URL bar; defaults to the page address'),

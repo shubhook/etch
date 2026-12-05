@@ -176,14 +176,21 @@ export interface CodeState {
 export const CODE_ASPECTS = ['auto', '1:1', '4:5', '16:9', '3:2', '9:16'] as const
 export type CodeAspect = (typeof CODE_ASPECTS)[number]
 
-/** Two-stop gradient backdrops for the exported image, referenced as "gradient:<id>". */
+/**
+ * Gradient backdrops for the exported image, referenced as "gradient:<id>",
+ * as CSS. Most are two-stop diagonals; "haze" and "night" are the etch
+ * tools page backdrop (two soft glows over a flat color), light and dark.
+ */
+const diagonal = (a: string, b: string) => `linear-gradient(135deg, ${a}, ${b})`
 export const CODE_GRADIENTS = {
-  dusk: ['#5b6cff', '#ff7ac6'],
-  lagoon: ['#0ea5a4', '#6ee7f9'],
-  peach: ['#ff9a8b', '#ffd3a5'],
-  meadow: ['#7bd88f', '#e2f58a'],
-  orchid: ['#a78bfa', '#f0abfc'],
-  steel: ['#334155', '#94a3b8'],
+  dusk: diagonal('#5b6cff', '#ff7ac6'),
+  lagoon: diagonal('#0ea5a4', '#6ee7f9'),
+  peach: diagonal('#ff9a8b', '#ffd3a5'),
+  meadow: diagonal('#7bd88f', '#e2f58a'),
+  orchid: diagonal('#a78bfa', '#f0abfc'),
+  steel: diagonal('#334155', '#94a3b8'),
+  haze: 'radial-gradient(62% 56% at 18% -10%, rgb(255 255 255 / 0.9), transparent 70%), radial-gradient(49% 46% at 70% 110%, rgb(214 210 200 / 0.55), transparent 70%), #f7f7f6',
+  night: 'radial-gradient(62% 56% at 18% -10%, rgb(130 130 142 / 0.3), transparent 70%), radial-gradient(49% 46% at 70% 110%, rgb(160 136 116 / 0.16), transparent 70%), #0f0f11',
 } as const
 export type CodeGradient = keyof typeof CODE_GRADIENTS
 
@@ -195,10 +202,7 @@ export function codeBackgroundCss(value: string): string {
   if (value === 'transparent') return 'transparent'
   if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)) return value
   const id = value.startsWith('gradient:') ? (value.slice(9) as CodeGradient) : null
-  if (id && id in CODE_GRADIENTS) {
-    const [a, b] = CODE_GRADIENTS[id]
-    return `linear-gradient(135deg, ${a}, ${b})`
-  }
+  if (id && id in CODE_GRADIENTS) return CODE_GRADIENTS[id]
   return '#d8dee9'
 }
 
