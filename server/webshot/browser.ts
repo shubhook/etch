@@ -9,6 +9,14 @@ import puppeteer, { type Browser } from 'puppeteer-core'
 
 let pending: Promise<Browser> | null = null
 
+/**
+ * Whether each request can get its own browser context. @sparticuz/chromium
+ * runs with --single-process, and there createBrowserContext() + newPage()
+ * fails with "Protocol error (Target.createTarget): Target closed", so on
+ * Vercel and Lambda requests share the default context and clean up after.
+ */
+export const serverless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME)
+
 export function getBrowser(): Promise<Browser> {
   if (!pending) {
     pending = launch().then((browser) => {
@@ -22,12 +30,13 @@ export function getBrowser(): Promise<Browser> {
 }
 
 async function launch(): Promise<Browser> {
-  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+  if (serverless) {
     const { default: chromium } = await import('@sparticuz/chromium')
+    // As @sparticuz/chromium's README sets it up: the binary is headless_shell.
     return puppeteer.launch({
-      args: chromium.args,
+      args: await puppeteer.defaultArgs({ args: chromium.args, headless: 'shell' }),
       executablePath: await chromium.executablePath(),
-      headless: true,
+      headless: 'shell',
     })
   }
   return puppeteer.launch({
