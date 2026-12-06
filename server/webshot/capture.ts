@@ -3,8 +3,8 @@
 // URL anchor, a site preset, a text match or a selector (see inpage.ts).
 
 import { isIP } from 'node:net'
-import type { BrowserContext, Page } from 'puppeteer-core'
-import { getBrowser } from './browser.ts'
+import type { Page } from 'puppeteer-core'
+import { getBrowser, serverless } from './browser.ts'
 import { frameHtml, frameSize } from './frame.ts'
 import { checkPublicUrl, InputError, isPrivateAddress } from './guard.ts'
 import { inspectPage, tidyPage, type Block, type Box, type InspectResult } from './inpage.ts'
@@ -36,7 +36,7 @@ export interface CaptureResult {
 
 export async function capture(req: CaptureRequest): Promise<CaptureResult> {
   const url = await checkPublicUrl(req.url)
-  return withPage(req, url, async (page, context) => {
+  return withPage(req, url, async (page, newPage) => {
     const found = await inspect(page, req, url, req.select)
     const rule = req.select.trim() || 'auto'
     let box: Box
@@ -59,8 +59,8 @@ export async function capture(req: CaptureRequest): Promise<CaptureResult> {
     const style = resolveStyle(req.style, url)
     if (!style) return { png: shot, select, label, box, size: scaled(box, req.scale), framed: false }
 
-    // Draw the frame in a second tab of the same throwaway context.
-    const framePage = await context.newPage()
+    // Draw the frame in a second tab.
+    const framePage = await newPage()
     const size = frameSize(style, box)
     await framePage.setViewport({ width: size.width, height: size.height, deviceScaleFactor: req.scale })
     const src = `data:image/png;base64,${Buffer.from(shot).toString('base64')}`
@@ -94,14 +94,24 @@ export async function listBlocks(req: Omit<PickRequest, 'image'> & { image?: boo
 export async function withPage<T>(
   opts: { width: number; theme: 'light' | 'dark'; scale: number },
   url: URL,
-  run: (page: Page, context: BrowserContext) => Promise<T>,
+  /** `newPage` opens another tab that is closed with the first. */
+  run: (page: Page, newPage: () => Promise<Page>) => Promise<T>,
   /** Runs before the page loads, e.g. to add a script to every document. */
   prepare?: (page: Page) => Promise<void>,
 ): Promise<T> {
   const browser = await getBrowser()
-  const context = await browser.createBrowserContext()
+  // Locally each request gets a throwaway context. Serverless Chromium can't
+  // open tabs in a new context (see browser.ts), so its tabs go in the default
+  // context and the cookies and storage they leave are wiped afterwards.
+  const context = serverless ? null : await browser.createBrowserContext()
+  const pages: Page[] = []
+  const newPage = async () => {
+    const page = context ? await context.newPage() : await browser.newPage()
+    pages.push(page)
+    return page
+  }
   try {
-    const page = await context.newPage()
+    const page = await newPage()
     await page.setViewport({ width: opts.width, height: 900, deviceScaleFactor: opts.scale })
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: opts.theme }])
     await guardRequests(page)
@@ -113,10 +123,26 @@ export async function withPage<T>(
       const ready = await page.evaluate(() => document.readyState).catch(() => 'loading')
       if (ready === 'loading') throw new InputError(`Could not load ${url.href}: ${err instanceof Error ? err.message : String(err)}`)
     }
-    return await run(page, context)
+    return await run(page, newPage)
   } finally {
-    await context.close().catch(() => {})
+    if (context) await context.close().catch(() => {})
+    else await closeShared(pages)
   }
+}
+
+/** Closes a request's tabs in the shared default context and wipes what the page stored. */
+async function closeShared(pages: Page[]) {
+  const first = pages[0]
+  if (first && !first.isClosed()) {
+    const origin = first.url().startsWith('http') ? new URL(first.url()).origin : null
+    const cdp = await first.createCDPSession().catch(() => null)
+    if (cdp) {
+      await cdp.send('Network.clearBrowserCookies').catch(() => {})
+      if (origin) await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }).catch(() => {})
+      await cdp.detach().catch(() => {})
+    }
+  }
+  await Promise.all(pages.map((p) => p.close().catch(() => {})))
 }
 
 /** Blocks the page from reaching private addresses, including by redirect. */
