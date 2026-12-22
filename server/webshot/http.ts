@@ -21,6 +21,20 @@ import { limiterFor, limitsFor, visitorKey, type FreeKind, type Limiter } from '
 import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest, VideoRequest } from './options.ts'
 import { startVideo } from './video.ts'
 
+/**
+ * Sent in pieces. Vercel refuses a plain function response over 4.5 MB, which
+ * a tall page or a sharp capture passes; a streamed one has no such limit.
+ */
+const streamed = (bytes: Uint8Array): ReadableStream<Uint8Array> => {
+  let at = 0
+  return new ReadableStream({
+    pull(c) {
+      if (at >= bytes.length) return c.close()
+      c.enqueue(bytes.subarray(at, (at += 256 * 1024)))
+    },
+  })
+}
+
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { 'content-type': 'application/json', ...headers } })
 
@@ -53,7 +67,7 @@ type Env = Record<string, string | undefined>
 export async function admit(
   req: Request,
   env: Env = process.env,
-  limiter: Limiter | null = limiterFor(env),
+  limiter: Limiter = limiterFor(env),
   kind: FreeKind = 'capture',
 ): Promise<Response | null> {
   const hasToken = /^Bearer\s+\S/i.test(req.headers.get('authorization') ?? '')
@@ -65,7 +79,7 @@ export async function admit(
   const { perHour, perDay } = limitsFor(env, kind)
   const noun = kind === 'video' ? 'videos' : 'captures'
   const prefix = kind === 'video' ? 'etch:free:video' : 'etch:free'
-  if (!limiter || perHour <= 0 || perDay <= 0) {
+  if (perHour <= 0 || perDay <= 0) {
     return json({ error: `Free ${noun} are off on this deployment. Add an access token in the Export tab.` }, 401)
   }
   try {
@@ -131,7 +145,7 @@ export async function handleShot(req: Request): Promise<Response> {
   try {
     const opts = CaptureRequest.parse(await readInput(req))
     const shot = await capture(opts)
-    return new Response(shot.png as Uint8Array<ArrayBuffer>, {
+    return new Response(streamed(shot.png), {
       headers: {
         'content-type': 'image/png',
         'cache-control': 'no-store',
@@ -151,7 +165,8 @@ export async function handleBlocks(req: Request): Promise<Response> {
   const denied = await admit(req)
   if (denied) return denied
   try {
-    return json(await listBlocks(PickRequest.parse(await readInput(req))))
+    const found = await listBlocks(PickRequest.parse(await readInput(req)))
+    return new Response(streamed(new TextEncoder().encode(JSON.stringify(found))), { headers: { 'content-type': 'application/json' } })
   } catch (err) {
     return errorResponse(err)
   }

@@ -66,11 +66,6 @@ export function PreviewBox({ backdrop, children, className = '' }: { backdrop: B
   )
 }
 
-/** Reads a dropped .svg (or any text file) into a text input. */
-export function readTextFile(file: File, onText: (text: string) => void) {
-  void file.text().then(onText)
-}
-
 // ---- icon sources ----
 
 export interface LoadedSource {

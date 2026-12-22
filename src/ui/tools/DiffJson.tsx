@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useRef } from 'react'
+import { toast } from 'sonner'
 import {
   computeDiff,
   diffToHtml,
@@ -112,6 +113,16 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
       </div>
       <Button variant="ghost" onClick={() => onChange({ ...state, left: state.right, right: state.left })}>
         <SwapIcon /> Swap
+      </Button>
+      <Button
+        variant="ghost"
+        disabled={!state.left && !state.right}
+        onClick={() => {
+          onChange({ ...state, left: '', right: '' })
+          toast('Both sides cleared', { action: { label: 'Undo', onClick: () => onChange(state) } })
+        }}
+      >
+        Clear
       </Button>
     </>
   )

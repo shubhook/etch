@@ -94,7 +94,7 @@ Every match except a CSS selector widens to the nearest box that draws its own b
 
 Requests with `Authorization: Bearer $ETCH_TOKEN` have no limits. Without it, `/api/shot` and `/api/blocks` still answer the etch site itself, so visitors can use the Webpage shot tool, within free limits: `ETCH_ANON_PER_HOUR` per visitor (default 20) and `ETCH_ANON_PER_DAY` in total (default 500). Set either to 0 to turn free captures off. Scripts, agents and MCP always need the token. Pages must be public: localhost and private addresses are refused, redirects included.
 
-The free limits count in Upstash Redis, because each function call may run on a fresh instance. Add Upstash Redis to the Vercel project from the Marketplace, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it, free captures stay off on Vercel. Visitors are counted by a hash of their IP address; the address itself is never stored. A spend limit in Vercel's billing settings caps the worst case.
+The free limits count in Upstash Redis, because each function call may run on a fresh instance. Add Upstash Redis to the Vercel project from the Marketplace, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it, each function instance counts in its own memory, so free captures work but the limits are looser. Visitors are counted by a hash of their IP address; the address itself is never stored. A spend limit in Vercel's billing settings caps the worst case.
 
 ```sh
 curl -H "Authorization: Bearer $ETCH_TOKEN" -o shot.png \

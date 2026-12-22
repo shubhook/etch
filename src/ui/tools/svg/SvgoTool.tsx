@@ -7,7 +7,7 @@ import { Slider, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import { PreviewHeading } from '../design/kit.tsx'
 import type { ToolProps } from '../types.ts'
-import { backdropSection, PreviewBox, readTextFile, SvgImg } from './kit.tsx'
+import { backdropSection, PreviewBox, SvgImg } from './kit.tsx'
 
 type Svgo = typeof import('svgo/browser')
 
@@ -60,7 +60,6 @@ export function SvgoTool({ state, onChange }: ToolProps<'svgo'>) {
       mime="image/svg+xml"
       input={state.input}
       onInput={(v) => set('input', v)}
-      onDropFile={(f) => readTextFile(f, (t) => set('input', t))}
       inputLabel="SVG"
       inputPlaceholder="Paste SVG markup or drop an .svg file"
       inputMeta={input ? formatBytes(before) : null}

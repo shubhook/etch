@@ -55,8 +55,13 @@ describe('admit', () => {
     expect(((await over!.json()) as { error: string }).error).toMatch(/used up/)
   })
 
-  it('is off on Vercel without a store, or with a limit of 0', async () => {
-    expect((await admit(site(), vercel, null))?.status).toBe(401)
+  it('works on Vercel without a store, still within the limits', async () => {
+    const env = { ...vercel, ETCH_ANON_PER_HOUR: '1' }
+    expect(await admit(site('192.0.2.77'), env)).toBeNull()
+    expect((await admit(site('192.0.2.77'), env))?.status).toBe(429)
+  })
+
+  it('is off with a limit of 0', async () => {
     expect((await admit(site(), { ...vercel, ETCH_ANON_PER_HOUR: '0' }, memoryLimiter()))?.status).toBe(401)
   })
 

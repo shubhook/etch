@@ -20,6 +20,8 @@ export interface ShellContextValue {
   goHome: () => void
   /** Opens a tool where you left it. `preset` changes some of its settings first. */
   openTool: (tool: ToolId, preset?: Partial<ToolStateMap[ToolId]>) => void
+  /** Opens the Screenshot tool with this image. */
+  openImage: (image: Blob) => void
   openHistory: () => void
 }
 
@@ -30,6 +32,7 @@ export const ShellContext = createContext<ShellContextValue>({
   setDocName: () => {},
   goHome: () => {},
   openTool: () => {},
+  openImage: () => {},
   openHistory: () => {},
 })
 

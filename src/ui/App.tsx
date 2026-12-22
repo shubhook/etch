@@ -185,6 +185,7 @@ function Shell() {
         setDocName: (name) => tool && update(tool.id, { ...states[tool.id], name } as never),
         goHome,
         openTool,
+        openImage: (image) => open('shot', states.shot, image),
         openHistory: () => setHistoryOpen(true),
       }}
     >

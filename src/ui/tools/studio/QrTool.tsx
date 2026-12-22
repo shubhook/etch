@@ -28,7 +28,7 @@ export function QrTool({ state, onChange }: ToolProps<'qr'>) {
     <ToolLayout
       toolId="qr"
       canvas={
-        <div className="flex h-full min-h-[480px] flex-col">
+        <div className="flex h-full min-h-80 flex-col">
           <textarea
             aria-label="Link or text"
             value={text}

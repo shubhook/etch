@@ -3,11 +3,13 @@ import clsx from 'clsx'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FitIcon, MinusIcon, PlusIcon } from './icons.tsx'
 import { IconButton } from './controls.tsx'
+import { useNarrow } from '../shell.ts'
 import { MOVE, TAP, TAP_TRANSITION } from '../motion.ts'
 
 const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
 /** Space kept clear around the frame inside the canvas. */
 const MARGIN = 48
+const NARROW_MARGIN = 16
 /** Extra clearance at the bottom for the zoom toolbar. */
 const TOOLBAR_CLEARANCE = 56
 
@@ -61,6 +63,7 @@ export function Stage({
   children: ReactNode
   frameClassName?: string
 }) {
+  const margin = useNarrow() ? NARROW_MARGIN : MARGIN
   const stageRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
@@ -83,8 +86,8 @@ export function Stage({
       const chromeW = px(fs?.paddingLeft) + px(fs?.paddingRight) + px(fs?.borderLeftWidth) + px(fs?.borderRightWidth)
       const chromeH = px(fs?.paddingTop) + px(fs?.paddingBottom) + px(fs?.borderTopWidth) + px(fs?.borderBottomWidth)
       const availW =
-        scroller.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - MARGIN * 2 - chromeW
-      const availH = scroller.clientHeight - MARGIN * 2 - TOOLBAR_CLEARANCE - chromeH
+        scroller.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - margin * 2 - chromeW
+      const availH = scroller.clientHeight - margin * 2 - TOOLBAR_CLEARANCE - chromeH
       if (width > 0 && height > 0) {
         _setFitScale(Math.max(0.1, Math.min(maxFit, availW / width, availH / height)))
       }
@@ -94,14 +97,14 @@ export function Stage({
     ro.observe(inner)
     ro.observe(scroller)
     return () => ro.disconnect()
-  }, [_setFitScale, _setSize, maxFit])
+  }, [_setFitScale, _setSize, maxFit, margin])
 
   const { width, height } = zoom.size
   return (
     <div
       ref={stageRef}
       className="flex min-h-full min-w-full"
-      style={{ padding: MARGIN, paddingBottom: MARGIN + TOOLBAR_CLEARANCE }}
+      style={{ padding: margin, paddingBottom: margin + TOOLBAR_CLEARANCE }}
     >
       {/* Motion eases --s, the canvas zoom, so fit-to-screen changes and the
           zoom buttons glide instead of jumping. */}

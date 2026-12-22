@@ -42,7 +42,6 @@ export function CsvTool({ state, onChange }: ToolProps<'csv'>) {
       mime={toJson ? 'application/json' : 'text/csv'}
       input={state.input}
       onInput={(v) => set('input', v)}
-      onDropFile={(f) => void f.text().then((v) => set('input', v))}
       inputLabel={toJson ? 'CSV' : 'JSON'}
       inputPlaceholder={toJson ? 'Paste CSV or drop a file' : 'Paste an array of objects'}
       outputLabel={toJson ? 'JSON' : 'CSV'}

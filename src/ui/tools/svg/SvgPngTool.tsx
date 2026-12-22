@@ -8,7 +8,7 @@ import { NumberInput, Readout, Row, Segmented, Toggle } from '../../components/c
 import { TextTool } from '../../components/TextTool.tsx'
 import { n } from '../design/kit.tsx'
 import type { ToolProps } from '../types.ts'
-import { PreviewBox, readTextFile, SvgImg } from './kit.tsx'
+import { PreviewBox, SvgImg } from './kit.tsx'
 
 const SCALES = [1, 2, 3, 4]
 const MAX = 8192
@@ -39,7 +39,6 @@ export function SvgPngTool({ state, onChange }: ToolProps<'svgpng'>) {
       extension="png"
       input={state.input}
       onInput={(v) => set('input', v)}
-      onDropFile={(f) => readTextFile(f, (t) => set('input', t))}
       inputLabel="SVG"
       inputPlaceholder="Paste SVG markup or drop an .svg file"
       outputLabel="PNG"

@@ -1,14 +1,13 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ToolId } from '../../core/types.ts'
-import { ENTER, EXIT } from '../motion.ts'
+import { ENTER } from '../motion.ts'
 import { PANEL_WIDTH, useNarrow, useShell } from '../shell.ts'
 import { family, getTool } from '../tools/registry.ts'
 import { IconButton, Segmented } from './controls.tsx'
 import { ExportMenu, type ExportAction } from './ExportMenu.tsx'
 import { Icon, PanelIcon } from './icons.tsx'
 import { Mark } from './Logo.tsx'
-import { useModalFocus } from '../useModalFocus.ts'
 import { SettingsPanel, type PanelSection } from './SettingsPanel.tsx'
 import { ToolMenu } from './ToolMenu.tsx'
 
@@ -17,7 +16,7 @@ import { ToolMenu } from './ToolMenu.tsx'
  * and its settings. Settings sit in a panel on the right, or, for a tool with
  * only a few (`bar`), in one row under the top bar.
  *
- * On narrow screens the panel is a bottom sheet over a scrim.
+ * On narrow screens the panel opens in the lower half, under the work area.
  */
 export function ToolLayout({
   toolId,
@@ -70,11 +69,14 @@ export function ToolLayout({
     />
   )
 
-  const sheet = useRef<HTMLDivElement>(null)
-  useModalFocus(hasPanel && narrow && open, sheet)
+  const toggle = useRef<HTMLSpanElement>(null)
+  function closeSettings() {
+    setOpen(false)
+    toggle.current?.querySelector('button')?.focus()
+  }
   useEffect(() => {
     if (!narrow || !open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && closeSettings()
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [narrow, open])
@@ -94,13 +96,15 @@ export function ToolLayout({
           {!narrow && actions}
           <ExportMenu actions={exports} />
           {hasPanel && (
-            <IconButton
-              label={shown ? 'Hide settings' : 'Show settings'}
-              aria-expanded={shown}
-              onClick={() => (narrow ? setOpen(!open) : setHidden(!hidden))}
-            >
-              {narrow ? <Icon name="sliders-horizontal" size={18} /> : <PanelIcon size={18} />}
-            </IconButton>
+            <span ref={toggle} className="flex">
+              <IconButton
+                label={shown ? 'Hide settings' : 'Show settings'}
+                aria-expanded={shown}
+                onClick={() => (narrow ? setOpen(!open) : setHidden(!hidden))}
+              >
+                {narrow ? <Icon name="sliders-horizontal" size={18} /> : <PanelIcon size={18} />}
+              </IconButton>
+            </span>
           )}
         </div>
       </header>
@@ -145,34 +149,18 @@ export function ToolLayout({
         )}
       </div>
 
-      <AnimatePresence>
-        {hasPanel && narrow && open && (
-          <motion.div
-            key="scrim"
-            className="absolute inset-0 z-20 bg-scrim"
-            aria-hidden="true"
-            onClick={() => setOpen(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: ENTER }}
-            exit={{ opacity: 0, transition: EXIT }}
-          />
-        )}
-        {hasPanel && narrow && open && (
-          <motion.div
-            key="sheet"
-            ref={sheet}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Settings"
-            className="pane absolute inset-x-0 bottom-0 z-30 h-[70%] overflow-hidden rounded-b-none"
-            initial={{ y: '100%' }}
-            animate={{ y: 0, transition: ENTER }}
-            exit={{ y: '100%', transition: EXIT }}
-          >
-            <SettingsPanel key={toolId} label={`${tool.name} settings`} sections={sections} startTab={startTab} onClose={() => setOpen(false)} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* On phones the settings take the lower half and the work stays visible above, so each change shows as you make it. */}
+      {hasPanel && narrow && open && (
+        <motion.div
+          role="region"
+          aria-label="Settings"
+          className="pane h-[52%] shrink-0 overflow-hidden rounded-b-none"
+          initial={{ y: 40, opacity: 0 }}
+          animate={{ y: 0, opacity: 1, transition: ENTER }}
+        >
+          <SettingsPanel key={toolId} label={`${tool.name} settings`} sections={sections} startTab={startTab} onClose={closeSettings} />
+        </motion.div>
+      )}
     </div>
   )
 }

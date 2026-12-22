@@ -1,12 +1,14 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
-import { useId, useState } from 'react'
-import type { ToolId } from '../../core/types.ts'
+import { useEffect, useId, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { anyText, detect } from '../../core/detect.ts'
+import type { ToolId, ToolStateMap } from '../../core/types.ts'
 import { MOVE } from '../motion.ts'
-import { searchTools, type SearchEntry } from '../search.ts'
+import { searchTools } from '../search.ts'
 import { useShell } from '../shell.ts'
 import { toolRequestUrl } from '../toolRequest.ts'
-import { family, GROUPS, LISTED, preloadTool, type ToolDef } from '../tools/registry.ts'
+import { family, getTool, GROUPS, LISTED, preloadTool, type ToolDef } from '../tools/registry.ts'
 import { CloseIcon, Icon, SearchIcon } from './icons.tsx'
 
 /** The groups per column: the two makers' groups, then the two for text and the web. */
@@ -15,43 +17,115 @@ const COLUMNS = [
   [GROUPS[1], GROUPS[2]],
 ]
 
+/** The largest file read as text. */
+const MAX_TEXT = 5e6
 /** Search results shown, few enough to need no scrolling. */
 const SHOWN = 12
 
-/** Every tool on one screen, with a search field. The home page and the tool menu both show it. */
+type Preset = Partial<ToolStateMap[ToolId]>
+
+/**
+ * Every tool on one screen, with a search field. The home page and the tool
+ * menu both show it. Text pasted into the field lists the tools that take it;
+ * on the home page, pasting or dropping anywhere does too.
+ */
 export function ToolIndex({
   current,
   onPoint,
   onPick,
 }: {
   current?: ToolId
-  onPoint?: (tool: ToolId) => void
+  /** `preset` is set when the tool would open with pasted text in it. */
+  onPoint?: (tool: ToolId, preset?: Preset) => void
   /** Called as a tool opens, e.g. to close the menu. */
   onPick?: () => void
 }) {
-  const { openTool } = useShell()
+  const { openTool, openImage } = useShell()
   const [query, setQuery] = useState('')
+  const [pasted, setPasted] = useState<string | null>(null)
+  const field = useRef<HTMLInputElement>(null)
   const [at, setAt] = useState(0)
   const [pointed, setPointed] = useState<ToolId>(current ?? 'video')
   const groove = useId()
-  const searching = query.trim() !== ''
-  const results = searchTools(query).slice(0, SHOWN)
+  const searching = pasted !== null || query.trim() !== ''
+  const results = resultsFor(query, pasted)
 
-  function point(tool: ToolId) {
+  function point(tool: ToolId, preset?: Preset) {
     setPointed(tool)
     preloadTool(tool)
-    onPoint?.(family(tool)[0]?.id ?? tool)
+    onPoint?.(tool, preset)
   }
+  function change(nextQuery: string, nextPasted: string | null) {
+    setQuery(nextQuery)
+    setPasted(nextPasted)
+    setAt(0)
+    const first = resultsFor(nextQuery, nextPasted)[0]
+    if (first) point(first.tool.id, first.preset)
+  }
+
+  /** Lists the tools for what was pasted. False when it reads as a search, which the field handles. */
+  function take(text: string): boolean {
+    if (!text.trim() || (!text.trim().includes('\n') && !detect(text).length)) return false
+    change('', text)
+    field.current?.focus()
+    return true
+  }
+  function takeFile(file: File) {
+    const picture = file.type.startsWith('image/') && file.type !== 'image/svg+xml'
+    if (picture) return openImage(file)
+    if (file.size > MAX_TEXT) return toast.error('That file is too big to open as text')
+    void file.text().then((text) => {
+      if (text.includes('\0')) toast.error("That file isn't text or an image")
+      else if (text.trim()) change('', text)
+    })
+  }
+
+  // On the home page the whole window takes a paste or a file.
+  const latest = useRef({ take, takeFile, change })
+  useEffect(() => {
+    latest.current = { take, takeFile, change }
+  })
+  const home = !current
+  useEffect(() => {
+    if (!home) return
+    const onPaste = (e: ClipboardEvent) => {
+      const file = e.clipboardData?.files[0]
+      const text = e.clipboardData?.getData('text/plain') ?? ''
+      if (file && !text) latest.current.takeFile(file)
+      else if (!latest.current.take(text)) {
+        if (e.target === field.current) return
+        latest.current.change(text.trim(), null)
+        field.current?.focus()
+      }
+      e.preventDefault()
+    }
+    const onDragOver = (e: DragEvent) => e.dataTransfer?.types.includes('Files') && e.preventDefault()
+    const onDrop = (e: DragEvent) => {
+      const file = e.dataTransfer?.files[0]
+      if (!file) return
+      e.preventDefault()
+      latest.current.takeFile(file)
+    }
+    window.addEventListener('paste', onPaste)
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('drop', onDrop)
+    return () => {
+      window.removeEventListener('paste', onPaste)
+      window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('drop', onDrop)
+    }
+  }, [home])
+
   function move(to: number) {
     const next = Math.max(0, Math.min(to, results.length - 1))
     setAt(next)
-    if (results[next]) point(results[next].tool.id)
+    if (results[next]) point(results[next].tool.id, results[next].preset)
   }
-  function open(tool: ToolId, preset?: SearchEntry['preset']) {
+  function open(tool: ToolId, preset?: Preset) {
     openTool(tool, preset)
     onPick?.()
   }
-  const pick = (e: SearchEntry) => open(e.tool.id, e.preset)
+  const pick = (e: Result) => open(e.tool.id, e.preset)
 
   const row = (tool: ToolDef, title: string, active: boolean, onClick: () => void, key: string, onEnter: () => void) => (
     <button
@@ -75,25 +149,25 @@ export function ToolIndex({
       <label className="flex h-pane items-center gap-3 rounded-float bg-field pr-3 pl-4 focus-within:outline-1 focus-within:outline-line-strong">
         <SearchIcon className="shrink-0 text-faint" />
         <input
+          ref={field}
           type="search"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setAt(0)
-            const first = searchTools(e.target.value)[0]
-            if (first) point(first.tool.id)
+          // The field shows one line, so a long paste needs only its start.
+          value={pasted?.trim().slice(0, 200) ?? query}
+          onChange={(e) => change(e.target.value, null)}
+          onPaste={(e) => {
+            if (!home && take(e.clipboardData.getData('text/plain'))) e.preventDefault()
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && results[at]) pick(results[at])
-            else if (e.key === 'Escape' && query) {
+            else if (e.key === 'Escape' && searching) {
               e.stopPropagation()
-              setQuery('')
+              change('', null)
             } else if (e.key === 'ArrowDown') move(at + 1)
             else if (e.key === 'ArrowUp') move(at - 1)
             else return
             e.preventDefault()
           }}
-          placeholder="Search tools"
+          placeholder={home ? 'Search, or paste anything' : 'Search tools'}
           aria-label="Search tools"
           spellCheck={false}
           autoComplete="off"
@@ -102,7 +176,7 @@ export function ToolIndex({
           className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none lg:text-[14px] [&::-webkit-search-cancel-button]:hidden"
         />
         {searching && (
-          <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="hit text-faint hover:text-ink">
+          <button type="button" aria-label="Clear search" onClick={() => change('', null)} className="hit text-faint hover:text-ink">
             <CloseIcon size={14} />
           </button>
         )}
@@ -110,6 +184,7 @@ export function ToolIndex({
 
       {searching ? (
         <div className="mt-5">
+          {results[0]?.given && <h2 className="m-0 mb-1 pl-4 text-[13px] leading-6 font-normal text-faint">Open it in</h2>}
           {results.map((e, i) => row(e.tool, e.title, i === at, () => pick(e), e.title + e.tool.id, () => move(i)))}
           {results.length === 0 && (
             <p className="m-0 px-4 py-2 text-[14px] text-mute">
@@ -139,6 +214,21 @@ export function ToolIndex({
       )}
     </div>
   )
+}
+
+interface Result {
+  tool: ToolDef
+  title: string
+  preset?: Preset
+  /** The tool opens with the pasted or typed text in it. */
+  given?: boolean
+}
+
+function resultsFor(query: string, pasted: string | null): Result[] {
+  const text = pasted ?? query
+  const known = detect(text)
+  const given = (known.length || pasted === null ? known : anyText(text)).map(({ tool, preset }) => ({ tool: getTool(tool) as ToolDef, title: getTool(tool).name, preset, given: true }))
+  return given.length ? given : searchTools(query).slice(0, SHOWN)
 }
 
 /** The cut from the etch mark, beside whatever is selected. */

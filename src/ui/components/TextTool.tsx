@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
+import { toast } from 'sonner'
 import { copyTextToClipboard, downloadText } from '../../core/export.ts'
 import { exportBaseName, type ToolId } from '../../core/types.ts'
 import { Button } from './controls.tsx'
@@ -46,7 +47,6 @@ export function TextTool({
   exports: exportsOverride,
   inputView,
   wrapInput = false,
-  onDropFile,
 }: {
   toolId: ToolId
   /** The document name from the export menu; names downloads. */
@@ -85,8 +85,6 @@ export function TextTool({
   inputView?: ReactNode
   /** Soft-wrap the input: anywhere (long single-line values like tokens) or between words (prose). */
   wrapInput?: boolean | 'words'
-  /** Lets a file be dropped on the input textarea (e.g. an .svg file). */
-  onDropFile?: (file: File) => void
 }) {
   const filename = `${exportBaseName(docName, fallbackName)}.${extension}`
   const empty = !outputText || !!error
@@ -115,7 +113,7 @@ export function TextTool({
         )}
       >
         {hasInput && (
-          <Pane title={inputLabel} meta={inputMeta ?? <Count text={input} />}>
+          <Pane title={inputLabel} meta={inputMeta ?? <Count text={input} />} action={!inputView && onInput && <InputAction value={input ?? ''} onChange={onInput} />}>
             {inputView ?? (
             <textarea
               aria-label={inputLabel}
@@ -134,17 +132,14 @@ export function TextTool({
                 onInput?.(e.currentTarget.value)
               }}
               onChange={(e) => onInput?.(e.target.value)}
-              onDragOver={onDropFile ? (e) => e.dataTransfer.types.includes('Files') && e.preventDefault() : undefined}
-              onDrop={
-                onDropFile
-                  ? (e) => {
-                      const file = e.dataTransfer.files[0]
-                      if (!file) return
-                      e.preventDefault()
-                      onDropFile(file)
-                    }
-                  : undefined
-              }
+              onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
+              onDrop={(e) => {
+                const file = e.dataTransfer.files[0]
+                if (!file) return
+                e.preventDefault()
+                if (file.size > 5e6) return void toast.error('That file is too big to open here')
+                void file.text().then((text) => (text.includes('\0') ? toast.error("That file isn't text") : onInput?.(text)))
+              }}
               className={clsx(
                 'min-h-0 w-full flex-1 resize-none bg-transparent px-5 py-3 font-mono text-[13px] leading-[22px] outline-none',
                 wrapInput === true && 'break-all',
@@ -210,6 +205,35 @@ function Pane({
       </div>
       {children}
     </section>
+  )
+}
+
+/** Paste while the field is empty, Clear once it isn't. Clearing can be undone. */
+function InputAction({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  if (value)
+    return (
+      <Button
+        variant="ghost"
+        onClick={() => {
+          onChange('')
+          toast('Input cleared', { action: { label: 'Undo', onClick: () => onChange(value) } })
+        }}
+      >
+        Clear
+      </Button>
+    )
+  return (
+    <Button
+      variant="ghost"
+      onClick={() =>
+        navigator.clipboard.readText().then(
+          (text) => (text ? onChange(text) : toast.error('The clipboard has no text')),
+          () => toast.error("The browser didn't allow reading the clipboard. Paste into the field instead."),
+        )
+      }
+    >
+      Paste
+    </Button>
   )
 }
 

@@ -23,7 +23,6 @@ export function MarkdownTool({ state, onChange }: ToolProps<'markdown'>) {
       mime="text/html"
       input={state.input}
       onInput={(v) => onChange({ ...state, input: v })}
-      onDropFile={(f) => void f.text().then((v) => onChange({ ...state, input: v }))}
       wrapInput="words"
       inputLabel="Markdown"
       inputPlaceholder="Write Markdown"
