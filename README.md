@@ -1,10 +1,19 @@
 # etch
 
-Developer and design tools: code-to-image, text/JSON diff, an SVG badge generator, a screenshot framer and about 70 smaller tools.
+25 developer and design tools on one dark screen. Related tools share a page as tabs, for example JSON, YAML, CSV, TypeScript and Schema.
+
+| Group | Tools |
+| --- | --- |
+| Create | Video studio, Webpage shot, Screenshot, Code image, Image tools, QR code, Badge, Icons |
+| Text and data | Diff, Markdown, JSON, Formatter, Encode / decode, Regex |
+| Web and security | HTTP, URL parser, JWT, Hash, ID generator, Timestamp, Cron |
+| Color and CSS | Color, Gradient, Shadow, SVG |
+
 Every tool runs in the browser. The one exception is the webpage capture API in `api/`, which runs headless Chromium on the server.
 
-- `src/core/` holds framework-free logic (permalinks, history, badge SVG, diff, export, highlighting, and the YAML, XML, JSONPath, regex, URL, SemVer and cron tools).
-- `src/ui/` holds the React shell and tool screens.
+- `src/core/` holds framework-free logic (permalinks, history, export, highlighting and the logic of each tool).
+- `src/ui/` holds the React shell and tool screens. `src/ui/tools/registry.ts` lists every tool with its name, group, icon and search words.
+- `src/ui/home/engraving.glsl.ts` draws the engraved object for each tool. A new tool needs a shape there.
 
 ```sh
 npm install
@@ -26,7 +35,7 @@ Files under `/assets/` have hashed names, so Vercel serves them with a one-year 
 
 ## Use with coding agents
 
-`mcp/server.ts` is an [MCP](https://modelcontextprotocol.io) server that gives coding agents the text tools (Group A) and crypto tools (Group C) as MCP tools. It speaks stdio, makes no network calls and sends no telemetry. Each tool calls the same `src/core/` function as the web UI.
+`mcp/server.ts` is an [MCP](https://modelcontextprotocol.io) server that gives coding agents text and crypto tools as MCP tools. It speaks stdio, makes no network calls and sends no telemetry. Each tool calls the same `src/core/` function as the web UI.
 
 It needs Node 22.18 or newer, which runs the TypeScript sources without a build step.
 

@@ -15,14 +15,14 @@ const BLOCKS = [
 export function PageSkeleton({ className }: { className?: string }) {
   return (
     <div aria-busy="true" aria-label="Loading the page" className={clsx('mx-auto w-full max-w-[880px]', className)}>
-      <div aria-hidden="true" className="overflow-hidden rounded-frame bg-panel shadow-frame">
+      <div aria-hidden="true" className="overflow-hidden rounded-frame border border-line">
         <div className="flex h-control items-center gap-2 border-b border-line px-4">
           {[0, 1, 2].map((i) => (
             <span key={i} className="skeleton size-3 rounded-full" />
           ))}
           <span className="skeleton mx-auto h-5 w-2/5 rounded-full" />
         </div>
-        <div className="flex flex-col gap-5 p-6 min-[960px]:p-8">
+        <div className="flex flex-col gap-5 p-6 lg:p-8">
           <span className="skeleton h-6 w-1/2 rounded-full" />
           <span className="skeleton -mt-2 h-3 w-1/4 rounded-full" />
           {BLOCKS.map((lines, i) => (
@@ -46,7 +46,7 @@ export function PageSkeleton({ className }: { className?: string }) {
 export function BlockSkeleton({ className }: { className?: string }) {
   return (
     <div aria-busy="true" aria-label="Capturing the block" className={clsx('w-full max-w-[480px]', className)}>
-      <div aria-hidden="true" className="flex flex-col gap-3 rounded-frame bg-panel p-5 shadow-frame">
+      <div aria-hidden="true" className="flex flex-col gap-3 rounded-frame border border-line p-5">
         <div className="flex items-center gap-2">
           <span className="skeleton size-6 rounded-full" />
           <span className="skeleton h-3 w-1/3 rounded-full" />

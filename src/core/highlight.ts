@@ -6,6 +6,8 @@
 import type { HighlighterCore } from 'shiki/core'
 import type { CodeLang, CodeTheme } from './types.ts'
 
+export const APP_THEME = 'etch'
+
 let highlighterPromise: Promise<HighlighterCore> | null = null
 
 export function getHighlighter(): Promise<HighlighterCore> {
@@ -14,12 +16,14 @@ export function getHighlighter(): Promise<HighlighterCore> {
 }
 
 async function loadHighlighter(): Promise<HighlighterCore> {
-  const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([
+  const [{ createHighlighterCore, createCssVariablesTheme }, { createJavaScriptRegexEngine }] = await Promise.all([
     import('shiki/core'),
     import('shiki/engine/javascript'),
   ])
   return createHighlighterCore({
     themes: [
+      // The app's own colors, from --code-* in index.css.
+      createCssVariablesTheme({ name: APP_THEME, variablePrefix: '--code-' }),
       import('shiki/themes/nord.mjs'),
       import('shiki/themes/dracula.mjs'),
       import('shiki/themes/github-dark.mjs'),
@@ -53,7 +57,7 @@ async function loadHighlighter(): Promise<HighlighterCore> {
   })
 }
 
-export async function highlightToHtml(code: string, lang: CodeLang, theme: CodeTheme): Promise<string> {
+export async function highlightToHtml(code: string, lang: CodeLang, theme: CodeTheme | typeof APP_THEME): Promise<string> {
   const highlighter = await getHighlighter()
   return highlighter.codeToHtml(code, { lang, theme })
 }

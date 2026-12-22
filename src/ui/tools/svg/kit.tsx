@@ -42,7 +42,7 @@ export function backdropSection(value: Backdrop, onChange: (v: Backdrop) => void
         options={SVG_BACKDROPS.map((b) => ({
           value: b,
           name: BACKDROP_NAME[b],
-          swatch: <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={BACKDROP_STYLE[b]} />,
+          swatch: <span className="size-4 shrink-0 rounded-[4px] border border-white/15" style={BACKDROP_STYLE[b]} />,
         }))}
       />
     ),
@@ -141,7 +141,7 @@ export function dropHandlers(src: IconSource) {
 export function DropHint({ src }: { src: IconSource }) {
   const input = useRef<HTMLInputElement>(null)
   return (
-    <div className="flex w-80 max-w-full flex-col items-center gap-3 rounded-frame border border-dashed border-line bg-panel p-8 text-center text-[13px] text-mute">
+    <div className="flex w-80 max-w-full flex-col items-center gap-3 rounded-frame border border-dashed border-line bg-field p-8 text-center text-[13px] text-mute">
       <span>{src.error ?? 'Drop, paste or choose an SVG or image. It stays in this tab and is never uploaded.'}</span>
       <Button onClick={() => input.current?.click()}>Choose image</Button>
       <FileInput inputRef={input} src={src} />
@@ -181,7 +181,7 @@ export function sourceSection<G extends Glyph>(g: G, set: <K extends keyof G>(k:
     id: 'source',
     title: 'Source',
     value: g.source,
-    options: ICON_SOURCES.map((s) => (s === 'text' ? { value: s, name: 'Letter or emoji', glyph: 'Aa' } : { value: s, name: 'SVG or image', glyph: 'img' })),
+    options: ICON_SOURCES.map((s) => (s === 'text' ? { value: s, name: 'Letter or emoji'} : { value: s, name: 'SVG or image'})),
     onChange: (v) => set('source', v as G['source']),
   })
 }

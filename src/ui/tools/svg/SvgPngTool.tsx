@@ -60,7 +60,7 @@ export function SvgPngTool({ state, onChange }: ToolProps<'svgpng'>) {
             />
           </PreviewBox>
         ) : (
-          <p className="m-0 px-4 py-3 text-[13px] text-mute">Paste SVG markup to convert it.</p>
+          <p className="m-0 px-5 py-3 text-[13px] text-mute">Paste SVG markup to convert it.</p>
         )
       }
       right={[

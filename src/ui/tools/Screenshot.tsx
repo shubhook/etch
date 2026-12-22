@@ -16,9 +16,9 @@ import {
 } from '../../core/types.ts'
 import { Button, Readout, Row, Segmented, Slider, SwatchList, TextInput } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
-import { ImageIcon, TiltIcon, WindowIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
+import { DropTarget } from '../components/DropTarget.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
 import { ENTER, EXIT, MOVE } from '../motion.ts'
 import { nextPaint, useSmooth, useSmoothNumber } from '../useSmooth.ts'
@@ -62,16 +62,18 @@ export function Screenshot(props: ToolProps<'shot'>) {
  * paste.
  */
 export interface ShotSource {
-  /** Extra panel sections. Give them a `tab`; they come before the frame's tabs. */
+  /** Extra panel sections, before the frame's tabs. */
   sections: PanelSection[]
-  /** Sections after the frame's own (e.g. the API, in the Export tab). Image and Style share one tab. */
+  /** Sections after the frame's own (e.g. the API, in the Export tab). */
   after?: PanelSection[]
   /** The panel tab shown first. */
   startTab?: string
   /** Replaces the framed preview, e.g. a picker. */
   canvas?: ReactNode
-  /** Floats over the canvas's top center. */
-  canvasTop?: ReactNode
+  /** Floats over the canvas's bottom center in place of the zoom buttons, while `canvas` is set. */
+  toolbar?: ReactNode
+  /** A view switch for the top bar. */
+  view?: ReactNode
   /** Shown inside the frame while there is no image. */
   empty: ReactNode
 }
@@ -103,7 +105,6 @@ export function ShotEditor({
   const cardRef = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const zoom = useZoom(1)
-  const [dragging, setDragging] = useState(false)
 
   // Every slider-driven value eases into place (same springs as code to image).
   const card = useElementSize(cardRef)
@@ -133,24 +134,6 @@ export function ShotEditor({
     springs.forEach((v, i) => v.jump(targets[i]))
     settleMinW()
     settleMinH()
-  }
-
-  // Paste an image from the clipboard anywhere in the tool.
-  useEffect(() => {
-    if (source) return
-    const onPaste = (e: ClipboardEvent) => {
-      const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'))
-      if (!file) return
-      e.preventDefault()
-      onAssetChange?.(file)
-    }
-    document.addEventListener('paste', onPaste)
-    return () => document.removeEventListener('paste', onPaste)
-  }, [onAssetChange, source])
-
-  function takeFile(files: FileList | null | undefined) {
-    const file = [...(files ?? [])].find((f) => f.type.startsWith('image/'))
-    if (file) setImage(file)
   }
 
   function renderPng() {
@@ -190,32 +173,30 @@ export function ShotEditor({
   })
 
   const left: PanelSection[] = [
-    ...(source
-      ? []
-      : [
+    ...(source?.sections ?? []),
+    ...(asset && natural && !source
+      ? [
           {
             id: 'image',
-            icon: ImageIcon,
             title: 'Image',
+            tab: 'Frame',
             controls: 1,
             content: (
               <>
-                {asset && natural && <Readout label="Source" value={`${natural.width} × ${natural.height}`} />}
+                <Readout label="Source" value={`${natural.width} × ${natural.height}`} />
                 <div className="flex gap-2">
-                  <Button variant={asset ? 'default' : 'primary'} onClick={() => fileInput.current?.click()}>
-                    {asset ? 'Replace' : 'Choose image'}
-                  </Button>
-                  {asset && <Button onClick={() => setImage(null)}>Remove</Button>}
+                  <Button onClick={() => fileInput.current?.click()}>Replace</Button>
+                  <Button onClick={() => setImage(null)}>Remove</Button>
                 </div>
-                <p className="m-0 text-[12px] text-mute">You can also drop or paste an image.</p>
               </>
             ),
           },
-        ]),
+        ]
+      : []),
     {
       id: 'window',
-      icon: WindowIcon,
       title: 'Window',
+      tab: 'Frame',
       controls: 1,
       content: (
         <SwatchList
@@ -228,11 +209,10 @@ export function ShotEditor({
     },
     frame.aspect,
     frame.background,
-    frame.gradient,
     {
       id: 'tilt',
-      icon: TiltIcon,
       title: 'Tilt',
+      tab: 'Frame',
       controls: 1,
       content: (
         <SwatchList
@@ -248,11 +228,10 @@ export function ShotEditor({
   const { width, height } = zoom.size
   // More than 8 controls, so the panel groups sections into tabs.
   const right: PanelSection[] = [
-    ...(source?.sections ?? []),
     {
       id: 'card',
       title: 'Card',
-      tab: source ? 'Style' : 'Image',
+      tab: 'Style',
       controls: 4,
       content: (
         <>
@@ -273,7 +252,7 @@ export function ShotEditor({
     {
       id: 'browser',
       title: 'Address bar',
-      tab: source ? 'Style' : 'Image',
+      tab: 'Frame',
       controls: 1,
       content: (
         <Row label="URL" htmlFor="shot-url">
@@ -345,23 +324,7 @@ export function ShotEditor({
   const tilt = TILTS[state.tilt]
 
   const canvas = (
-    <div
-      className="relative min-h-full"
-      onDragOver={(e) => {
-        if (source || ![...e.dataTransfer.items].some((i) => i.kind === 'file')) return
-        e.preventDefault()
-        setDragging(true)
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false)
-      }}
-      onDrop={(e) => {
-        e.preventDefault()
-        setDragging(false)
-        takeFile(e.dataTransfer.files)
-      }}
-    >
-      <Stage zoom={zoom} frameClassName={clsx('overflow-hidden rounded-frame shadow-frame', state.background === 'transparent' && 'checker')}>
+      <Stage zoom={zoom} frameClassName={clsx('overflow-hidden rounded-frame', state.background === 'transparent' && 'checker')}>
         <div>
           <motion.div
             ref={frameRef}
@@ -421,12 +384,10 @@ export function ShotEditor({
                         animate={{ opacity: 1, transition: ENTER }}
                         exit={{ opacity: 0, transition: EXIT }}
                       />
-                    ) : source ? (
-                      <motion.div key="empty" className="absolute inset-0" exit={{ opacity: 0, transition: EXIT }}>
-                        {source.empty}
-                      </motion.div>
                     ) : (
-                      <EmptyDrop key="empty" onChoose={() => fileInput.current?.click()} />
+                      <motion.div key="empty" className="absolute inset-0" exit={{ opacity: 0, transition: EXIT }}>
+                        {source?.empty}
+                      </motion.div>
                     )}
                   </AnimatePresence>
                 </motion.div>
@@ -435,33 +396,21 @@ export function ShotEditor({
           </motion.div>
         </div>
       </Stage>
+  )
 
-      {dragging && (
-        <div className="pointer-events-none absolute inset-3 flex items-center justify-center rounded-pill border-2 border-dashed border-accent/50 bg-panel/60 text-[14px] font-medium">
-          Drop to add the screenshot
-        </div>
-      )}
-
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          takeFile(e.target.files)
-          e.target.value = ''
-        }}
-      />
-    </div>
+  const drop = (
+    <DropTarget tool="shot" accept="image/*" onFiles={([file]) => setImage(file)} title="Drop a screenshot here" hint="Or paste it. It stays in this browser." empty={!asset} pickerRef={fileInput}>
+      {asset && canvas}
+    </DropTarget>
   )
 
   return (
     <ToolLayout
       toolId={toolId}
-      canvas={source?.canvas ?? canvas}
-      canvasTop={source?.canvasTop}
+      canvas={source ? (source.canvas ?? canvas) : drop}
+      view={source?.view}
       startTab={source?.startTab}
-      toolbar={source?.canvas ? undefined : <ZoomToolbar zoom={zoom} />}
+      toolbar={source?.canvas ? source.toolbar : source || asset ? <ZoomToolbar zoom={zoom} /> : undefined}
       left={left}
       right={right}
       exports={exports}
@@ -482,23 +431,6 @@ function ChromeBar({ chrome, url }: { chrome: ShotChrome; url: string }) {
         </span>
       )}
     </div>
-  )
-}
-
-function EmptyDrop({ onChoose }: { onChoose: () => void }) {
-  return (
-    <motion.div
-      className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#f7f7f6] text-[#6a6a66]"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1, transition: ENTER }}
-      exit={{ opacity: 0, transition: EXIT }}
-    >
-      <ImageIcon size={32} />
-      <p className="m-0 text-[14px]">Drop, paste or choose a screenshot</p>
-      <Button variant="primary" onClick={onChoose}>
-        Choose image
-      </Button>
-    </motion.div>
   )
 }
 

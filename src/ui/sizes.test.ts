@@ -1,6 +1,6 @@
 // Guard for the control size scale (see --spacing-* and --radius-* in index.css).
 // Everything is on a 2px grid; controls cap at 32px (h-control), main inputs,
-// floating bars and pane headers are 36px (h-bar), side panel headers 44px.
+// floating bars and pane headers are 36px (h-bar), pane headers 40px (h-pane).
 // This scans the UI source for the off-scale values the consistency pass removed.
 
 import { describe, expect, it } from 'vitest'
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 // Vite reads the files as text, so the test needs no Node types.
 const sources = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true })
 
-/** Old ad hoc control heights and type sizes. Use h-control / h-bar / h-header and 12-14px text. */
+/** Old ad hoc control heights and type sizes. Use h-control / h-bar / h-pane / h-header and 12-14px text. */
 const BANNED = /(?<![\w-])(?:min-)?h-(?:9|10|11|12)(?![\w.-])|text-\[15px\]|(?<![\w-])text-xs(?![\w-])/g
 
 /** Arbitrary radii must be on the scale. */

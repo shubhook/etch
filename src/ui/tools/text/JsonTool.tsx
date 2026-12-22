@@ -2,14 +2,15 @@ import { useMemo, useState } from 'react'
 import { formatJsonText, jsonStats, minifyJsonText } from '../../../core/text/json.ts'
 import { JSON_MODES } from '../../../core/types.ts'
 import { Readout, Toggle } from '../../components/controls.tsx'
+import { Icon } from '../../components/icons.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
 import { IndentRow, optionSection } from './kit.tsx'
 
 const MODE_INFO = {
-  format: { name: 'Format', glyph: '{ }' },
-  minify: { name: 'Minify', glyph: '{}' },
-  tree: { name: 'Tree view', glyph: '├─' },
+  format: { name: 'Format'},
+  minify: { name: 'Minify'},
+  tree: { name: 'Tree view'},
 } as const
 
 /** JSON formatter, minifier, validator and tree viewer in one tool. */
@@ -24,6 +25,8 @@ export function JsonTool({ state, onChange }: ToolProps<'json'>) {
   return (
     <TextTool
       toolId="json"
+      bar
+      language="json"
       docName={state.name}
       fallbackName="data"
       extension="json"
@@ -89,7 +92,7 @@ export function JsonTool({ state, onChange }: ToolProps<'json'>) {
 /** Collapsible JSON tree. Objects and arrays open two levels deep by default. */
 function JsonTree({ value }: { value: unknown }) {
   return (
-    <div className="px-4 py-3 font-mono text-[13px] leading-relaxed">
+    <div className="px-5 py-3 font-mono text-[13px] leading-relaxed">
       <Node value={value} depth={0} />
     </div>
   )
@@ -97,7 +100,7 @@ function JsonTree({ value }: { value: unknown }) {
 
 function Node({ name, value, depth }: { name?: string; value: unknown; depth: number }) {
   const [open, setOpen] = useState(depth < 2)
-  const key = name !== undefined ? <span className="text-[#7c3aed] dark:text-[#c4b5fd]">{name}: </span> : null
+  const key = name !== undefined ? <span className="text-syn-key">{name}: </span> : null
   if (value === null || typeof value !== 'object') {
     return (
       <div className="pl-5">
@@ -114,9 +117,9 @@ function Node({ name, value, depth }: { name?: string; value: unknown; depth: nu
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] text-left hover:bg-sunken"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] text-left hover:bg-hover"
       >
-        <span className="inline-block w-4 text-center text-mute">{open ? '▾' : '▸'}</span>
+        <Icon name={open ? 'caret-down' : 'caret-right'} size={12} className="mx-0.5 text-faint" />
         {key}
         <span className="text-mute">
           {openB}
@@ -136,8 +139,8 @@ function Node({ name, value, depth }: { name?: string; value: unknown; depth: nu
 }
 
 function Scalar({ value }: { value: unknown }) {
-  if (typeof value === 'string') return <span className="text-add-ink">"{value}"</span>
-  if (typeof value === 'number') return <span className="text-[#2563eb] dark:text-[#93c5fd]">{value}</span>
-  if (typeof value === 'boolean') return <span className="text-[#b45309] dark:text-[#fcd34d]">{String(value)}</span>
+  if (typeof value === 'string') return <span className="text-syn-string">"{value}"</span>
+  if (typeof value === 'number') return <span className="text-syn-number">{value}</span>
+  if (typeof value === 'boolean') return <span className="text-syn-word">{String(value)}</span>
   return <span className="text-mute">null</span>
 }

@@ -13,17 +13,17 @@ import { paneInput } from '../gen/form.tsx'
 import { useRegexJob, type RegexJob } from './useRegexJob.ts'
 
 const MODE_INFO = {
-  test: { name: 'Test', glyph: '/.*/' },
-  extract: { name: 'Extract matches', glyph: '→[]' },
-  split: { name: 'Split', glyph: 'a|b' },
-  escape: { name: 'Escape', glyph: '\\.' },
-  patterns: { name: 'Common patterns', glyph: 'ref' },
+  test: { name: 'Test'},
+  extract: { name: 'Extract matches'},
+  split: { name: 'Split'},
+  escape: { name: 'Escape'},
+  patterns: { name: 'Common patterns'},
 } as const
 
 const ESCAPE_INFO = {
-  pattern: { name: 'For a regex field', glyph: '\\.' },
-  js: { name: 'As a /literal/', glyph: '/ /' },
-  string: { name: 'Inside a string', glyph: '"\\\\"' },
+  pattern: { name: 'For a regex field'},
+  js: { name: 'As a /literal/'},
+  string: { name: 'Inside a string'},
 } as const
 
 /** Matches shown in the list; highlighting covers every match found. */
@@ -123,8 +123,10 @@ export function RegexTool({ state, onChange }: ToolProps<'regex'>) {
       : list.join('\n')
 
   const input = (
-    <div className="flex min-h-64 flex-1 flex-col gap-3 bg-sunken p-4">
-      <PatternField state={state} flags={flags} set={set} invalid={!!compileError} label={mode === 'split' ? 'Separator' : 'Pattern'} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-col gap-3 px-5 pt-1 pb-1">
+        <PatternField state={state} flags={flags} set={set} invalid={!!compileError} label={mode === 'split' ? 'Separator' : 'Pattern'} />
+      </div>
       <FillTextarea label="Test text" value={state.text} onChange={(v) => set('text', v)} placeholder="Text to search" />
     </div>
   )
@@ -222,7 +224,7 @@ export function RegexTool({ state, onChange }: ToolProps<'regex'>) {
           reply?.kind === 'test' ? (
             <TestOutput text={state.text} matches={matches} truncated={reply.result.truncated} />
           ) : (
-            <p className="m-0 px-4 py-3 text-[13px] text-mute">{state.pattern ? 'Matching…' : 'Enter a pattern.'}</p>
+            <p className="m-0 px-5 py-3 text-[13px] text-mute">{state.pattern ? 'Matching…' : 'Enter a pattern.'}</p>
           )
         ) : (
           <NumberedList items={list} empty={reply ? 'No matches.' : 'Enter a pattern.'} />
@@ -272,7 +274,7 @@ function PatternField({
         autoComplete="off"
         autoCapitalize="off"
         autoCorrect="off"
-        className="h-full min-w-0 flex-1 bg-transparent px-1 outline-none placeholder:text-mute"
+        className="h-full min-w-0 flex-1 bg-transparent px-1 outline-none"
       />
       {!plain && (
         <span className="text-mute select-none">
@@ -283,13 +285,13 @@ function PatternField({
   )
 }
 
-const TINTS = ['bg-[#d1fae5] text-[#065f46] dark:bg-[#064e3b] dark:text-[#a7f3d0]', 'bg-[#dbeafe] text-[#1e40af] dark:bg-[#1e3a8a] dark:text-[#bfdbfe]']
+const TINTS = ['bg-[#0f4a38] text-[#b4f0d8]', 'bg-[#1f3a7a] text-[#c9dcff]']
 
 function TestOutput({ text, matches, truncated }: { text: string; matches: RegexMatch[]; truncated: boolean }) {
   const parts = useMemo(() => segments(text, matches), [text, matches])
   return (
     <>
-      <pre className="m-0 px-4 py-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] select-text">
+      <pre className="m-0 px-5 py-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] select-text">
         {parts.map((p, i) =>
           p.match === undefined ? (
             <span key={i}>{p.text}</span>
@@ -310,7 +312,7 @@ function TestOutput({ text, matches, truncated }: { text: string; matches: Regex
           </GroupHeading>
           <ol className="m-0 list-none p-0 text-[13px]">
             {matches.slice(0, LIST_LIMIT).map((m, i) => (
-              <li key={i} className="flex flex-col gap-1 border-b border-line px-4 py-2 last:border-b-0">
+              <li key={i} className="flex flex-col gap-1 px-5 py-2">
                 <div className="flex items-baseline gap-3">
                   <span className="w-8 shrink-0 text-right font-mono text-mute tabular-nums">{i + 1}</span>
                   <code className="min-w-0 flex-1 font-mono whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text || <span className="text-mute">(empty)</span>}</code>
@@ -349,7 +351,7 @@ function Patterns({ state, onChange, modeSection }: { state: RegexState; onChang
       outputText={found.map((p) => `${p.name}\n/${p.pattern}/${p.flags}\n`).join('\n')}
       output={
         <div className="flex flex-col">
-          <div className="sticky top-0 z-10 border-b border-line bg-panel p-3">
+          <div className="sticky top-0 z-10 bg-app px-5 pt-1 pb-3">
             <input
               type="search"
               aria-label="Search patterns"
@@ -366,7 +368,7 @@ function Patterns({ state, onChange, modeSection }: { state: RegexState; onChang
               {found
                 .filter((p) => p.category === c)
                 .map((p) => (
-                  <article key={p.id} className="flex flex-col gap-1 border-b border-line px-4 py-3 last:border-b-0">
+                  <article key={p.id} className="flex flex-col gap-1 px-5 py-3">
                     <div className="flex items-center gap-2">
                       <h4 className="m-0 flex-1 text-[13px] font-semibold">{p.name}</h4>
                       <Button variant="ghost" onClick={() => use(p)}>
@@ -381,7 +383,7 @@ function Patterns({ state, onChange, modeSection }: { state: RegexState; onChang
                 ))}
             </section>
           ))}
-          {!found.length && <p className="m-0 px-4 py-3 text-[13px] text-mute">No patterns match.</p>}
+          {!found.length && <p className="m-0 px-5 py-3 text-[13px] text-mute">No patterns match.</p>}
         </div>
       }
       left={[modeSection]}

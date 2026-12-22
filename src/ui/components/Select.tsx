@@ -29,9 +29,12 @@ export function Select<T extends string>({
   value,
   options,
   labels,
+  label,
   onChange,
 }: {
   id?: string
+  /** Accessible name when no <label> points at `id`. */
+  label?: string
   value: T
   options: readonly T[]
   /** Display names, e.g. { typescript: 'TypeScript' }. Falls back to the value. */
@@ -167,6 +170,7 @@ export function Select<T extends string>({
         id={id}
         type="button"
         role="combobox"
+        aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
@@ -174,12 +178,12 @@ export function Select<T extends string>({
         onClick={() => (open ? close() : openMenu(false))}
         onKeyDown={onTriggerKey}
         className={clsx(
-          'flex h-control w-full items-center gap-1 rounded-control border px-3 text-left text-[13px] outline-none',
-          open ? 'border-mute/50 bg-panel' : 'border-line bg-sunken hover:bg-panel',
+          'flex h-control w-full items-center gap-1 justify-between rounded-control border bg-field px-2.5 text-left text-[13px] whitespace-nowrap focus-visible:outline-2',
+          open ? 'border-mute' : 'border-line hover:border-line-strong',
         )}
       >
         <span className="min-w-0 truncate">{name(value)}</span>
-        <motion.span className="flex shrink-0 text-mute" initial={false} animate={{ rotate: open ? -90 : 90 }} transition={MOVE}>
+        <motion.span className="flex shrink-0 text-mute" initial={false} animate={{ rotate: open ? 180 : 0 }} transition={MOVE}>
           <ChevronIcon />
         </motion.span>
       </motion.button>
@@ -192,6 +196,7 @@ export function Select<T extends string>({
               id={listId}
               role="listbox"
               aria-labelledby={id}
+              aria-label={label}
               tabIndex={-1}
               onKeyDown={onListKey}
               // Grows out of the trigger: from its top edge when below, bottom edge when flipped above.
@@ -201,13 +206,13 @@ export function Select<T extends string>({
               style={{
                 position: 'fixed',
                 left: place.left,
-                width: place.width,
+                minWidth: place.width,
                 top: place.top,
                 bottom: place.bottom,
                 maxHeight: place.maxHeight,
                 transformOrigin: place.top !== undefined ? 'top center' : 'bottom center',
               }}
-              className="z-50 m-0 list-none overflow-y-auto rounded-float border border-line bg-panel p-1 shadow-frame"
+              className="z-50 m-0 list-none overflow-y-auto rounded-float border border-line-strong bg-pop p-1 shadow-pop"
             >
               {options.map((o, i) => (
                 <li
@@ -219,9 +224,9 @@ export function Select<T extends string>({
                   onPointerMove={() => setActive(i)}
                   onClick={() => pick(i)}
                   className={clsx(
-                    'flex h-control cursor-default items-center justify-between gap-2 rounded-inner px-2 text-[13px]',
-                    i === active && 'bg-sunken',
-                    o === value && 'font-medium',
+                    'flex h-inner cursor-default items-center justify-between gap-2 rounded-inner px-2 text-[13px]',
+                    i === active && 'bg-hover',
+                    o === value ? 'text-ink' : 'text-mute',
                   )}
                 >
                   <span className="truncate">{name(o)}</span>

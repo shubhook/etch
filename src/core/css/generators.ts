@@ -1,8 +1,4 @@
-// CSS generators: layered shadows, border radius and blobs, glass /
-// neumorphic / neo-brutalist surfaces, buttons, and fluid clamp() values.
-
 import { parseColor, toRgbString, tryParseColor } from '../color/color.ts'
-import { fluidClamp } from '../design/typescale.ts'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -45,26 +41,4 @@ export function smoothShadow(steps: number, distance: number, opacity: number, c
     const f = 2 ** i / 2 ** (steps - 1)
     return { x: 0, y: r2(distance * f), blur: r2(distance * 2 * f), spread: 0, color, opacity: r2(opacity / steps + 2), inset: false }
   })
-}
-
-// ---- clamp ----
-
-export interface ClampInput {
-  minSize: number
-  maxSize: number
-  minViewport: number
-  maxViewport: number
-  root: number
-}
-
-export function clampCss(c: ClampInput): string {
-  return fluidClamp(c.minSize, c.maxSize, c.minViewport, c.maxViewport, c.root)
-}
-
-/** The size the clamp() gives at a viewport width. */
-export function clampAt(c: ClampInput, viewport: number): number {
-  if (c.maxViewport <= c.minViewport) return c.minSize
-  const t = (viewport - c.minViewport) / (c.maxViewport - c.minViewport)
-  const v = c.minSize + (c.maxSize - c.minSize) * t
-  return Math.min(Math.max(v, Math.min(c.minSize, c.maxSize)), Math.max(c.minSize, c.maxSize))
 }

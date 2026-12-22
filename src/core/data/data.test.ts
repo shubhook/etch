@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseCsv } from './csv.ts'
-import { queryJsonPath } from './jsonpath.ts'
 import { generateSchema, type SchemaOptions } from './schema.ts'
-import { tableFromCsv, tableFromJson, tableToInserts } from './sql-insert.ts'
 import { generateTypeScript, type TsOptions } from './typescript.ts'
-import { formatXml, minifyXml, validateXml } from './xml.ts'
 import { formatYaml, jsonToYaml, yamlToJson } from './yaml.ts'
 
 describe('yaml', () => {
@@ -23,26 +19,6 @@ describe('yaml', () => {
     expect(r.error?.message).toBeTruthy()
     expect(r.error?.line).toBeGreaterThan(0)
     expect(jsonToYaml('{bad').error).toBeTruthy()
-  })
-})
-
-describe('xml', () => {
-  const doc = '<?xml version="1.0"?><!DOCTYPE note><note id="1" ok><to>Tove</to><!-- c --><p>mixed <b>bold</b> tail</p><e/><![CDATA[<raw>]]></note>'
-  it('formats and keeps mixed content inline', () => {
-    expect(formatXml(doc).output).toBe(
-      '<?xml version="1.0"?>\n<!DOCTYPE note>\n<note id="1" ok>\n  <to>Tove</to>\n  <!-- c -->\n  <p>mixed <b>bold</b> tail</p>\n  <e/>\n  <![CDATA[<raw>]]>\n</note>\n',
-    )
-  })
-  it('minifies without touching text', () => {
-    expect(minifyXml('<a>\n  <b> x </b>\n  <!-- c -->\n  <p>one <i>two</i></p>\n</a>').output).toBe('<a><b> x </b><p>one <i>two</i></p></a>')
-    expect(minifyXml('<a> <!-- c --> </a>', true).output).toBe('<a><!-- c --></a>')
-  })
-  it('validates with positions and counts', () => {
-    const bad = validateXml('<a>\n<b></a>')
-    expect(bad.ok).toBe(false)
-    if (!bad.ok) expect(bad.error.line).toBe(2)
-    const good = validateXml('<r a="1"><x/><y><z b="2"/></y></r>')
-    expect(good).toEqual({ ok: true, stats: { elements: 4, attributes: 2, depth: 3, root: 'r' } })
   })
 })
 
@@ -113,67 +89,17 @@ export interface Post {
   })
 })
 
-describe('sql insert', () => {
-  it('reads CSV with quotes and newlines', () => {
-    expect(parseCsv('a,b\n"x, y","line\nbreak"\n"say ""hi""",\n')).toEqual([['a', 'b'], ['x, y', 'line\nbreak'], ['say "hi"', '']])
-    expect(parseCsv('a;b\n1;2')).toEqual([['a', 'b'], ['1', '2']])
-  })
-  it('writes multi-row inserts per dialect', () => {
-    const t = tableFromJson('[{"id":1,"name":"O\'Neil","active":true,"meta":{"a":1}},{"id":2,"order":null}]')
-    expect(tableToInserts(t, { table: 'public.users', dialect: 'postgres', batch: 0, createTable: false })).toBe(
-      `INSERT INTO public.users (id, name, active, meta, "order") VALUES\n  (1, 'O''Neil', TRUE, '{"a":1}', NULL),\n  (2, NULL, NULL, NULL, NULL);\n`,
-    )
-    expect(tableToInserts(t, { table: 'users', dialect: 'mysql', batch: 1, createTable: true })).toBe(
-      'CREATE TABLE users (\n  id BIGINT,\n  name TEXT,\n  active BOOLEAN,\n  meta JSON,\n  `order` TEXT\n);\n\n' +
-        "INSERT INTO users (id, name, active, meta, `order`) VALUES (1, 'O''Neil', TRUE, '{\"a\":1}', NULL);\n\n" +
-        'INSERT INTO users (id, name, active, meta, `order`) VALUES (2, NULL, NULL, NULL, NULL);\n',
-    )
-  })
-  it('detects CSV types only when asked', () => {
-    const csv = 'zip,n,ok,note\n007,1.5,true,\n'
-    expect(tableFromCsv(csv, true).rows).toEqual([['007', 1.5, true, null]])
-    expect(tableFromCsv(csv, false).rows).toEqual([['007', '1.5', 'true', '']])
-  })
+it('includes __proto__ in schema properties', () => {
+  const schema = generateSchema(JSON.parse('{"__proto__":1}'), schemaOpts)
+  expect(schema.properties).toEqual({ ['__proto__']: { type: 'integer' } })
 })
 
-describe('jsonpath', () => {
-  const store = {
-    store: {
-      book: [
-        { category: 'reference', author: 'Nigel Rees', title: 'Sayings of the Century', price: 8.95 },
-        { category: 'fiction', author: 'Evelyn Waugh', title: 'Sword of Honour', price: 12.99 },
-        { category: 'fiction', author: 'Herman Melville', title: 'Moby Dick', isbn: '0-553-21311-3', price: 8.99 },
-        { category: 'fiction', author: 'J. R. R. Tolkien', title: 'The Lord of the Rings', isbn: '0-395-19395-8', price: 22.99 },
-      ],
-      bicycle: { color: 'red', price: 399 },
-    },
+it('checks formats beyond twenty samples', () => {
+  expect(generateSchema([...Array(20).fill('a@b.co'), 'unknown'], schemaOpts).items).toEqual({ type: 'string' })
+})
+
+it('rejects impossible calendar dates in dates and timestamps', () => {
+  for (const value of ['2026-99-99', '2026-02-29T12:00:00Z']) {
+    expect(generateSchema(value, schemaOpts)).not.toHaveProperty('format')
   }
-  const q = (p: string) => queryJsonPath(store, p)
-  it('selects names, indexes, slices and wildcards', () => {
-    expect(q('$.store.book[*].author').map((m) => m.value)).toEqual(['Nigel Rees', 'Evelyn Waugh', 'Herman Melville', 'J. R. R. Tolkien'])
-    expect(q('$..author').length).toBe(4)
-    expect(q('$.store.*').length).toBe(2)
-    expect(q('$..book[2]')[0].path).toBe("$['store']['book'][2]")
-    expect(q('$..book[-1].title')[0].value).toBe('The Lord of the Rings')
-    expect(q('$..book[0,1].price').map((m) => m.value)).toEqual([8.95, 12.99])
-    expect(q('$..book[:2].price').map((m) => m.value)).toEqual([8.95, 12.99])
-    expect(q('$..book[::-2].price').map((m) => m.value)).toEqual([22.99, 12.99])
-    expect(q("$['store']['bicycle']['color']")[0].value).toBe('red')
-    expect(q('$..price').length).toBe(5)
-  })
-  it('filters', () => {
-    expect(q('$..book[?@.isbn].title').map((m) => m.value)).toEqual(['Moby Dick', 'The Lord of the Rings'])
-    expect(q('$..book[?(@.price < 10)].title').length).toBe(2)
-    expect(q("$..book[?@.category == 'fiction' && @.price > 20].author")[0].value).toBe('J. R. R. Tolkien')
-    expect(q('$..book[?!@.isbn].title').length).toBe(2)
-    expect(q('$..book[?@.price > $.store.bicycle.price]')).toEqual([])
-    expect(q("$..book[?match(@.author, 'H.*')].author").map((m) => m.value)).toEqual(['Herman Melville'])
-    expect(q("$..book[?search(@.title, 'of')].title").length).toBe(3)
-    expect(q('$.store[?length(@) == 4]').length).toBe(1)
-  })
-  it('reports syntax errors', () => {
-    expect(() => q('store')).toThrow(/starts with \$/)
-    expect(() => q('$.store[')).toThrow()
-    expect(() => q('$..book[?foo(@)]')).toThrow(/Unknown function/)
-  })
 })

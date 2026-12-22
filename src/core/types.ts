@@ -1,4 +1,3 @@
-import { MOCK_FORMATS, type MockField } from './gen/mock.ts'
 import type { GradientStop } from './color/background.ts'
 import type { ShadowLayer } from './css/generators.ts'
 import { CASES } from './text/case.ts'
@@ -11,79 +10,43 @@ import { AUTH_TYPES, BODY_TYPES, HTTP_METHODS, type RequestFields } from './http
 // Shared types for every tool. Framework-free so a CLI can import them unchanged.
 
 export const TOOL_IDS = [
-  'code',
-  'diff',
-  'badge',
-  'shot',
-  'webshot',
   'video',
-  // Developer catalog, group A (text in/out)
+  'webshot',
+  'shot',
+  'code',
+  'image',
+  'qr',
+  'badge',
+  'favicon',
+  'appicon',
+  'diff',
+  'markdown',
   'json',
+  'yaml',
+  'csv',
+  'jsonts',
+  'jsonschema',
   'html',
   'css',
   'sql',
   'encode',
-  'case',
-  'unicode',
-  'whitespace',
-  'lorem',
-  // Developer catalog, group C (Web Crypto)
+  'regex',
+  'httpclient',
+  'curlconv',
+  'url',
+  'jwt',
   'hash',
   'ids',
-  'keys',
-  'jwt',
-  'totp',
-  // Developer catalog, group E (networking)
-  'subnet',
-  'ip',
-  'chmod',
-  // Developer catalog, group D (generators and references)
-  'mock',
-  'gitignore',
-  'httpref',
-  // Developer catalog, group F (HTTP and APIs)
-  'curlconv',
-  'httpclient',
-  // Design catalog, group I (typography and layout)
-  'typescale',
-  'units',
-  'spacing',
-  'ratio',
-  'fonts',
-  // Design catalog, group G (color)
+  'timestamp',
+  'cron',
   'color',
   'contrast',
   'palette',
   'imagecolors',
   'gradient',
-  'pattern',
-  // Design catalog, group H (CSS generators)
   'shadow',
-  'clamp',
-  // Developer catalog, group B (parsers)
-  'yaml',
-  'xml',
-  'jsonschema',
-  'jsonts',
-  'sqlinsert',
-  'jsonpath',
-  'regex',
-  'semver',
-  'cron',
-  'url',
-  'urlclean',
-  'utm',
-  'query',
-  // Design catalog, group J (SVG and icons)
-  'svgview',
   'svgo',
   'svgpng',
-  'favicon',
-  'appicon',
-  'placeholder',
-  'sprite',
-  // Developer catalog, group K (playgrounds)
-  'playground',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -129,7 +92,7 @@ export type CodeTheme = (typeof CODE_THEMES)[number]
 
 export interface CodeState {
   schemaVersion: 1
-  /** Document name, shown in the title pill and used for export file names. Empty = Untitled. */
+  /** Document name, shown in the top bar and used for export file names. Empty = Untitled. */
   name: string
   code: string
   lang: CodeLang
@@ -320,7 +283,7 @@ export interface WebShotState extends Omit<ShotState, 'schemaVersion'> {
   hideBanners: boolean
 }
 
-// ---- catalog: text tools (group A) ----
+// ---- catalog: text tools ----
 
 export const INDENTS = ['2', '4', 'tab'] as const
 export type Indent = (typeof INDENTS)[number]
@@ -361,40 +324,13 @@ export interface EncodeState {
   direction: (typeof DIRECTIONS)[number]
 }
 
-export interface CaseState {
-  schemaVersion: 1
-  name: string
-  input: string
-  style: (typeof CASE_IDS)[number]
-}
-
 export interface TextInputState {
   schemaVersion: 1
   name: string
   input: string
 }
 
-export interface WhitespaceState {
-  schemaVersion: 1
-  name: string
-  input: string
-  trimTrailing: boolean
-  tabsToSpaces: boolean
-  removeInvisible: boolean
-  normalizeEol: boolean
-  collapseSpaces: boolean
-}
-
-export interface LoremState {
-  schemaVersion: 1
-  name: string
-  unit: (typeof LOREM_UNITS)[number]
-  count: number
-  classicStart: boolean
-  seed: number
-}
-
-// ---- catalog: crypto tools (group C) ----
+// ---- catalog: crypto tools ----
 
 export const HASH_SOURCES = ['text', 'file'] as const
 export const DIGEST_ENCODINGS = ['hex', 'base64'] as const
@@ -435,17 +371,6 @@ export interface IdsState {
   excludeAmbiguous: boolean
 }
 
-/** Settings only: generated keys stay in memory and are never saved. */
-export interface KeysState {
-  schemaVersion: 1
-  name: string
-  type: (typeof KEY_KINDS)[number]
-  rsaBits: number
-  secretBits: number
-  secretEncoding: (typeof SECRET_ENCODINGS)[number]
-  comment: string
-}
-
 export interface JwtState {
   schemaVersion: 1
   name: string
@@ -453,166 +378,7 @@ export interface JwtState {
   token: string
 }
 
-export interface TotpState {
-  schemaVersion: 1
-  name: string
-  /** Never saved to links or history. */
-  secret: string
-  issuer: string
-  account: string
-  digits: number
-  period: number
-  algorithm: (typeof OTP_ALGORITHMS)[number]
-}
-
-// ---- networking (group E) ----
-
-export const SUBNET_MODES = ['cidr', 'range'] as const
-export const IP_TARGETS = ['all', 'compressed', 'expanded', 'decimal', 'hex', 'binary', 'mapped', 'reverse'] as const
-
-export interface SubnetState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof SUBNET_MODES)[number]
-  /** "192.168.1.0/24", "10.0.0.1 255.255.255.0" or an IPv6 block. */
-  cidr: string
-  /** "10.0.0.5 - 10.0.0.70". */
-  range: string
-  split: boolean
-  splitPrefix: number
-}
-
-export interface IpState {
-  schemaVersion: 1
-  name: string
-  /** One address per line. */
-  input: string
-  target: (typeof IP_TARGETS)[number]
-}
-
-export interface ChmodState {
-  schemaVersion: 1
-  name: string
-  /** The permission bits, 0 to 0o7777. */
-  mode: number
-  file: string
-  recursive: boolean
-  symbolic: boolean
-}
-
-// ---- generators and references (group D) ----
-
-export { MOCK_FORMATS }
-export const HTTP_REFS = ['status', 'headers', 'mime'] as const
-
-export interface MockState {
-  schemaVersion: 1
-  name: string
-  fields: MockField[]
-  count: number
-  format: (typeof MOCK_FORMATS)[number]
-  seed: number
-  /** Table name for SQL output. */
-  table: string
-}
-
-export interface GitignoreState {
-  schemaVersion: 1
-  name: string
-  /** Template ids, in the order they were picked. */
-  templates: string[]
-  /** Project-specific patterns, appended last. */
-  extra: string
-}
-
-export interface HttpRefState {
-  schemaVersion: 1
-  name: string
-  ref: (typeof HTTP_REFS)[number]
-  query: string
-}
-
-// ---- typography and layout (group I) ----
-
-export const SCALE_NAMINGS = ['step', 'tshirt'] as const
-export const CSS_UNIT_IDS = ['px', 'rem', 'em', '%', 'vw', 'vh', 'vmin', 'vmax', 'pt', 'pc', 'in', 'cm', 'mm'] as const
-export const SPACING_STYLE_IDS = ['multiples', 'tshirt', 'doubling', 'fibonacci'] as const
-export const SNAP_MODE_IDS = ['nearest', 'down', 'up'] as const
-export const TOKEN_FORMAT_IDS = ['css', 'scss', 'json', 'tailwind'] as const
-export const LENGTH_UNITS = ['px', 'rem'] as const
-export const RATIO_MODES = ['aspect', 'golden'] as const
-export const RATIO_SIDES = ['width', 'height'] as const
-export const FONT_MODES = ['preview', 'pairing'] as const
-export const FONT_CATEGORY_IDS = ['all', 'sans', 'serif', 'mono', 'display', 'handwriting'] as const
-
-export interface TypeScaleState {
-  schemaVersion: 1
-  name: string
-  base: number
-  ratio: number
-  stepsUp: number
-  stepsDown: number
-  root: number
-  fluid: boolean
-  minViewport: number
-  maxViewport: number
-  maxBase: number
-  maxRatio: number
-  naming: (typeof SCALE_NAMINGS)[number]
-  sample: string
-  /** Fluid only: the viewport width the preview renders at. */
-  previewViewport: number
-}
-
-export interface UnitsState {
-  schemaVersion: 1
-  name: string
-  value: number
-  unit: (typeof CSS_UNIT_IDS)[number]
-  root: number
-  parent: number
-  viewportWidth: number
-  viewportHeight: number
-}
-
-export interface SpacingState {
-  schemaVersion: 1
-  name: string
-  base: number
-  style: (typeof SPACING_STYLE_IDS)[number]
-  count: number
-  unit: (typeof LENGTH_UNITS)[number]
-  format: (typeof TOKEN_FORMAT_IDS)[number]
-  prefix: string
-  /** Values to snap to the grid. */
-  check: string
-  snapMode: (typeof SNAP_MODE_IDS)[number]
-}
-
-export interface RatioState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof RATIO_MODES)[number]
-  width: number
-  height: number
-  target: number
-  targetSide: (typeof RATIO_SIDES)[number]
-  golden: number
-}
-
-export interface FontsState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof FONT_MODES)[number]
-  category: (typeof FONT_CATEGORY_IDS)[number]
-  text: string
-  size: number
-  weight: number
-  heading: string
-  body: string
-}
-
-// ---- color (group G) ----
+// ---- color ----
 
 export const HARMONY_IDS = ['complementary', 'analogous', 'triadic', 'split', 'tetradic', 'monochrome'] as const
 export const PALETTE_FORMAT_IDS = ['css', 'tailwind', 'scss', 'json'] as const
@@ -621,7 +387,6 @@ export const IMAGE_COLOR_MODES = ['palette', 'simulate'] as const
 export const GRADIENT_KIND_IDS = ['linear', 'radial', 'conic', 'mesh'] as const
 export const INTERPOLATION_IDS = ['srgb', 'oklab', 'oklch'] as const
 export const RADIAL_SHAPES = ['circle', 'ellipse'] as const
-export const PATTERN_KIND_IDS = ['dots', 'grid', 'lines', 'diagonal', 'checker', 'zigzag', 'noise'] as const
 
 export interface ColorState {
   schemaVersion: 1
@@ -639,9 +404,9 @@ export interface ContrastState {
 }
 
 export interface PaletteState {
+  base: string
   schemaVersion: 1
   name: string
-  base: string
   harmony: (typeof HARMONY_IDS)[number]
   /** Token name prefix, e.g. "brand" → --brand-500. */
   prefix: string
@@ -674,21 +439,7 @@ export interface GradientState {
   height: number
 }
 
-export interface PatternState {
-  schemaVersion: 1
-  name: string
-  kind: (typeof PATTERN_KIND_IDS)[number]
-  fg: string
-  bg: string
-  size: number
-  thickness: number
-  opacity: number
-  grain: number
-  width: number
-  height: number
-}
-
-// ---- CSS generators (group H) ----
+// ---- CSS generators ----
 
 export const SHADOW_MODES = ['box', 'text'] as const
 
@@ -704,19 +455,7 @@ export interface ShadowState {
   radius: number
 }
 
-export interface ClampState {
-  schemaVersion: 1
-  name: string
-  property: string
-  minSize: number
-  maxSize: number
-  minViewport: number
-  maxViewport: number
-  root: number
-  previewViewport: number
-}
-
-// ---- parsers (group B) ----
+// ---- parsers ----
 
 export const YAML_MODES = ['format', 'tojson', 'fromjson'] as const
 export const YAML_INDENTS = ['2', '4'] as const
@@ -724,34 +463,15 @@ export const SCHEMA_DRAFTS = ['2020-12', '2019-09', '07'] as const
 export type SchemaDraft = (typeof SCHEMA_DRAFTS)[number]
 export const TS_STYLES = ['interface', 'type'] as const
 export type TsStyle = (typeof TS_STYLES)[number]
-export const SQL_SOURCES = ['json', 'csv'] as const
-export const SQL_DIALECTS = ['postgres', 'mysql', 'sqlite', 'sqlserver'] as const
-export type SqlDialect = (typeof SQL_DIALECTS)[number]
 export const REGEX_MODES = ['test', 'extract', 'split', 'escape', 'patterns'] as const
 export const ESCAPE_TARGETS = ['pattern', 'js', 'string'] as const
 export type EscapeTarget = (typeof ESCAPE_TARGETS)[number]
-export const SEMVER_MODES = ['version', 'range', 'sort'] as const
-export const CLEAN_MODES = ['tracking', 'utm', 'all'] as const
-export type CleanMode = (typeof CLEAN_MODES)[number]
-export const QUERY_MODES = ['parse', 'build'] as const
-export const ARRAY_FORMATS = ['repeat', 'brackets', 'index', 'comma'] as const
-export type ArrayFormat = (typeof ARRAY_FORMATS)[number]
-
 export interface YamlState {
   schemaVersion: 1
   name: string
   mode: (typeof YAML_MODES)[number]
   input: string
   indent: (typeof YAML_INDENTS)[number]
-}
-
-export interface XmlState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof FORMAT_MODES)[number]
-  input: string
-  indent: Indent
-  keepComments: boolean
 }
 
 export interface JsonSchemaState {
@@ -776,27 +496,6 @@ export interface JsonTsState {
   optionalNulls: boolean
 }
 
-export interface SqlInsertState {
-  schemaVersion: 1
-  name: string
-  source: (typeof SQL_SOURCES)[number]
-  input: string
-  table: string
-  dialect: SqlDialect
-  /** Rows per INSERT; 0 = all in one. */
-  batch: number
-  createTable: boolean
-  /** CSV only: numbers, booleans and empty cells as typed values. */
-  detectTypes: boolean
-}
-
-export interface JsonPathState {
-  schemaVersion: 1
-  name: string
-  input: string
-  path: string
-}
-
 export interface RegexState {
   schemaVersion: 1
   name: string
@@ -816,20 +515,6 @@ export interface RegexState {
   query: string
 }
 
-export interface SemverState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof SEMVER_MODES)[number]
-  version: string
-  compareTo: string
-  preid: string
-  range: string
-  /** One version per line, for range checks and sorting. */
-  versions: string
-  includePrerelease: boolean
-  descending: boolean
-}
-
 export interface CronState {
   schemaVersion: 1
   name: string
@@ -839,60 +524,13 @@ export interface CronState {
   count: number
 }
 
-export interface UrlCleanState {
-  schemaVersion: 1
-  name: string
-  input: string
-  mode: CleanMode
-  removeHash: boolean
-  extra: string
-}
+// ---- SVG and icons ----
 
-export interface UtmState {
-  schemaVersion: 1
-  name: string
-  url: string
-  source: string
-  medium: string
-  campaign: string
-  term: string
-  content: string
-  id: string
-  lowercase: boolean
-}
-
-export interface QueryState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof QUERY_MODES)[number]
-  input: string
-  /** Parse: numbers, booleans and null as JSON values. */
-  typed: boolean
-  arrayFormat: ArrayFormat
-  plusSpaces: boolean
-  sort: boolean
-  skipEmpty: boolean
-}
-
-// ---- SVG and icons (group J) ----
-
-export const SVG_VIEW_MODES = ['view', 'inspect'] as const
 export const SVG_BACKDROPS = ['checker', 'light', 'dark'] as const
 export const ICON_SOURCES = ['text', 'image'] as const
 export const ICON_FONTS = ['sans', 'serif', 'mono', 'rounded'] as const
 export const ICON_SHAPES = ['none', 'square', 'rounded', 'circle'] as const
 export const APP_ICON_MASKS = ['squircle', 'circle', 'square'] as const
-export const SPRITE_MODES = ['symbol', 'sheet'] as const
-
-/** SVG Viewer and SVG Inspector: markup in, a rendered preview out. */
-export interface SvgViewState {
-  schemaVersion: 1
-  name: string
-  input: string
-  mode: (typeof SVG_VIEW_MODES)[number]
-  backdrop: (typeof SVG_BACKDROPS)[number]
-}
-
 export interface SvgoState {
   schemaVersion: 1
   name: string
@@ -954,55 +592,7 @@ export interface AppIconState extends IconGlyph {
   pwa: boolean
 }
 
-export interface PlaceholderState {
-  schemaVersion: 1
-  name: string
-  width: number
-  height: number
-  bg: string
-  fg: string
-  /** Empty shows the size, e.g. "1200 × 630". */
-  text: string
-  font: (typeof ICON_FONTS)[number]
-  /** Text size as a percentage of the largest size that fits. */
-  textSize: number
-}
-
-/** Settings only: the icons stay in memory. */
-export interface SpriteState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof SPRITE_MODES)[number]
-  /** Prefix for symbol ids and CSS class names. */
-  prefix: string
-  /** Sheet mode: the square cell each image is fitted into. */
-  cell: number
-  gap: number
-  /** 0 picks a near-square grid. */
-  columns: number
-  /** Sheet mode: export the PNG at 2x and size it down in CSS. */
-  retina: boolean
-}
-
-// ---- playgrounds (group K) ----
-
-export const PLAYGROUND_TABS = ['html', 'css', 'js'] as const
-
-export interface PlaygroundState {
-  schemaVersion: 1
-  name: string
-  html: string
-  css: string
-  js: string
-  /** The editor tab in view. */
-  tab: (typeof PLAYGROUND_TABS)[number]
-  /** Re-render shortly after typing stops; off means only the Run button renders. */
-  autoRun: boolean
-  /** Show the console under the preview. */
-  console: boolean
-}
-
-// ---- HTTP and APIs (group F) ----
+// ---- HTTP and APIs ----
 
 export { AUTH_TYPES, BODY_TYPES, CODE_TARGETS, CREDENTIALS, HTTP_METHODS }
 
@@ -1023,9 +613,73 @@ export interface HttpClientState extends RequestState {
   timeout: number
 }
 
+// ---- images, QR, Markdown, CSV and time ----
+
+export const IMAGE_FORMATS = ['png', 'jpeg', 'webp'] as const
+export type ImageFormat = (typeof IMAGE_FORMATS)[number]
+
+export interface ImageState {
+  schemaVersion: 1
+  name: string
+  format: ImageFormat
+  /** 1 to 100, for JPEG and WebP. */
+  quality: number
+  /** Widest the output may be, in px. 0 keeps the original size. */
+  width: number
+}
+
+export const QR_LEVELS = ['L', 'M', 'Q', 'H'] as const
+
+export interface QrState {
+  schemaVersion: 1
+  name: string
+  text: string
+  /** Error correction: how much of the code can be covered and still scan. */
+  level: (typeof QR_LEVELS)[number]
+  /** Quiet zone in modules. */
+  margin: number
+  size: number
+  fg: string
+  bg: string
+}
+
+export const MARKDOWN_VIEWS = ['preview', 'html'] as const
+
+export interface MarkdownState {
+  schemaVersion: 1
+  name: string
+  input: string
+  view: (typeof MARKDOWN_VIEWS)[number]
+}
+
+export const CSV_MODES = ['tojson', 'tocsv'] as const
+export const CSV_DELIMITER_IDS = ['auto', 'comma', 'semicolon', 'tab', 'pipe'] as const
+
+export interface CsvState {
+  schemaVersion: 1
+  name: string
+  input: string
+  mode: (typeof CSV_MODES)[number]
+  delimiter: (typeof CSV_DELIMITER_IDS)[number]
+  /** Turn numbers, true/false and empty cells into JSON types. */
+  types: boolean
+}
+
+export interface TimestampState {
+  schemaVersion: 1
+  name: string
+  /** Unix time or a date. Empty follows the clock. */
+  input: string
+}
+
 // ---- shared ----
 
 export interface ToolStateMap {
+  image: ImageState
+  qr: QrState
+  markdown: MarkdownState
+  csv: CsvState
+  timestamp: TimestampState
   code: CodeState
   diff: DiffState
   badge: BadgeState
@@ -1037,57 +691,27 @@ export interface ToolStateMap {
   css: FormatterState
   sql: FormatterState
   encode: EncodeState
-  case: CaseState
-  unicode: TextInputState
-  whitespace: WhitespaceState
-  lorem: LoremState
   hash: HashToolState
   ids: IdsState
-  keys: KeysState
   jwt: JwtState
-  totp: TotpState
-  subnet: SubnetState
-  ip: IpState
-  chmod: ChmodState
-  mock: MockState
-  gitignore: GitignoreState
-  httpref: HttpRefState
   curlconv: CurlConvState
   httpclient: HttpClientState
-  typescale: TypeScaleState
-  units: UnitsState
-  spacing: SpacingState
-  ratio: RatioState
-  fonts: FontsState
   color: ColorState
   contrast: ContrastState
   palette: PaletteState
   imagecolors: ImageColorsState
   gradient: GradientState
-  pattern: PatternState
   shadow: ShadowState
-  clamp: ClampState
   yaml: YamlState
-  xml: XmlState
   jsonschema: JsonSchemaState
   jsonts: JsonTsState
-  sqlinsert: SqlInsertState
-  jsonpath: JsonPathState
   regex: RegexState
-  semver: SemverState
   cron: CronState
   url: TextInputState
-  urlclean: UrlCleanState
-  utm: UtmState
-  query: QueryState
-  svgview: SvgViewState
   svgo: SvgoState
   svgpng: SvgPngState
   favicon: FaviconState
   appicon: AppIconState
-  placeholder: PlaceholderState
-  sprite: SpriteState
-  playground: PlaygroundState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

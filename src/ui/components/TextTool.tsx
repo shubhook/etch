@@ -1,11 +1,11 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
 import { copyTextToClipboard, downloadText } from '../../core/export.ts'
-import { exportBaseName } from '../../core/types.ts'
+import { exportBaseName, type ToolId } from '../../core/types.ts'
 import { Button } from './controls.tsx'
+import { Highlighted, type HighlightLang } from './Highlighted.tsx'
 import type { ExportAction } from './ExportMenu.tsx'
 import type { PanelSection } from './SettingsPanel.tsx'
-import { OVERLAY_CLEARANCE } from '../shell.ts'
 import { ToolLayout } from './ToolLayout.tsx'
 
 export interface TextToolError {
@@ -16,9 +16,9 @@ export interface TextToolError {
 
 /**
  * Shared layout for text-in/text-out tools: an input pane and an output pane
- * side by side on the canvas (stacked when the canvas is narrow), presets in
- * the Presets tab and options in the Settings tab. Exports copy or download the
- * output; a successful export saves the tool's state to history like any tool.
+ * that fill the work area side by side (stacked when it is narrow).
+ * Exports copy or download the output; a successful export saves the tool's
+ * state to history like any tool.
  */
 export function TextTool({
   toolId,
@@ -32,6 +32,9 @@ export function TextTool({
   inputPlaceholder = 'Paste or type here',
   output,
   outputText,
+  language,
+  bar,
+  stacked = false,
   outputLabel = 'Output',
   error,
   onUseOutput,
@@ -45,8 +48,8 @@ export function TextTool({
   wrapInput = false,
   onDropFile,
 }: {
-  toolId: string
-  /** The document name from the title pill; names downloads. */
+  toolId: ToolId
+  /** The document name from the export menu; names downloads. */
   docName: string
   fallbackName: string
   extension: string
@@ -60,11 +63,18 @@ export function TextTool({
   output?: ReactNode
   /** The text that Copy and Download use. */
   outputText: string
+  /** Colors the default output view as this language. */
+  language?: HighlightLang
+  /** Puts the settings in one row above the panes instead of a panel (see ToolLayout). */
+  bar?: boolean
+  /** Puts a short input (one field) above the output instead of beside it. */
+  stacked?: boolean
   outputLabel?: string
   error?: TextToolError | null
   /** "Use as input": feed the output back in (e.g. decode what you encoded). */
   onUseOutput?: () => void
   inputMeta?: ReactNode
+  /** Beside the output's title. Defaults to its length; null shows nothing. */
   outputMeta?: ReactNode
   left?: PanelSection[]
   right?: PanelSection[]
@@ -73,15 +83,15 @@ export function TextTool({
   exports?: ExportAction[]
   /** Replaces the input textarea (e.g. a file drop area); the pane header stays. */
   inputView?: ReactNode
-  /** Soft-wrap the input (long single-line values like tokens). */
-  wrapInput?: boolean
+  /** Soft-wrap the input: anywhere (long single-line values like tokens) or between words (prose). */
+  wrapInput?: boolean | 'words'
   /** Lets a file be dropped on the input textarea (e.g. an .svg file). */
   onDropFile?: (file: File) => void
 }) {
   const filename = `${exportBaseName(docName, fallbackName)}.${extension}`
   const empty = !outputText || !!error
   const exports: ExportAction[] = exportsOverride ?? [
-    { id: 'copy', label: 'Copy output', done: 'Output copied', disabled: empty, run: () => copyTextToClipboard(outputText) },
+    { id: 'copy', label: 'Copy output', short: 'Copy', done: 'Output copied', disabled: empty, run: () => copyTextToClipboard(outputText) },
     {
       id: 'download',
       label: `Download .${extension}`,
@@ -96,20 +106,16 @@ export function TextTool({
 
   const canvas = (
     <div className="@container h-full">
-      {/* The top padding clears the back button and document name pill. */}
-      <div
-        className="flex h-full min-h-0 flex-col p-3 @xl:p-8"
-        style={{ paddingTop: OVERLAY_CLEARANCE }}
-      >
       <div
         className={clsx(
-          'grid min-h-[480px] flex-1 overflow-hidden rounded-frame border border-line bg-panel shadow-frame',
-          // Side by side once the canvas is ~560px wide (both panels open at 1280px still fits).
-          hasInput && '@xl:grid-cols-2',
+          // Stacked panes each keep a usable height and the work area scrolls.
+          'grid h-full min-h-[560px] gap-2',
+          // Side by side once the work area is ~640px wide.
+          !hasInput ? 'min-h-0' : stacked ? 'min-h-0 grid-rows-[auto_minmax(320px,1fr)]' : 'grid-rows-2 @2xl:min-h-0 @2xl:grid-cols-2 @2xl:grid-rows-1',
         )}
       >
         {hasInput && (
-          <Pane title={inputLabel} meta={inputMeta ?? <Count text={input} />} divider={false}>
+          <Pane title={inputLabel} meta={inputMeta ?? <Count text={input} />}>
             {inputView ?? (
             <textarea
               aria-label={inputLabel}
@@ -140,8 +146,8 @@ export function TextTool({
                   : undefined
               }
               className={clsx(
-                'min-h-64 w-full flex-1 resize-none bg-sunken px-4 py-3 font-mono text-[13px] leading-relaxed outline-none placeholder:text-mute focus:shadow-[inset_2px_0_0_var(--primary)]',
-                wrapInput && 'break-all',
+                'min-h-0 w-full flex-1 resize-none bg-transparent px-5 py-3 font-mono text-[13px] leading-[22px] outline-none',
+                wrapInput === true && 'break-all',
               )}
             />
             )}
@@ -149,8 +155,7 @@ export function TextTool({
         )}
         <Pane
           title={outputLabel}
-          meta={error ? null : (outputMeta ?? <Count text={outputText} />)}
-          divider={hasInput}
+          meta={error ? null : outputMeta === undefined ? <Count text={outputText} /> : outputMeta}
           action={
             onUseOutput && !empty ? (
               <Button variant="ghost" onClick={onUseOutput} title="Replace the input with this output">
@@ -160,49 +165,47 @@ export function TextTool({
           }
         >
           {error ? (
-            <div className="min-h-64 flex-1 bg-del-bg/40 px-4 py-3 font-mono text-[13px] text-del-ink" role="alert">
+            <div className="mx-5 mt-3 rounded-control bg-del-bg px-3 py-2 font-mono text-[13px] text-del-ink" role="alert">
               {error.line !== undefined && `Line ${error.line}, column ${error.column}: `}
               {error.message}
             </div>
           ) : (
-            <div className="min-h-64 flex-1 overflow-auto">
+            <div className="min-h-0 flex-1 overflow-auto">
               {output ?? (
-                <pre className="m-0 px-4 py-3 font-mono text-[13px] leading-relaxed whitespace-pre select-text">
-                  {outputText || <span className="text-mute">Nothing to show yet.</span>}
+                <pre className="m-0 px-5 py-3 font-mono text-[13px] leading-[22px] whitespace-pre select-text">
+                  {outputText ? (
+                    <Highlighted text={outputText} lang={language} />
+                  ) : (
+                    <span className="text-faint">{hasInput ? 'The result shows up here.' : 'Nothing to show yet.'}</span>
+                  )}
                 </pre>
               )}
             </div>
           )}
         </Pane>
       </div>
-      </div>
     </div>
   )
 
-  return <ToolLayout toolId={toolId} canvas={canvas} left={left} right={right} exports={exports} />
+  return <ToolLayout toolId={toolId} canvas={canvas} bar={bar} left={left} right={right} exports={exports} />
 }
 
 function Pane({
   title,
   meta,
   action,
-  divider,
   children,
 }: {
   title: string
   meta?: ReactNode
   action?: ReactNode
-  divider: boolean
   children: ReactNode
 }) {
   return (
-    <section
-      aria-label={title}
-      className={clsx('flex min-h-0 min-w-0 flex-col', divider && 'border-t border-line @xl:border-t-0 @xl:border-l')}
-    >
-      <div className="flex h-bar shrink-0 items-center gap-3 border-b border-line pr-0.5 pl-4 whitespace-nowrap">
-        <h2 className="m-0 shrink-0 text-[13px] font-semibold">{title}</h2>
-        {meta && <span className="min-w-0 truncate text-[12px] text-mute tabular-nums">{meta}</span>}
+    <section aria-label={title} className="pane flex min-h-0 min-w-0 flex-col overflow-hidden">
+      <div className="flex h-pane shrink-0 items-center gap-3 pr-3 pl-5 whitespace-nowrap">
+        <h2 className="m-0 shrink-0 text-[13px] font-medium">{title}</h2>
+        {meta && <span className="min-w-0 truncate text-[12px] text-faint tabular-nums">{meta}</span>}
         <span className="ml-auto flex shrink-0">{action}</span>
       </div>
       {children}

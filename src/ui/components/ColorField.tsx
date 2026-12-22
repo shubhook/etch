@@ -5,7 +5,7 @@ import { hsvToRgb, rgbToHsv, toHex, tryParseColor, type Rgba } from '../../core/
 import { ENTER, EXIT, TAP, TAP_TRANSITION } from '../motion.ts'
 
 /** Checkerboard behind translucent colors. */
-export const CHECKER = 'repeating-conic-gradient(#d4d4d8 0% 25%, #fafafa 0% 50%) 50% / 8px 8px'
+export const CHECKER = 'repeating-conic-gradient(#1c1c1c 0% 25%, #0e0e0e 0% 50%) 50% / 16px 16px'
 
 /**
  * A color text field with a swatch. The swatch opens an inline picker under
@@ -30,7 +30,7 @@ export function ColorField({
   const parsed = tryParseColor(resolve ? resolve(value) : value)
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex h-control items-center gap-2 rounded-control border border-line bg-sunken pr-3 pl-1 focus-within:border-mute/50 focus-within:bg-panel">
+      <div className="flex h-control items-center gap-2 rounded-control border border-line bg-field pr-3 pl-1 hover:border-line-strong focus-within:border-mute">
         <motion.button
           whileTap={TAP}
           transition={TAP_TRANSITION}
@@ -38,7 +38,7 @@ export function ColorField({
           aria-label={open ? 'Close color picker' : 'Open color picker'}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="relative size-6 shrink-0 overflow-hidden rounded-[6px] border border-black/10"
+          className="relative size-6 shrink-0 overflow-hidden rounded-[6px] border border-white/15"
           style={{ background: CHECKER }}
         >
           <span className="absolute inset-0" style={{ background: parsed ? toHex(parsed) : 'transparent' }} />

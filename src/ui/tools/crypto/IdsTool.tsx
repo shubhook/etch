@@ -7,10 +7,10 @@ import type { ToolProps } from '../types.ts'
 import { optionSection, Stat } from '../text/kit.tsx'
 
 const KIND_INFO = {
-  uuid4: { name: 'UUID v4', glyph: 'v4', hint: 'random' },
-  uuid7: { name: 'UUID v7', glyph: 'v7', hint: 'time-ordered' },
-  nanoid: { name: 'Nano ID', glyph: 'nID' },
-  random: { name: 'Random string', glyph: '***' },
+  uuid4: { name: 'UUID v4', hint: 'random' },
+  uuid7: { name: 'UUID v7', hint: 'time-ordered' },
+  nanoid: { name: 'Nano ID'},
+  random: { name: 'Random string'},
 } as const
 
 function generate(s: IdsState): string[] {
@@ -66,8 +66,8 @@ export function IdsTool({ state, onChange }: ToolProps<'ids'>) {
       output={
         <ol className="m-0 list-none p-0 font-mono text-[13px] leading-relaxed">
           {result.ids.map((id, i) => (
-            <li key={i} className="flex gap-4 border-b border-line px-4 py-1.5 last:border-b-0">
-              <span className="w-8 shrink-0 text-right text-mute tabular-nums select-none">{i + 1}</span>
+            <li key={i} className="flex gap-4 px-5 py-1.5">
+              <span className="w-6 shrink-0 text-right text-faint tabular-nums select-none">{i + 1}</span>
               <span className="min-w-0 break-all select-all">{id}</span>
             </li>
           ))}

@@ -65,6 +65,8 @@ function makeFormatter<L extends Lang>(lang: L) {
     return (
       <TextTool
         toolId={lang}
+      bar
+      language={lang}
         docName={s.name}
         fallbackName={s.mode === 'minify' ? `${lang}.min` : lang}
         extension={info.extension}
@@ -86,7 +88,7 @@ function makeFormatter<L extends Lang>(lang: L) {
             id: 'mode',
             title: 'Mode',
             value: s.mode,
-            options: FORMAT_MODES.map((m) => ({ value: m, name: m === 'format' ? 'Format' : 'Minify', glyph: m === 'format' ? '≡' : '—' })),
+            options: FORMAT_MODES.map((m) => ({ value: m, name: m === 'format' ? 'Format' : 'Minify'})),
             onChange: (v) => set('mode', v),
           }),
         ]}

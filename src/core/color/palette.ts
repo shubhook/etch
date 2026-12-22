@@ -1,6 +1,6 @@
 // Palettes: harmonies, a 50–950 shade scale, image color extraction, and tokens.
 
-import { rng } from '../gen/mock.ts'
+import { rng } from './rng.ts'
 import { gamutMapOklch, rgbToOklab, rgbToOklch, toHex, type Rgba } from './color.ts'
 
 export const HARMONIES = ['complementary', 'analogous', 'triadic', 'split', 'tetradic', 'monochrome'] as const

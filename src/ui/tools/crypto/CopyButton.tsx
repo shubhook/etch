@@ -1,12 +1,14 @@
 import { toast } from 'sonner'
 import { copyTextToClipboard } from '../../../core/export.ts'
-import { Button } from '../../components/controls.tsx'
+import { IconButton } from '../../components/controls.tsx'
+import { Icon } from '../../components/icons.tsx'
 
-/** Small "Copy" button for one value inside an output view, with a success toast. */
-export function CopyButton({ text, label = 'Copy', what }: { text: string; label?: string; what: string }) {
+/** Copies one value inside an output view, with a success toast. */
+export function CopyButton({ text, what }: { text: string; what: string }) {
   return (
-    <Button
-      variant="ghost"
+    <IconButton
+      label={`Copy ${what}`}
+      className="text-faint"
       onClick={() =>
         copyTextToClipboard(text).then(
           () => toast.success(`${what} copied`),
@@ -14,7 +16,7 @@ export function CopyButton({ text, label = 'Copy', what }: { text: string; label
         )
       }
     >
-      {label}
-    </Button>
+      <Icon name="copy" />
+    </IconButton>
   )
 }

@@ -1,5 +1,5 @@
 // The request form shared by the cURL generator and the HTTP client: method
-// list (Presets tab), URL, headers and body (canvas), and Body and Auth
+// list, URL, headers and body (canvas), and Body and Auth
 // sections (right panel).
 
 import clsx from 'clsx'
@@ -44,7 +44,7 @@ export function methodSection(value: HttpMethod, onChange: (m: HttpMethod) => vo
     id: 'method',
     title: 'Method',
     value,
-    options: HTTP_METHODS.map((m) => ({ value: m, name: METHOD_INFO[m], glyph: m })),
+    options: HTTP_METHODS.map((m) => ({ value: m, name: m, hint: METHOD_INFO[m] })),
     onChange,
   })
 }

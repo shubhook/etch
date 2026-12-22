@@ -1,28 +1,29 @@
-import { animateView } from 'motion'
-import { MotionConfig } from 'motion/react'
-import { flushSync } from 'react-dom'
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, MotionConfig } from 'motion/react'
+import { Suspense, useEffect, useState } from 'react'
 import { toast, Toaster } from 'sonner'
 import { DEFAULTS } from '../core/defaults.ts'
 import { copyTextToClipboard } from '../core/export.ts'
 import { saveHistoryIfChanged } from '../core/history.ts'
 import { permalinkUrl, readPermalinkFromLocation, writePermalinkToLocation } from '../core/permalink.ts'
 import type { Permalink, ToolId, ToolStateMap } from '../core/types.ts'
-import { DoodleLayer } from './components/Doodle.tsx'
+import { HistoryDialog } from './components/HistoryDialog.tsx'
 import { ToolSkeleton } from './components/ToolLayout.tsx'
-import { doodleBurst } from './doodle.ts'
 import { Home } from './Home.tsx'
-import { EASE_OUT } from './motion.ts'
 import { ShellContext } from './shell.ts'
-import { useTheme } from './theme.ts'
 import { getTool, shareableState } from './tools/registry.ts'
 
 const HASH_WRITE_DELAY = 250
 
-/** A permalink with the tool's secret fields reset (see ToolDef.transient). */
+/** A permalink without the tool's secrets (see `transient` and `scrub` in the registry). */
 const shareable = (link: Permalink) => ({ tool: link.tool, state: shareableState(link.tool, link.state) }) as Permalink
 
-/** No hash means the tools page; a permalink hash means that tool, with that state. */
+/** Tools whose `input` holds the same format. */
+const SAME_INPUT: ToolId[][] = [
+  ['json', 'jsonts', 'jsonschema'],
+  ['svgo', 'svgpng'],
+]
+
+/** No hash means the home page; a permalink hash means that tool, with that state. */
 type View = 'home' | ToolId
 
 interface AppState {
@@ -36,6 +37,24 @@ function fromLocation(states: ToolStateMap): AppState {
   return { view: link.tool, states: { ...states, [link.tool]: link.state } }
 }
 
+/**
+ * Screenshot images, by the key kept in each browser history entry. They are
+ * too big for the state or a link, so Back and Forward find them here.
+ */
+const images = new Map<number, Blob>()
+let nextImage = 1
+
+/** Stores the image for one browser history entry and returns that entry's state. */
+function imageEntry(image: Blob | null, key = nextImage++) {
+  images.delete(key)
+  if (image) images.set(key, image)
+  // The oldest go first, so a long session doesn't fill the memory.
+  if (images.size > 20) images.delete(images.keys().next().value!)
+  return { image: key }
+}
+
+const currentImageKey = () => (window.history.state as { image?: number } | null)?.image
+
 export default function App() {
   return (
     // Honor the OS reduce-motion setting for every motion component.
@@ -47,52 +66,71 @@ export default function App() {
 
 function Shell() {
   const [{ view, states }, setApp] = useState(() => fromLocation(structuredClone(DEFAULTS)))
-  const [theme, toggleTheme] = useTheme()
+  const [shotImage, setShotImage] = useState<Blob | null>(null)
+  // Goes up when the open document is replaced, so its tool starts afresh.
+  const [opened, setOpened] = useState(0)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const current: Permalink | null = view === 'home' ? null : ({ tool: view, state: states[view] } as Permalink)
 
-  // Navigation pushes a browser history entry so Back returns to the tools page.
-  // The screenshot image: too big for the state or a link, so it's held here
-  // for the session and saved with history entries.
-  const [shotImage, setShotImage] = useState<Blob | null>(null)
-
-  function open(tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) {
-    const next = state ?? states[tool]
-    // Restoring a history entry brings its image back with it.
-    if (tool === 'shot' && state) setShotImage(asset ?? null)
-    setApp((prev) => ({ view: tool, states: { ...prev.states, [tool]: next } }))
-    window.history.pushState(null, '', permalinkUrl({ tool, state: shareableState(tool, next) } as Permalink))
+  /** Writes edits still waiting for the debounce, so Back returns to them. */
+  function flushLink() {
+    if (current) writePermalinkToLocation(shareable(current))
   }
 
-  const goHome = useCallback(() => {
+  function open(tool: ToolId, state?: ToolStateMap[ToolId], asset?: Blob) {
+    flushLink()
+    const next = state ?? states[tool]
+    if (state) setOpened((n) => n + 1)
+    // Restoring a saved screenshot brings its image back with it.
+    const image = tool === 'shot' && state ? (asset ?? null) : shotImage
+    setShotImage(image)
+    setApp((prev) => ({ view: tool, states: { ...prev.states, [tool]: next } }))
+    setHistoryOpen(false)
+    window.history.pushState(tool === 'shot' ? imageEntry(image) : null, '', permalinkUrl(shareable({ tool, state: next } as Permalink)))
+  }
+
+  /** Tabs that read the same kind of text carry it over, so JSON pasted into Format is there in TypeScript. */
+  function openTool(tool: ToolId, preset?: Partial<ToolStateMap[ToolId]>) {
+    if (tool === view && !preset) return
+    const carried = view !== 'home' && view !== tool && SAME_INPUT.some((g) => g.includes(view) && g.includes(tool)) && { input: (states[view] as { input: string }).input }
+    open(tool, preset || carried ? ({ ...states[tool], ...carried, ...preset } as ToolStateMap[ToolId]) : undefined)
+  }
+
+  function goHome() {
+    flushLink()
     setApp((prev) => ({ ...prev, view: 'home' }))
     window.history.pushState(null, '', location.pathname + location.search)
-  }, [])
+  }
+
+  function changeShotImage(image: Blob | null) {
+    setShotImage(image)
+    window.history.replaceState(imageEntry(image, currentImageKey()), '')
+  }
 
   function update<T extends ToolId>(id: T, state: ToolStateMap[T]) {
     setApp((prev) => ({ ...prev, states: { ...prev.states, [id]: state } }))
   }
 
-  // Exports save the open document to history (skipped when nothing changed).
-  const latest = useRef({ link: current, shotImage })
-  useLayoutEffect(() => {
-    latest.current = { link: current, shotImage }
-  })
-  const onExported = useCallback(() => {
-    const { link, shotImage: image } = latest.current
-    if (!link) return
-    doodleBurst()
-    saveHistoryIfChanged(link.tool, shareableState(link.tool, link.state), link.tool === 'shot' ? (image ?? undefined) : undefined).catch((err: unknown) =>
-      toast.error(`Not saved to history: ${err instanceof Error ? err.message : String(err)}`),
-    )
-  }, [])
+  /** Takes the open document now; the returned function saves it to history (skipped when nothing changed). */
+  function beginExport() {
+    if (!current) return () => {}
+    const { tool, state } = shareable(current)
+    const image = tool === 'shot' ? (shotImage ?? undefined) : undefined
+    return () => {
+      saveHistoryIfChanged(tool, state, image).catch((err: unknown) =>
+        toast.error(`Not saved to history: ${err instanceof Error ? err.message : String(err)}`),
+      )
+    }
+  }
 
   function copyLink() {
     if (!current) return
+    const save = beginExport()
     copyTextToClipboard(permalinkUrl(shareable(current))).then(
       () => {
         toast.success('Link copied')
-        onExported()
+        save()
       },
       (err: unknown) => toast.error(err instanceof Error ? err.message : String(err)),
     )
@@ -108,7 +146,14 @@ function Shell() {
 
   // Back/Forward, and links pasted into the address bar of an open tab.
   useEffect(() => {
-    const sync = () => setApp((prev) => fromLocation(prev.states))
+    const sync = () => {
+      setApp((prev) => fromLocation(prev.states))
+      setOpened((n) => n + 1)
+      setHistoryOpen(false)
+      if (readPermalinkFromLocation()?.tool !== 'shot') return
+      const key = currentImageKey()
+      setShotImage((key !== undefined && images.get(key)) || null)
+    }
     window.addEventListener('popstate', sync)
     window.addEventListener('hashchange', sync)
     return () => {
@@ -118,6 +163,10 @@ function Shell() {
   }, [])
 
   const tool = view === 'home' ? null : getTool(view)
+  useEffect(() => {
+    document.title = tool ? `${tool.name} · etch` : 'etch'
+  }, [tool])
+
   const View = tool?.View as
     | React.ComponentType<{
         state: unknown
@@ -130,70 +179,45 @@ function Shell() {
   return (
     <ShellContext.Provider
       value={{
-        dark: theme === 'dark',
-        toggleTheme: (from) => switchTheme(from, toggleTheme),
         copyLink,
-        onExported,
-        toolName: tool?.name ?? '',
+        beginExport,
         docName: tool ? states[tool.id].name : '',
         setDocName: (name) => tool && update(tool.id, { ...states[tool.id], name } as never),
         goHome,
+        openTool,
+        openHistory: () => setHistoryOpen(true),
       }}
     >
-      {tool && View ? (
-        // A tool: two blocks, the canvas and its settings panel. No rail or top bar;
-        // back and the document name float over the canvas.
-        <div className="relative h-full min-w-0">
-          {/* Tool views load on first open; until then the tool's chrome shows around placeholders. */}
-          <Suspense fallback={<ToolSkeleton toolId={tool.id} panel={!tool.noPanel} />}>
-            <View
-              key={view}
-              state={states[tool.id]}
-              onChange={(s) => update(tool.id, s as never)}
-              asset={tool.id === 'shot' ? shotImage : undefined}
-              onAssetChange={tool.id === 'shot' ? setShotImage : undefined}
-            />
-          </Suspense>
-        </div>
-      ) : (
-        // The tools page draws its own full-width header.
-        <Home states={states} onOpen={open} dark={theme === 'dark'} onToggleTheme={(from) => switchTheme(from, toggleTheme)} />
-      )}
-      <DoodleLayer />
+      <div className="h-full">
+          {tool && View ? (
+            // Tool views load on first open; until then the tool's own top bar shows.
+            <Suspense fallback={<ToolSkeleton toolId={tool.id} />}>
+              <View
+                key={`${view} ${opened}`}
+                state={states[tool.id]}
+                onChange={(s) => update(tool.id, s as never)}
+                asset={tool.id === 'shot' ? shotImage : undefined}
+                onAssetChange={tool.id === 'shot' ? changeShotImage : undefined}
+              />
+            </Suspense>
+          ) : (
+            <Home />
+          )}
+      </div>
+
+      <AnimatePresence>
+        {historyOpen && <HistoryDialog onOpen={open} onClose={() => setHistoryOpen(false)} />}
+      </AnimatePresence>
       <Toaster
-        theme={theme}
+        theme="dark"
         position="bottom-right"
         offset={16}
         // Sonner's own success/error/warning/info colors; only shape and type are ours.
         richColors
         toastOptions={{
-          style: {
-            borderRadius: 12,
-            boxShadow: 'var(--frame-shadow)',
-            fontSize: 13,
-            fontFamily: 'var(--font-sans)',
-          },
+          style: { borderRadius: 10, boxShadow: 'var(--pop-shadow)', fontSize: 13, fontFamily: 'var(--font-sans)' },
         }}
       />
     </ShellContext.Provider>
   )
-}
-
-/**
- * Theme switch as a spread: the new theme is revealed by a circle growing from
- * the toggle until it covers the window (Motion drives the browser's
- * view transition). The old theme stays fully opaque underneath, so nothing
- * dissolves. Falls back to an instant switch without View Transitions or with
- * reduced motion.
- */
-function switchTheme(button: HTMLElement, toggle: () => void) {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduce || typeof document.startViewTransition !== 'function') return toggle()
-  const r = button.getBoundingClientRect()
-  const x = r.left + r.width / 2
-  const y = r.top + r.height / 2
-  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
-  animateView(() => flushSync(toggle))
-    .new({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] }, { duration: 0.5, ease: EASE_OUT })
-    .old({ opacity: [1, 1] }, { duration: 0.5 })
 }

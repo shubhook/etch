@@ -8,15 +8,14 @@ import { Readout, Row, Toggle } from '../../components/controls.tsx'
 import type { ExportAction } from '../../components/ExportMenu.tsx'
 import type { PanelSection } from '../../components/SettingsPanel.tsx'
 import { ToolLayout } from '../../components/ToolLayout.tsx'
-import { OVERLAY_CLEARANCE } from '../../shell.ts'
 import { optionSection } from '../text/kit.tsx'
 import type { ToolProps } from '../types.ts'
 import { bytesBlob, drawIcon, DropHint, dropHandlers, glyphSections, hexOf, iconContent, pngBytes, renderIconFiles, sourceSection, SvgImg, useIconSource } from './kit.tsx'
 
 const MASK_INFO = {
-  squircle: { name: 'iOS', glyph: '▢', radius: '22.5%' },
-  circle: { name: 'Android round', glyph: '○', radius: '50%' },
-  square: { name: 'Square', glyph: '□', radius: '0' },
+  squircle: { name: 'iOS', radius: '22.5%' },
+  circle: { name: 'Android round', radius: '50%' },
+  square: { name: 'Square', radius: '0' },
 } as const
 
 /** App Icon Generator: one square icon, exported in the sizes iOS, Android and the web ask for. */
@@ -55,10 +54,10 @@ export function AppIconTool({ state, onChange }: ToolProps<'appicon'>) {
   ]
 
   const canvas = (
-    <div className="flex min-h-full flex-col items-center justify-center gap-10 px-6 py-12" style={{ paddingTop: OVERLAY_CLEARANCE }} {...(state.source === 'image' ? dropHandlers(src) : {})}>
+    <div className="flex min-h-full flex-col items-center justify-center gap-10 px-6 py-12" {...(state.source === 'image' ? dropHandlers(src) : {})}>
       {content ? (
         <>
-          <SvgImg svg={draw(256, 'square')} alt="App icon" className="size-64 shadow-frame" style={{ borderRadius: MASK_INFO[state.mask].radius }} />
+          <SvgImg svg={draw(256, 'square')} alt="App icon" className="size-64" style={{ borderRadius: MASK_INFO[state.mask].radius }} />
           <div className="flex flex-wrap items-end justify-center gap-8">
             {previews.map((p) => (
               <figure key={p.label} className="m-0 flex flex-col items-center gap-2">
@@ -80,7 +79,7 @@ export function AppIconTool({ state, onChange }: ToolProps<'appicon'>) {
       id: 'mask',
       title: 'Preview mask',
       value: state.mask,
-      options: APP_ICON_MASKS.map((m) => ({ value: m, name: MASK_INFO[m].name, glyph: MASK_INFO[m].glyph })),
+      options: APP_ICON_MASKS.map((m) => ({ value: m, name: MASK_INFO[m].name})),
       onChange: (v) => set('mask', v),
     }),
   ]

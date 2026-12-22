@@ -8,7 +8,6 @@ import { Row, SwatchList, TextInput } from '../../components/controls.tsx'
 import type { ExportAction } from '../../components/ExportMenu.tsx'
 import type { PanelSection } from '../../components/SettingsPanel.tsx'
 import { ToolLayout } from '../../components/ToolLayout.tsx'
-import { OVERLAY_CLEARANCE } from '../../shell.ts'
 import { CHECKER } from '../../components/ColorField.tsx'
 import type { ToolProps } from '../types.ts'
 import { bytesBlob, drawIcon, DropHint, dropHandlers, glyphSections, hexOf, icoBytes, iconContent, renderIconFiles, sourceSection, SvgImg, useIconSource } from './kit.tsx'
@@ -54,10 +53,10 @@ export function FaviconTool({ state, onChange }: ToolProps<'favicon'>) {
   ]
 
   const canvas = (
-    <div className="flex min-h-full flex-col items-center justify-center gap-8 px-6 py-12" style={{ paddingTop: OVERLAY_CLEARANCE }} {...(state.source === 'image' ? dropHandlers(src) : {})}>
+    <div className="flex min-h-full flex-col items-center justify-center gap-8 px-6 py-12" {...(state.source === 'image' ? dropHandlers(src) : {})}>
       {content ? (
         <>
-          <div className="flex size-64 items-center justify-center rounded-frame border border-line shadow-frame" style={{ background: CHECKER }}>
+          <div className="flex size-64 items-center justify-center rounded-frame border border-line" style={{ background: CHECKER }}>
             <SvgImg svg={draw(192)} alt="Favicon" className="size-48" />
           </div>
           <div className="flex items-end gap-6">
@@ -121,7 +120,7 @@ export function FaviconTool({ state, onChange }: ToolProps<'favicon'>) {
       title: 'HTML',
       controls: 0,
       content: (
-        <pre className="m-0 overflow-x-auto rounded-control bg-sunken px-3 py-2 font-mono text-[12px] leading-relaxed select-text">{html}</pre>
+        <pre className="m-0 overflow-x-auto rounded-control bg-field px-3 py-2 font-mono text-[12px] leading-relaxed select-text">{html}</pre>
       ),
     },
   ]
@@ -131,13 +130,13 @@ export function FaviconTool({ state, onChange }: ToolProps<'favicon'>) {
 
 function ShapeSwatch({ shape }: { shape: IconShape }) {
   const radius = { none: 4, square: 0, rounded: 4, circle: 8 }[shape]
-  return <span className={`size-4 shrink-0 border ${shape === 'none' ? 'border-dashed border-mute' : 'border-black/10 bg-ink'}`} style={{ borderRadius: radius }} />
+  return <span className={`size-4 shrink-0 border ${shape === 'none' ? 'border-dashed border-mute' : 'border-white/15 bg-ink'}`} style={{ borderRadius: radius }} />
 }
 
 /** A browser tab with the 16px icon, to judge it where it'll be seen. */
 function Tab({ icon, title }: { icon: string; title: string }) {
   return (
-    <div className="flex h-10 w-64 items-center gap-2 rounded-t-[12px] border border-b-0 border-line bg-panel px-3 shadow-frame">
+    <div className="flex h-10 w-64 items-center gap-2 rounded-t-[12px] border border-b-0 border-line bg-field px-3">
       <SvgImg svg={icon} className="size-4 shrink-0" />
       <span className="min-w-0 flex-1 truncate text-[12px]">{title}</span>
       <span className="text-[12px] text-mute">×</span>

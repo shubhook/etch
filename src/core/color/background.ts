@@ -1,8 +1,4 @@
-// CSS backgrounds: gradients (linear, radial, conic, mesh) and repeating
-// patterns (dots, grid, stripes, checkers, zigzag, noise). Each builder returns
-// the background layers, so the UI can render them and print the CSS.
-
-import { rng } from '../gen/mock.ts'
+import { rng } from './rng.ts'
 
 export interface Background {
   color: string
@@ -81,63 +77,5 @@ export function gradient(g: GradientInput): Background {
       const layers = colors.slice(1).map((c, i) => `radial-gradient(at ${points[i].x}% ${points[i].y}%, ${c} 0px, transparent 50%)`)
       return { color: first, image: layers.join(',\n    ') || 'none' }
     }
-  }
-}
-
-// ---- patterns ----
-
-export const PATTERN_KINDS = ['dots', 'grid', 'lines', 'diagonal', 'checker', 'zigzag', 'noise'] as const
-export type PatternKind = (typeof PATTERN_KINDS)[number]
-
-export interface PatternInput {
-  kind: PatternKind
-  fg: string
-  bg: string
-  /** Tile size in px. */
-  size: number
-  /** Dot radius or line width in px. */
-  thickness: number
-  /** Noise only: 0..100. */
-  opacity: number
-  /** Noise only: grain size, 1 (fine) to 10 (coarse). */
-  grain: number
-}
-
-/** An SVG turbulence tile as a data URI, for grain and paper textures. */
-export function noiseSvg(size: number, opacity: number, grain: number): string {
-  const freq = (1.2 - grain * 0.1).toFixed(2)
-  return `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(#n)' opacity='${(opacity / 100).toFixed(2)}'/></svg>`
-}
-
-const svgUri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}")`
-
-export function pattern(p: PatternInput): Background {
-  const { fg, bg, size: s, thickness: t } = p
-  switch (p.kind) {
-    case 'dots':
-      return { color: bg, image: `radial-gradient(circle, ${fg} ${t}px, transparent ${t + 0.5}px)`, size: `${s}px ${s}px` }
-    case 'grid':
-      return {
-        color: bg,
-        image: `linear-gradient(to right, ${fg} ${t}px, transparent ${t}px), linear-gradient(to bottom, ${fg} ${t}px, transparent ${t}px)`,
-        size: `${s}px ${s}px`,
-      }
-    case 'lines':
-      return { color: bg, image: `repeating-linear-gradient(0deg, ${fg} 0 ${t}px, transparent ${t}px ${s}px)` }
-    case 'diagonal':
-      return { color: bg, image: `repeating-linear-gradient(45deg, ${fg} 0 ${t}px, transparent ${t}px ${s}px)` }
-    case 'checker':
-      return { color: bg, image: `repeating-conic-gradient(${fg} 0% 25%, transparent 0% 50%)`, size: `${s}px ${s}px` }
-    case 'zigzag': {
-      const h = s / 2
-      return {
-        color: bg,
-        image: [135, 225, 315, 45].map((a) => `linear-gradient(${a}deg, ${fg} 25%, transparent 25%)`).join(', '),
-        size: `${s}px ${s}px`,
-        position: `-${h}px 0, -${h}px 0, 0 0, 0 0`,
-      }
-    }
-    case 'noise':
-      return { color: bg, image: svgUri(noiseSvg(Math.max(64, s * 4), p.opacity, p.grain)) }
   }
 }

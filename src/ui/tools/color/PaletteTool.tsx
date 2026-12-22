@@ -41,7 +41,7 @@ export function PaletteTool({ state, onChange }: ToolProps<'palette'>) {
       output={
         <>
           <PreviewHeading meta="click a color to copy it">Harmony</PreviewHeading>
-          <div className="flex h-32 gap-1 p-4">
+          <div className="flex h-32 gap-1 p-5">
             {colors.map((c, i) => (
               <div key={i} className="flex min-w-0 flex-1 flex-col gap-1">
                 <Chip color={c} className="min-h-0 flex-1 rounded-float" />
@@ -50,7 +50,7 @@ export function PaletteTool({ state, onChange }: ToolProps<'palette'>) {
             ))}
           </div>
           <PreviewHeading meta="contrast on white">Shades</PreviewHeading>
-          <div className="flex flex-col gap-px p-4">
+          <div className="flex flex-col gap-px p-5">
             {shades.map((s) => (
               <div key={s.step} className="flex h-bar items-center gap-3 rounded-[6px] px-3 font-mono text-[12px]" style={{ background: toHex(s.color), color: inkOn(s.color) }}>
                 <span className="w-10">{s.step}</span>
@@ -68,7 +68,7 @@ export function PaletteTool({ state, onChange }: ToolProps<'palette'>) {
           id: 'harmony',
           title: 'Harmony',
           value: state.harmony,
-          options: HARMONY_IDS.map((h) => ({ value: h, name: HARMONY_INFO[h].name, glyph: String(HARMONY_INFO[h].offsets.length) })),
+          options: HARMONY_IDS.map((h) => ({ value: h, name: HARMONY_INFO[h].name})),
           onChange: (v) => set('harmony', v),
         }),
       ]}

@@ -3,104 +3,68 @@
 @import '@fontsource-variable/inter/opsz.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
-
 /* ---- tokens ---- */
 
-/* Three surfaces: the app background (top bar sits on it), the canvas
-   container, and the floating panels. */
+/* etch is dark only. The page is pure black, and what you make sits right on
+   it. Text and settings sit on panes one step lighter (see .pane below).
+   Color comes from what you make, not from the app. */
 :root {
-  color-scheme: light;
-  --app: #f7f7f6;
-  --canvas: #ececea;
-  --panel: #ffffff;
-  --sunken: #f4f4f3;
-  --fill: #e2e2df;
-  --line: #e3e3e0;
-  --ink: #18181a;
-  --mute: #6a6a66;
-  --on-ink: #ffffff;
-  --primary: #2b2b2f;
-  --primary-hover: #3a3a3f;
-  --on-primary: #ffffff;
-  --scrim: rgb(24 24 26 / 0.28);
-  --panel-shadow: 0 2px 4px rgb(0 0 0 / 0.04);
-  /* Raised buttons: a top highlight inside, a 1px drop below. */
-  --raise-primary: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.24);
-  --raise: inset 0 -1px 0 rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.06);
-  --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 28px -12px rgb(0 0 0 / 0.22);
-  /* Lifted card: a longer, softer shadow so the card reads as raised off the page. */
-  --lift-shadow: 0 2px 4px rgb(0 0 0 / 0.04), 0 16px 32px -16px rgb(0 0 0 / 0.24);
-  --add-bg: #e6f4ea;
-  --add-ink: #146c2e;
-  --del-bg: #fbe9e7;
-  --del-ink: #b3261e;
-  --warn: #9a5b00;
-  /* Tools page glass: two soft glows behind translucent cards with a bright top edge. */
-  --glow-a: rgb(255 255 255 / 0.9);
-  --glow-b: rgb(214 210 200 / 0.55);
-  --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.48));
-  --glass-line: rgb(0 0 0 / 0.06);
-  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.35);
-  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 8px 20px -14px rgb(0 0 0 / 0.1);
-  --chip-bg: rgb(255 255 255 / 0.7);
-  --chip-line: rgb(0 0 0 / 0.07);
-  --hush: rgb(0 0 0 / 0.04);
-  /* Loading placeholders: the block color and the band of light that sweeps across it. */
-  --skeleton: #e4e4e1;
-  --skeleton-shine: #f6f6f4;
-}
-
-:root[data-theme='dark'] {
   color-scheme: dark;
-  --app: #0f0f11;
-  --canvas: #161619;
-  --panel: #1c1c1f;
-  --sunken: #242428;
-  --fill: #34343a;
-  --skeleton: #29292e;
-  --skeleton-shine: #404048;
-  --line: #2c2c31;
-  --ink: #ececee;
-  --mute: #8f8f96;
-  --on-ink: #111113;
-  --primary: #dcdce0;
-  --primary-hover: #ececee;
-  --on-primary: #111113;
-  --scrim: rgb(0 0 0 / 0.5);
-  --panel-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
-  --raise-primary: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 1px 2px rgb(0 0 0 / 0.5);
-  --raise: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.4);
-  --frame-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -12px rgb(0 0 0 / 0.7);
-  --lift-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 32px -16px rgb(0 0 0 / 0.8);
-  --add-bg: #12301c;
-  --add-ink: #7ddc96;
-  --del-bg: #3a1714;
-  --del-ink: #ff9a8f;
-  --warn: #e8b04b;
-  --glow-a: rgb(130 130 142 / 0.3);
-  --glow-b: rgb(160 136 116 / 0.16);
-  --glass-bg: linear-gradient(180deg, rgb(255 255 255 / 0.065), rgb(255 255 255 / 0.02));
-  --glass-line: rgb(255 255 255 / 0.07);
-  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.12);
-  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.6);
-  --chip-bg: rgb(255 255 255 / 0.06);
-  --chip-line: rgb(255 255 255 / 0.09);
-  --hush: rgb(255 255 255 / 0.04);
+  --app: #000000;
+  /* Resting fill of fields, chips and tracks. */
+  --field: #121212;
+  /* Hover and selection. */
+  --hover: #1c1c1c;
+  /* Filled part of a slider, switched-off tracks. */
+  --fill: #2e2e2e;
+  /* Menus and dialogs, the only things that float. */
+  --pop: #0e0e0e;
+  --line: #222222;
+  --line-strong: #383838;
+  --ink: #f4f4f4;
+  --mute: #a3a3a3;
+  /* Hints and placeholders: 4.7:1 on --field. */
+  --faint: #828282;
+  --primary: #f2f2f2;
+  --primary-hover: #ffffff;
+  --on-primary: #0a0a0a;
+  --scrim: rgb(0 0 0 / 0.7);
+  --pop-shadow: 0 16px 48px rgb(0 0 0 / 0.8);
+  --add-bg: #0b2415;
+  --add-ink: #78dca0;
+  --del-bg: #2e1010;
+  --del-ink: #ff9292;
+  --warn: #e8cf80;
+  /* Syntax colors for code shown by the app itself. */
+  --syn-key: #9cc7ff;
+  --syn-string: #a5dcb4;
+  --syn-number: #f0b991;
+  --syn-word: #d3b6f2;
+  --code-foreground: var(--ink);
+  --code-token-keyword: var(--syn-word);
+  --code-token-constant: var(--syn-number);
+  --code-token-string: var(--syn-string);
+  --code-token-string-expression: var(--syn-string);
+  --code-token-comment: var(--faint);
+  --code-token-parameter: var(--ink);
+  --code-token-function: var(--syn-key);
+  --code-token-punctuation: var(--mute);
+  --code-token-link: var(--syn-key);
 }
 
 @theme inline {
   --color-app: var(--app);
-  --color-canvas: var(--canvas);
-  --color-panel: var(--panel);
-  --color-sunken: var(--sunken);
+  --color-field: var(--field);
+  --color-hover: var(--hover);
   --color-fill: var(--fill);
+  --color-pop: var(--pop);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
   --color-mute: var(--mute);
-  /* One accent across the app: the primary ink. Selection, focus, checkboxes and primary buttons all use it. */
+  --color-faint: var(--faint);
+  /* One accent across the app: the light ink. */
   --color-accent: var(--primary);
-  --color-on-ink: var(--on-ink);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
@@ -110,52 +74,35 @@
   --color-del-bg: var(--del-bg);
   --color-del-ink: var(--del-ink);
   --color-warn: var(--warn);
-  --color-glass-line: var(--glass-line);
-  --color-chip: var(--chip-bg);
-  --color-chip-line: var(--chip-line);
-  --color-hush: var(--hush);
-  /* Control heights (2px grid). Every button, field, select, slider and
-     segmented group is `h-control` (32px, the cap); anything nested inside a
-     control (segmented options, swatches, icon buttons inside a field) is
-     `h-inner` (28px). Main tool inputs, floating bars and pane headers are
-     `h-bar` (36px); side panel headers and the rail width are `header` (44px). */
+  --color-syn-key: var(--syn-key);
+  --color-syn-string: var(--syn-string);
+  --color-syn-number: var(--syn-number);
+  --color-syn-word: var(--syn-word);
+  /* Heights (2px grid). Every button, field, select and slider is `h-control`
+     (32px, the cap); anything nested inside one is `h-inner` (28px). Main tool
+     inputs are `h-bar` (36px), pane headers `h-pane` (40px). The top bar is `h-header`. */
   --spacing-control: 32px;
   --spacing-inner: 28px;
   --spacing-bar: 36px;
-  --spacing-header: 44px;
-  /* Radius scale, multiples of 2: 20 / 16 / 12 / 10 / 8 / 6 / 4. Anything nested
-     inside a rounded container is proportionally a little rounder than it
-     (radius about a third of the element's height), which reads nicer than
-     strict concentric corners. */
-  /* Panels, canvas, bento cards (20 / 200+px tall). */
-  --radius-shell: 20px;
-  /* Top pills, back button, preset chips, bento previews (16 / ~44px). */
-  --radius-pill: 16px;
-  /* Menus, toasts, zoom bar, reopen pills, list rows (12 / 36-44px). */
-  --radius-float: 12px;
-  /* Buttons, fields, selects, sliders, segmented groups (10 / 32px). */
-  --radius-control: 10px;
-  /* Anything nested inside a control: segmented options, swatches (8 / 28px). */
-  --radius-inner: 8px;
-  /* Small insets: chip preview bars (8 / 24px). */
-  --radius-small: 8px;
-  /* The output frame shown on the canvas. */
-  --radius-frame: 8px;
-  --shadow-panel: var(--panel-shadow);
-  --shadow-frame: var(--frame-shadow);
-  --shadow-lift: var(--lift-shadow);
+  --spacing-pane: 40px;
+  --spacing-header: 56px;
+  /* Radius scale: panes, then what sits in them. */
+  --radius-pane: 14px;
+  --radius-card: 10px;
+  --radius-float: 10px;
+  --radius-control: 8px;
+  --radius-inner: 6px;
+  --radius-frame: 6px;
+  --shadow-pop: var(--pop-shadow);
   --font-mark: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* ---- base ---- */
 
 /* In a layer so Tailwind utilities (text-*, font-*) can override these. */
 @layer base {
-
   html,
   body,
   #root {
@@ -176,8 +123,7 @@
     margin: 0;
     background: var(--app);
     color: var(--ink);
-    font: 14px/20px var(--font-sans);
-    /* Inter: open digits and a single-storey a read better at 13–14px UI sizes. */
+    font: 13px/20px var(--font-sans);
     font-feature-settings: 'cv01', 'cv11';
     letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
@@ -193,14 +139,31 @@
     color: inherit;
   }
 
-  /* Hover color fades stay in CSS so they follow the theme's color variables.
-     Movement (press, slides, size changes) is all Motion. */
-  button {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::placeholder {
+    color: var(--faint);
+    opacity: 1;
+  }
+
+  ::selection {
+    background: #3d3d3d;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #333 transparent;
+  }
+
+  /* Hover color fades stay in CSS. Movement is all Motion. */
+  button,
+  a {
     transition:
       background-color 120ms ease,
       color 120ms ease,
-      border-color 120ms ease,
-      box-shadow 120ms ease;
+      border-color 120ms ease;
   }
 
   :focus-visible {
@@ -211,6 +174,40 @@
   input[type='range'],
   input[type='checkbox'] {
     accent-color: var(--primary);
+  }
+}
+
+/* A raised area of the page. Everything inside takes the lighter tokens, so
+   fields and hovers stay visible on it. */
+.pane {
+  --app: #0d0d0d;
+  --field: #181818;
+  --hover: #232323;
+  --fill: #383838;
+  --line: #202020;
+  --line-strong: #3d3d3d;
+  background: var(--app);
+  border-radius: var(--radius-pane);
+}
+
+/* A tool's few controls laid out in one row under the top bar, instead of a
+   settings panel. Panel rows drop their fixed label column and full width. */
+.control-bar {
+  [data-row] {
+    display: flex;
+  }
+  [data-row] > * {
+    width: auto;
+  }
+  [data-toggle] {
+    width: auto;
+    gap: 10px;
+  }
+  [data-slider] {
+    width: 200px;
+  }
+  p {
+    display: none;
   }
 }
 
@@ -257,7 +254,7 @@
 .code-editor textarea::placeholder {
   color: var(--code-fg);
   -webkit-text-fill-color: var(--code-fg);
-  opacity: 0.4;
+  opacity: 0.6;
 }
 
 .code-editor textarea {
@@ -289,33 +286,13 @@
   margin-right: calc(12px * var(--ln));
   text-align: right;
   vertical-align: top;
-  opacity: calc(0.35 * var(--ln));
+  opacity: calc(0.55 * var(--ln));
   transform: translateX(calc(-8px * (1 - var(--ln))));
 }
 
 .code-editor textarea {
   padding-left: calc((var(--ln-width, 2ch) + 12px) * var(--ln));
 }
-
-
-/* ---- motion: every movement is Motion (src/ui/motion.ts); CSS keeps only color fades ---- */
-
-/* Slightly raised buttons. The lift drops away while pressed. */
-.raised-primary {
-  box-shadow: var(--raise-primary);
-}
-
-.raised {
-  box-shadow: var(--raise);
-}
-
-.raised-primary:active:not(:disabled),
-.raised:active:not(:disabled) {
-  box-shadow: none;
-}
-
-
-
 
 
 /* Touch: buttons keep their compact 32px look but get a 44px hit area from an
@@ -339,36 +316,12 @@
   }
 }
 
-/* Highlighted code inside the small bento preview. */
-.code-preview pre,
-.code-preview code {
-  margin: 0;
-  background: transparent !important;
-  font: 10px/16px var(--font-mono);
-  letter-spacing: 0;
-  font-variant-ligatures: none;
-  white-space: pre;
-}
-
 /* Transparency checkerboard: shown behind a "None" backdrop on the canvas and
    in its swatch. Never part of the exported image. */
 .checker {
-  background-color: #ffffff;
-  background-image: conic-gradient(#e6e6e3 25%, transparent 0 50%, #e6e6e3 0 75%, transparent 0);
+  background-color: #1c1c1c;
+  background-image: conic-gradient(#121212 25%, transparent 0 50%, #121212 0 75%, transparent 0);
   background-size: 16px 16px;
-}
-
-:root[data-theme='dark'] .checker {
-  background-color: #2a2a2e;
-  background-image: conic-gradient(#1f1f22 25%, transparent 0 50%, #1f1f22 0 75%, transparent 0);
-}
-
-/* Theme spread: Motion animates the new snapshot's clip-path; turn off the
-   browser's default crossfade so the old theme doesn't fade out. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
 }
 
 /* ---- wordmark ---- */
@@ -385,37 +338,14 @@
   mask: linear-gradient(#000 0 0) exclude, var(--groove) 0 0 / 100% 100% no-repeat;
 }
 
-/* ---- tools page glass ---- */
-
-.home-backdrop {
-  background:
-    radial-gradient(900px 600px at 18% -10%, var(--glow-a), transparent 70%),
-    radial-gradient(700px 500px at 70% 110%, var(--glow-b), transparent 70%),
-    var(--app);
-}
-
-.glass {
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-line);
-  box-shadow: var(--glass-edge), var(--glass-shadow);
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-}
-
-.glass-chip {
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-line);
-  box-shadow: var(--glass-edge);
-}
-
 /* Loading placeholder: a grey block with a band of light sweeping left to
    right, as on YouTube. The band is sized and positioned against the
    viewport (fixed attachment), so every block on screen shimmers as one
    sweep; where a transform or the browser ignores that, each block still
    gets its own sweep. Reduced motion: still blocks. */
 .skeleton {
-  background-color: var(--skeleton);
-  background-image: linear-gradient(100deg, transparent 35%, var(--skeleton-shine) 50%, transparent 65%);
+  background-color: #161616;
+  background-image: linear-gradient(100deg, transparent 35%, #2c2c2c 50%, transparent 65%);
   background-size: 200vw 100%;
   background-repeat: no-repeat;
   background-attachment: fixed;
@@ -435,17 +365,4 @@
   .skeleton {
     animation: none;
   }
-}
-
-/* Code too long for a preview window fades out at the right edge instead of
-   being cut mid-token. Short lines never reach the fade. */
-.fade-right {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
-}
-
-/* A bento preview fades out toward the card's label at the bottom. */
-.preview-fade {
-  -webkit-mask-image: linear-gradient(180deg, #000 30%, rgb(0 0 0 / 0.35) 72%, transparent 92%);
-  mask-image: linear-gradient(180deg, #000 30%, rgb(0 0 0 / 0.35) 72%, transparent 92%);
 }

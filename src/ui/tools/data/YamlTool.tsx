@@ -8,9 +8,9 @@ import { optionSection } from '../text/kit.tsx'
 import { Status } from './kit.tsx'
 
 const MODE_INFO = {
-  format: { name: 'Format YAML', glyph: 'yml', out: 'Formatted', ext: 'yaml', mime: 'application/yaml', placeholder: 'Paste YAML' },
-  tojson: { name: 'YAML to JSON', glyph: '→{}', out: 'JSON', ext: 'json', mime: 'application/json', placeholder: 'Paste YAML' },
-  fromjson: { name: 'JSON to YAML', glyph: '{}→', out: 'YAML', ext: 'yaml', mime: 'application/yaml', placeholder: 'Paste JSON' },
+  format: { name: 'Format YAML', out: 'Formatted', ext: 'yaml', mime: 'application/yaml', placeholder: 'Paste YAML' },
+  tojson: { name: 'YAML to JSON', out: 'JSON', ext: 'json', mime: 'application/json', placeholder: 'Paste YAML' },
+  fromjson: { name: 'JSON to YAML', out: 'YAML', ext: 'yaml', mime: 'application/yaml', placeholder: 'Paste JSON' },
 } as const
 
 /** YAML formatter and YAML ↔ JSON converter. Comments and anchors survive formatting. */
@@ -28,6 +28,8 @@ export function YamlTool({ state, onChange }: ToolProps<'yaml'>) {
   return (
     <TextTool
       toolId="yaml"
+      bar
+      language={state.mode === 'tojson' ? 'json' : 'yaml'}
       docName={state.name}
       fallbackName={state.mode === 'tojson' ? 'data' : 'config'}
       extension={info.ext}
@@ -46,7 +48,7 @@ export function YamlTool({ state, onChange }: ToolProps<'yaml'>) {
           id: 'mode',
           title: 'Mode',
           value: state.mode,
-          options: YAML_MODES.map((m) => ({ value: m, name: MODE_INFO[m].name, glyph: MODE_INFO[m].glyph })),
+          options: YAML_MODES.map((m) => ({ value: m, name: MODE_INFO[m].name})),
           onChange: (v) => set('mode', v),
         }),
       ]}

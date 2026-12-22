@@ -21,7 +21,7 @@ export function Chip({ color, label, className, style }: { color: Rgba; label?: 
       className={`relative cursor-copy overflow-hidden ${className ?? ''}`}
       style={{ background: CHECKER, ...style }}
     >
-      <span className="absolute inset-0" style={{ background: hex }} />
+      <span className="absolute inset-0 rounded-[inherit] ring-1 ring-white/10 ring-inset" style={{ background: hex }} />
     </button>
   )
 }

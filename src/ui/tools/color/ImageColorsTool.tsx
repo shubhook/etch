@@ -4,6 +4,7 @@ import { downloadBlob } from '../../../core/export.ts'
 import { extractPalette, paletteTokens } from '../../../core/color/palette.ts'
 import { exportBaseName, IMAGE_COLOR_MODES, PALETTE_FORMAT_IDS, VISION_IDS, type ImageColorsState } from '../../../core/types.ts'
 import { Button, Row, Select, Slider } from '../../components/controls.tsx'
+import { DropTarget } from '../../components/DropTarget.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
 import { CodeSection, PreviewHeading } from '../design/kit.tsx'
@@ -12,8 +13,8 @@ import { ValueRows } from '../net/ValueRows.tsx'
 import { Chip } from './kit.tsx'
 
 const MODE_INFO = {
-  palette: { name: 'Palette and picker', glyph: '●●●' },
-  simulate: { name: 'Color vision', glyph: 'eye' },
+  palette: { name: 'Palette and picker'},
+  simulate: { name: 'Color vision'},
 } as const
 
 const FORMAT_LABEL = { css: 'CSS variables', tailwind: 'Tailwind v4 @theme', scss: 'Sass variables', json: 'JSON' } as const
@@ -106,17 +107,17 @@ export function ImageColorsTool({ state, onChange }: ToolProps<'imagecolors'>) {
   }
 
   const drop = (
-    <div
-      className="flex min-h-64 flex-1 flex-col items-center justify-center gap-3 bg-sunken p-4 text-center text-[13px] text-mute"
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault()
-        open(e.dataTransfer.files[0])
-      }}
-      onPaste={(e) => open([...e.clipboardData.files][0])}
+    <DropTarget
+      tool="color"
+      accept="image/*"
+      onFiles={(files) => open(files[0])}
+      title="Drop an image here"
+      hint={error ?? 'Or paste one. It stays in this tab and is never uploaded.'}
+      empty={!image}
+      pickerRef={fileInput}
     >
-      {image ? (
-        <>
+      {image && (
+        <div className="flex h-full flex-col items-center justify-center gap-3 overflow-auto px-5 py-3 text-center text-[13px] text-mute">
           <svg className="absolute size-0" aria-hidden="true">
             {matrix && (
               <filter id={filterId}>
@@ -135,22 +136,11 @@ export function ImageColorsTool({ state, onChange }: ToolProps<'imagecolors'>) {
             {image.name} · {image.width} × {image.height}
             {state.mode === 'palette' && ' · click to pick a color'}
           </span>
-        </>
-      ) : (
-        <span>{error ?? 'Drop, paste or choose an image. It stays in this tab and is never uploaded.'}</span>
+          {error && <span className="text-del-ink">{error}</span>}
+          <Button onClick={() => fileInput.current?.click()}>Choose another</Button>
+        </div>
       )}
-      <Button onClick={() => fileInput.current?.click()}>{image ? 'Choose another' : 'Choose image'}</Button>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          open(e.target.files?.[0])
-          e.target.value = ''
-        }}
-      />
-    </div>
+    </DropTarget>
   )
 
   return (
@@ -161,14 +151,14 @@ export function ImageColorsTool({ state, onChange }: ToolProps<'imagecolors'>) {
       extension="css"
       inputView={drop}
       inputLabel="Image"
-      outputLabel={state.mode === 'palette' ? `${palette.length} colors` : VISION_INFO[state.vision].name}
+      outputLabel={state.mode === 'palette' ? (image ? `${palette.length} colors` : 'Palette') : VISION_INFO[state.vision].name}
       outputMeta={state.mode === 'simulate' ? VISION_INFO[state.vision].note : null}
-      outputText={state.mode === 'palette' ? code : ''}
+      outputText={image && state.mode === 'palette' ? code : ''}
       output={
         state.mode === 'palette' ? (
           image ? (
             <>
-              <div className="flex h-28 gap-1 p-4">
+              <div className="flex h-28 gap-1 p-5">
                 {palette.map((p, i) => (
                   <div key={i} className="flex min-w-0 flex-col gap-1" style={{ flex: Math.max(p.share, 0.06) }}>
                     <Chip color={p.color} className="min-h-0 flex-1 rounded-float" />
@@ -179,7 +169,7 @@ export function ImageColorsTool({ state, onChange }: ToolProps<'imagecolors'>) {
               {picked && (
                 <>
                   <PreviewHeading meta="from the image">Picked color</PreviewHeading>
-                  <div className="flex gap-3 px-4 pt-3">
+                  <div className="flex gap-3 px-5 pt-3">
                     <Chip color={picked} className="size-10 shrink-0 rounded-float" />
                   </div>
                   <ValueRows rows={(['hex', 'rgb', 'hsl', 'oklch'] as const).map((f) => ({ label: f.toUpperCase(), value: formatColor(picked, f) }))} />
@@ -188,10 +178,10 @@ export function ImageColorsTool({ state, onChange }: ToolProps<'imagecolors'>) {
               <CodeSection title={FORMAT_LABEL[state.format]} code={code} what="Palette" />
             </>
           ) : (
-            <p className="m-0 px-4 py-3 text-[13px] text-mute">The palette shows here once you add an image.</p>
+            <p className="m-0 px-5 py-3 text-[13px] text-mute">The palette shows here once you add an image.</p>
           )
         ) : (
-          <div className="flex flex-col gap-2 p-4 text-[13px]">
+          <div className="flex flex-col gap-2 p-5 text-[13px]">
             <p className="m-0 text-mute">
               The image on the left shows how it looks with {VISION_INFO[state.vision].name.toLowerCase()} ({VISION_INFO[state.vision].note || 'no change'}). Pick another
               type in the panel. Based on Machado et al. (2009).
@@ -236,7 +226,7 @@ export function ImageColorsTool({ state, onChange }: ToolProps<'imagecolors'>) {
                 id: 'vision',
                 title: 'Vision',
                 value: state.vision,
-                options: VISION_IDS.map((v) => ({ value: v, name: VISION_INFO[v].name, glyph: v.slice(0, 3) })),
+                options: VISION_IDS.map((v) => ({ value: v, name: VISION_INFO[v].name})),
                 onChange: (v) => set('vision', v),
               }),
             ]

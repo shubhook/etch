@@ -149,15 +149,6 @@ export function parseXml(source: string): XmlNode[] {
   return root
 }
 
-/** Every element in document order, depth first. */
-export function* walk(nodes: XmlNode[]): Generator<XmlElement> {
-  for (const n of nodes) {
-    if (n.type !== 'element') continue
-    yield n
-    yield* walk(n.children)
-  }
-}
-
 export function escapeXml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }

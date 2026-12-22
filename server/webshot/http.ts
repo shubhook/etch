@@ -69,12 +69,9 @@ export async function admit(
     return json({ error: `Free ${noun} are off on this deployment. Add an access token in the Export tab.` }, 401)
   }
   try {
-    const [visitor, everyone] = await Promise.all([
-      limiter.hit(`${prefix}:v:${visitorKey(req)}`, perHour, 3600),
-      limiter.hit(`${prefix}:day`, perDay, 86400),
-    ])
-    const over = !visitor.ok ? visitor : !everyone.ok ? everyone : null
-    if (over) {
+    const visitor = await limiter.hit(`${prefix}:v:${visitorKey(req)}`, perHour, 3600)
+    const over = visitor.ok ? await limiter.hit(`${prefix}:day`, perDay, 86400) : visitor
+    if (!over.ok) {
       const wait = over.retryAfter < 120 ? `${over.retryAfter} seconds` : `${Math.ceil(over.retryAfter / 60)} minutes`
       const which = !visitor.ok ? `Free ${noun} are limited to ${perHour} an hour` : `Today's free ${noun} are used up`
       return json({ error: `${which}. Try again in ${wait}, or add an access token in the Export tab.` }, 429, { 'retry-after': String(over.retryAfter) })
@@ -100,8 +97,13 @@ async function readInput(req: Request): Promise<Record<string, unknown>> {
     if (k === 'token') continue
     if (/^(width|margin|scale)$/.test(k)) out[k] = Number(v)
     else if (/^hide/.test(k)) out[k] = v !== 'false' && v !== '0'
-    else if (k === 'style' && v.startsWith('{')) out[k] = JSON.parse(v)
-    else out[k] = v
+    else if (k === 'style' && v.startsWith('{')) {
+      try {
+        out[k] = JSON.parse(v)
+      } catch {
+        throw new InputError('The style parameter must be valid JSON.')
+      }
+    } else out[k] = v
   }
   return out
 }

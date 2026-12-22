@@ -52,7 +52,7 @@ export function ColorTool({ state, onChange }: ToolProps<'color'>) {
   const shades = shadeScale(color)
 
   const picker = (
-    <div className="flex min-h-64 flex-1 flex-col gap-4 bg-sunken p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-5 py-3">
       <input
         aria-label="Color"
         value={state.value}
@@ -78,13 +78,14 @@ export function ColorTool({ state, onChange }: ToolProps<'color'>) {
       inputLabel="Color"
       inputMeta={name ?? undefined}
       outputLabel="Formats"
+      outputMeta={null}
       outputText={rowsText(rows)}
       error={parsed ? null : { message: `Couldn't read "${state.value}". Try #3b82f6, rgb(59 130 246), hsl(217 91% 60%) or oklch(62% 0.19 260).` }}
       output={
         <>
           <ValueRows rows={rows} />
           <PreviewHeading meta="click to copy">Shades</PreviewHeading>
-          <div className="grid grid-cols-11 gap-1 p-4">
+          <div className="grid grid-cols-11 gap-1 p-5">
             {shades.map((s) => (
               <div key={s.step} className="flex min-w-0 flex-col items-center gap-1">
                 <Chip color={s.color} label={String(s.step)} className="h-bar w-full rounded-[6px]" />
@@ -93,7 +94,7 @@ export function ColorTool({ state, onChange }: ToolProps<'color'>) {
             ))}
           </div>
           <PreviewHeading>Contrast</PreviewHeading>
-          <div className="grid grid-cols-2 gap-2 p-4 text-[13px]">
+          <div className="grid grid-cols-2 gap-2 p-5 text-[13px]">
             {[
               ['On white', '#ffffff', white],
               ['On black', '#000000', black],

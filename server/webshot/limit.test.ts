@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { admit } from './http.ts'
+import { admit, handleShot } from './http.ts'
 import { limitsFor, memoryLimiter, redisLimiter, visitorKey } from './limit.ts'
 
 const TOKEN = 'secret-token'
@@ -106,4 +106,18 @@ describe('limiters', () => {
     expect(key).not.toContain('203')
     expect(visitorKey(script({ 'x-forwarded-for': '203.0.113.5, 10.0.0.1' }))).toBe(key)
   })
+})
+
+it('preserves daily quota after hourly refusals', async () => {
+  const limiter = memoryLimiter()
+  const env = { ...vercel, ETCH_ANON_PER_HOUR: '1', ETCH_ANON_PER_DAY: '2' }
+  expect(await admit(site(), env, limiter)).toBeNull()
+  expect((await admit(site(), env, limiter))?.status).toBe(429)
+  expect(await admit(site('203.0.113.6'), env, limiter)).toBeNull()
+})
+
+it('returns 400 for malformed GET style JSON', async () => {
+  const response = await handleShot(new Request('https://etch.example/api/shot?style=%7B'))
+  expect(response.status).toBe(400)
+  expect(await response.json()).toEqual({ error: 'The style parameter must be valid JSON.' })
 })

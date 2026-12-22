@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boxShadowCss, clampAt, clampCss, smoothShadow, textShadowCss, withAlpha } from './generators.ts'
+import { boxShadowCss, smoothShadow, textShadowCss, withAlpha } from './generators.ts'
 
 describe('shadows', () => {
   it('writes layers', () => {
@@ -13,15 +13,5 @@ describe('shadows', () => {
     const s = smoothShadow(4, 32, 20)
     expect(s.map((x) => x.y)).toEqual([4, 8, 16, 32])
     expect(s.map((x) => x.blur)).toEqual([8, 16, 32, 64])
-  })
-})
-
-describe('clamp', () => {
-  it('computes clamp()', () => {
-    const c = { minSize: 16, maxSize: 24, minViewport: 320, maxViewport: 1280, root: 16 }
-    expect(clampCss(c)).toBe('clamp(1rem, 0.8333rem + 0.8333vw, 1.5rem)')
-    expect(clampAt(c, 800)).toBe(20)
-    expect(clampAt(c, 200)).toBe(16)
-    expect(clampAt(c, 2000)).toBe(24)
   })
 })
