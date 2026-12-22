@@ -22,7 +22,6 @@ import {
   TextInput,
 } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
-import { ThemeIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
@@ -124,11 +123,10 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
     setBackground: (v) => set('background', v),
   })
   const left: PanelSection[] = [
-    frame.aspect,
     {
       id: 'theme',
-      icon: ThemeIcon,
       title: 'Theme',
+      tab: 'Code',
       controls: 1,
       content: (
         <SwatchList
@@ -139,8 +137,8 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
         />
       ),
     },
+    frame.aspect,
     frame.background,
-    frame.gradient,
   ]
 
   // More than 8 controls, so the panel groups sections into tabs.
@@ -251,7 +249,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
   const canvas = (
     <Stage
       zoom={zoom}
-      frameClassName={clsx('overflow-hidden rounded-frame shadow-frame', state.background === 'transparent' && 'checker')}
+      frameClassName={clsx('overflow-hidden rounded-frame', state.background === 'transparent' && 'checker')}
     >
       <div>
         <motion.div
@@ -263,7 +261,7 @@ export function CodeToImage({ state, onChange }: ToolProps<'code'>) {
             ref={cardRef}
             className="min-w-[320px] overflow-hidden"
             // Until the theme loads, a neutral card holds the skeleton.
-            style={{ background: colors?.bg ?? 'var(--panel)', color: colors?.fg, borderRadius: cardRadius, boxShadow: cardShadow }}
+            style={{ background: colors?.bg ?? 'var(--field)', color: colors?.fg, borderRadius: cardRadius, boxShadow: cardShadow }}
           >
             {state.windowChrome && (
               <div className="relative flex h-10 items-center gap-2" style={{ paddingInline: cardPadding }}>
@@ -403,7 +401,7 @@ function useHighlighted(state: CodeState) {
 function ThemeSwatch({ palette }: { palette?: ThemePalette }) {
   return (
     <span
-      className="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-black/10 bg-sunken"
+      className="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-white/15 bg-field"
       style={palette ? { background: palette.bg } : undefined}
     >
       {palette && <span className="size-2 rounded-full" style={{ background: palette.tokens[1] }} />}

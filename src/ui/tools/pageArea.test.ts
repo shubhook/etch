@@ -9,6 +9,7 @@ const page: LoadedPage = {
   page: { width: 1280, height: 2000 },
   blocks: [{ n: 1, x: 10, y: 20, width: 300, height: 200, select: '#hero', label: 'Hero' }],
   auto: { select: '#hero', label: 'Hero' },
+  options: { url: 'https://example.com/', width: 1280, theme: 'light', hideSticky: true, hideBanners: true },
 }
 
 describe('areaBlock', () => {

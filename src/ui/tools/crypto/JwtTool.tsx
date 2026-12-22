@@ -9,7 +9,7 @@ const STATUS = {
   valid: { label: 'Not expired', className: 'bg-add-bg text-add-ink' },
   expired: { label: 'Expired', className: 'bg-del-bg text-del-ink' },
   'not-yet-valid': { label: 'Not valid yet', className: 'bg-warn/15 text-warn' },
-  'no-expiry': { label: 'No expiry', className: 'bg-sunken text-mute' },
+  'no-expiry': { label: 'No expiry', className: 'bg-field text-mute' },
 } as const
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
@@ -52,7 +52,7 @@ export function JwtTool({ state, onChange }: ToolProps<'jwt'>) {
       error={decoded.error}
       output={
         jwt && (
-          <div className="flex flex-col gap-4 px-4 py-3">
+          <div className="flex flex-col gap-4 px-5 py-3">
             {status && (
               <span className={clsx('self-start rounded-full px-3 py-1 text-[12px] font-medium', STATUS[status].className)}>
                 {STATUS[status].label}
@@ -115,7 +115,7 @@ function Block({ title, value }: { title: string; value: unknown }) {
   return (
     <div>
       <h3 className="m-0 mb-1 text-[12px] font-semibold">{title}</h3>
-      <pre className="m-0 overflow-x-auto rounded-control bg-sunken px-3 py-2 font-mono text-[12px] leading-relaxed">{JSON.stringify(value, null, 2)}</pre>
+      <pre className="m-0 overflow-x-auto rounded-control bg-field px-3 py-2 font-mono text-[12px] leading-relaxed">{JSON.stringify(value, null, 2)}</pre>
     </div>
   )
 }

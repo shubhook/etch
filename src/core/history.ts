@@ -2,7 +2,7 @@
 
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { normalizeState } from './permalink.ts'
-import type { HistoryItem, ToolId, ToolStateMap } from './types.ts'
+import { isToolId, type HistoryItem, type ToolId, type ToolStateMap } from './types.ts'
 
 export const HISTORY_LIMIT = 50
 
@@ -78,7 +78,8 @@ export async function listHistory<T extends ToolId>(tool: T): Promise<HistoryIte
 export async function listAllHistory(): Promise<HistoryItem[]> {
   const database = await db()
   const items = await database.getAllFromIndex('history', 'createdAt')
-  return items.reverse().map((item) => ({ ...item, state: normalizeState(item.tool, item.state) }) as HistoryItem)
+  // Entries of tools that no longer exist stay in the database but are not listed.
+  return items.reverse().filter((item) => isToolId(item.tool)).map((item) => ({ ...item, state: normalizeState(item.tool, item.state) }) as HistoryItem)
 }
 
 /**
@@ -96,10 +97,14 @@ export async function saveHistoryIfChanged<T extends ToolId>(
     .transaction('history')
     .store.index('tool_createdAt')
     .openCursor(toolRange(tool), 'prev')
-  // Same settings and the same image (by size and type) means nothing new to keep.
-  const sameAsset = (a?: Blob, b?: Blob) => (a?.size ?? -1) === (b?.size ?? -1) && a?.type === b?.type
-  if (cursor && JSON.stringify(cursor.value.state) === JSON.stringify(state) && sameAsset(cursor.value.asset, asset)) {
-    return false
+  if (cursor && JSON.stringify(cursor.value.state) === JSON.stringify(state)) {
+    const previous = cursor.value.asset
+    if (!previous && !asset) return false
+    if (previous && asset && previous.size === asset.size && previous.type === asset.type) {
+      const [a, b] = await Promise.all([previous.arrayBuffer(), asset.arrayBuffer()])
+      const bytes = new Uint8Array(b)
+      if (new Uint8Array(a).every((byte, i) => byte === bytes[i])) return false
+    }
   }
   await saveHistory(tool, state, '', asset)
   return true

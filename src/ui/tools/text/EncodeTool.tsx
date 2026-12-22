@@ -1,15 +1,10 @@
 import { useMemo } from 'react'
-import { CODEC_NAMES, decode, encode, type Codec } from '../../../core/text/encode.ts'
+import { CODEC_NAMES, decode, encode } from '../../../core/text/encode.ts'
 import { CODEC_IDS, DIRECTIONS } from '../../../core/types.ts'
 import { Row, Segmented } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
 import { optionSection } from './kit.tsx'
-
-const CODEC_GLYPHS: Record<Codec, string> = {
-  base64: 'B64', base64url: 'B64u', url: '%20', 'url-full': '://', html: '&lt;', hex: '0x', binary: '01', octal: '0o',
-  decimal: '65', unicode: '\\u', base32: 'B32', rot13: 'R13', morse: '·−',
-}
 
 /** Encode or decode text in one of thirteen formats; "Use as input" flips direction to check a round trip. */
 export function EncodeTool({ state, onChange }: ToolProps<'encode'>) {
@@ -27,6 +22,7 @@ export function EncodeTool({ state, onChange }: ToolProps<'encode'>) {
   return (
     <TextTool
       toolId="encode"
+      bar
       docName={state.name}
       fallbackName={`${state.codec}-${state.direction}d`}
       extension="txt"
@@ -44,7 +40,7 @@ export function EncodeTool({ state, onChange }: ToolProps<'encode'>) {
           id: 'format',
           title: 'Format',
           value: state.codec,
-          options: CODEC_IDS.map((c) => ({ value: c, name: CODEC_NAMES[c], glyph: CODEC_GLYPHS[c] })),
+          options: CODEC_IDS.map((c) => ({ value: c, name: CODEC_NAMES[c]})),
           onChange: (v) => set('codec', v),
         }),
       ]}

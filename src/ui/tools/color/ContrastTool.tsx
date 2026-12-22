@@ -41,11 +41,11 @@ export function ContrastTool({ state, onChange }: ToolProps<'contrast'>) {
   const text = state.text || 'Sample text'
 
   const form = (
-    <FormPane>
+    <FormPane className="grid gap-x-3 pb-5 @2xl:grid-cols-[1fr_auto_1fr] @2xl:items-end">
       <Field label="Text color" htmlFor="contrast-fg">
         <ColorField id="contrast-fg" value={state.fg} onChange={(v) => set('fg', v)} />
       </Field>
-      <Button className="self-start" onClick={() => onChange({ ...state, fg: state.bg, bg: state.fg })}>
+      <Button className="justify-self-start" onClick={() => onChange({ ...state, fg: state.bg, bg: state.fg })}>
         <SwapIcon />
         Swap
       </Button>
@@ -65,18 +65,19 @@ export function ContrastTool({ state, onChange }: ToolProps<'contrast'>) {
       extension="txt"
       inputView={form}
       inputLabel="Colors"
+      stacked
       outputLabel={`${ratio.toFixed(2)}:1`}
       outputMeta={`APCA Lc ${lc.toFixed(1)}`}
       outputText={summary}
       error={ok ? null : { message: `Couldn't read ${!fg ? `"${state.fg}"` : `"${state.bg}"`} as a color.` }}
       output={
         <>
-          <div className="flex flex-col gap-2 px-4 py-5" style={{ background: toHex(b), color: toHex(f) }}>
+          <div className="flex flex-col gap-2 px-5 py-5" style={{ background: toHex(b), color: toHex(f) }}>
             <span className="text-[14px]">{text}</span>
             <span className="text-[18px]">{text}</span>
             <span className="text-[24px] leading-tight font-bold">{text}</span>
           </div>
-          <div className="flex flex-col gap-3 border-t border-line p-4">
+          <div className="flex flex-col gap-3 p-5">
             <div className="flex items-baseline gap-3">
               <span className="font-mono text-[32px] leading-none font-semibold tabular-nums">{ratio.toFixed(2)}</span>
               <span className="text-[13px] text-mute">: 1 contrast (WCAG 2)</span>
@@ -95,7 +96,7 @@ export function ContrastTool({ state, onChange }: ToolProps<'contrast'>) {
           {fixes.some((x) => x.color) && (
             <>
               <PreviewHeading meta="same hue, new lightness">Closest passing text color</PreviewHeading>
-              <div className="flex flex-col gap-2 p-4">
+              <div className="flex flex-col gap-2 p-5">
                 {fixes.map(
                   ({ target, color }) =>
                     color && (
@@ -114,7 +115,7 @@ export function ContrastTool({ state, onChange }: ToolProps<'contrast'>) {
             </>
           )}
           <PreviewHeading meta="simulated">Color vision</PreviewHeading>
-          <div className="grid grid-cols-2 gap-2 p-4">
+          <div className="grid grid-cols-2 gap-2 p-5">
             {VISION_TYPES.filter((v) => v !== 'normal').map((v) => {
               const sf = simulateVision(f, v)
               const sb = simulateVision(b, v)
@@ -151,7 +152,7 @@ export function ContrastTool({ state, onChange }: ToolProps<'contrast'>) {
                 value: name,
                 name,
                 swatch: (
-                  <span className="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-black/10 text-[10px] leading-none font-bold" style={{ background: bgc, color: fgc }}>
+                  <span className="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-white/15 text-[10px] leading-none font-bold" style={{ background: bgc, color: fgc }}>
                     A
                   </span>
                 ),

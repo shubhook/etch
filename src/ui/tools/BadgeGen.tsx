@@ -13,7 +13,6 @@ import { BADGE_STYLES, exportBaseName, type BadgeState } from '../../core/types.
 import { ColorField } from '../components/ColorField.tsx'
 import { Readout, Row, Slider, SwatchList, TextInput } from '../components/controls.tsx'
 import type { ExportAction } from '../components/ExportMenu.tsx'
-import { DropIcon, ShapeIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { Stage, useZoom, ZoomToolbar } from '../components/Stage.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
@@ -81,7 +80,6 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
   const left: PanelSection[] = [
     {
       id: 'style',
-      icon: ShapeIcon,
       title: 'Style',
       controls: 1,
       content: (
@@ -99,7 +97,6 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
     },
     {
       id: 'color',
-      icon: DropIcon,
       title: 'Color',
       controls: 1,
       content: (
@@ -110,7 +107,7 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
           options={(Object.entries(BADGE_COLOR_PRESETS) as [BadgeColorPreset, string][]).map(([name, hex]) => ({
             value: name,
             name: COLOR_LABELS[name],
-            swatch: <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: hex }} />,
+            swatch: <span className="size-4 shrink-0 rounded-[4px] border border-white/15" style={{ background: hex }} />,
           }))}
         />
       ),
@@ -171,7 +168,7 @@ export function BadgeGen({ state, onChange }: ToolProps<'badge'>) {
   ]
 
   const canvas = (
-    <Stage zoom={zoom} frameClassName="rounded-frame border border-line bg-panel p-8 shadow-frame">
+    <Stage zoom={zoom} frameClassName="p-8">
       {/* buildBadgeSvg escapes all user text, so injecting it is safe. */}
       <div className="flex leading-none" dangerouslySetInnerHTML={{ __html: previewSvg }} />
     </Stage>

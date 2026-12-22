@@ -4,8 +4,9 @@
 // the Vercel integration sets), because each function call may run on a fresh
 // instance. Visitors are counted by a hash of their IP address, never the
 // address itself. Videos have their own, lower limits: ETCH_ANON_VIDEOS_PER_HOUR
-// (default 5) and ETCH_ANON_VIDEOS_PER_DAY (default 50). Without a store, free captures are off on Vercel and counted
-// in memory on your own machine.
+// (default 5) and ETCH_ANON_VIDEOS_PER_DAY (default 50). Without a store, each
+// function instance counts in its own memory: free captures work, but the
+// limits are per instance, so add Redis for exact ones.
 
 import { createHash } from 'node:crypto'
 
@@ -40,7 +41,7 @@ export function redisLimiter(url: string, token: string, fetchImpl: typeof fetch
   }
 }
 
-/** Counts in this process only: enough for one dev server. */
+/** Counts in this process only. */
 export function memoryLimiter(now: () => number = Date.now): Limiter {
   const counts = new Map<string, { count: number; resetAt: number }>()
   return {
@@ -61,12 +62,11 @@ type Env = Record<string, string | undefined>
 
 let local: Limiter | undefined
 
-/** The store for this deployment, or null when free captures are off. */
-export function limiterFor(env: Env): Limiter | null {
+/** The store for this deployment, or this process's memory when it has none. */
+export function limiterFor(env: Env): Limiter {
   const url = env.KV_REST_API_URL ?? env.UPSTASH_REDIS_REST_URL
   const token = env.KV_REST_API_TOKEN ?? env.UPSTASH_REDIS_REST_TOKEN
   if (url && token) return redisLimiter(url, token)
-  if (env.VERCEL) return null
   return (local ??= memoryLimiter())
 }
 

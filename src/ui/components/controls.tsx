@@ -1,4 +1,4 @@
-// Panel controls. Rows use a fixed 96px label column plus a control column,
+// Panel controls. Rows use a fixed 88px label column plus a control column,
 // except numeric values, which use the inline Slider. Size scale (2px grid):
 // every control is `h-control` (32px, the cap); anything nested inside one is
 // `h-inner` (28px). On touch screens `.hit` (index.css) widens the hit area to
@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
 
 export function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-control grid-cols-[96px_minmax(0,1fr)] items-center gap-2">
+    <div data-row="" className="grid min-h-control grid-cols-[88px_minmax(0,1fr)] items-center gap-2">
       {htmlFor ? (
         <label htmlFor={htmlFor} className="truncate text-[13px] text-mute">
           {label}
@@ -26,14 +26,14 @@ export function Row({ label, htmlFor, children }: { label: string; htmlFor?: str
 }
 
 export const fieldClass =
-  'h-control w-full rounded-control border border-line bg-sunken px-3 text-[13px] outline-none focus:border-mute/50 focus:bg-panel'
+  'h-control w-full rounded-control border border-line bg-field px-2.5 text-[13px] outline-none hover:border-line-strong focus:border-mute'
 
 /**
  * The main input at the top of a tool (URL, CIDR, pattern, mode): 36px, 14px
  * mono, up to 640px wide. Add the border color and focus style at the use site
  * (an invalid value tints the border).
  */
-export const mainFieldClass = 'h-bar w-full max-w-[640px] rounded-float border bg-panel px-3 font-mono text-[14px]'
+export const mainFieldClass = 'h-bar w-full max-w-[640px] shrink-0 rounded-control border bg-field px-3 font-mono text-[14px]'
 
 export { Select } from './Select.tsx'
 
@@ -115,7 +115,7 @@ export function NumberInput({
         }}
         className={clsx(fieldClass, 'font-mono tabular-nums', unit && 'pr-10')}
       />
-      {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[12px] text-mute">{unit}</span>}
+      {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[12px] text-faint">{unit}</span>}
     </div>
   )
 }
@@ -140,6 +140,7 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       onClick={(e) => onChange(!checked, e.currentTarget.lastElementChild as HTMLElement)}
+      data-toggle=""
       className="group flex h-control w-full items-center justify-between rounded-control text-left text-[13px] text-mute hover:text-ink"
     >
       {label}
@@ -147,11 +148,11 @@ export function Toggle({
         aria-hidden="true"
         className={clsx(
           'flex h-[18px] w-8 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 ease-out',
-          checked ? 'raised-primary bg-primary' : 'bg-fill',
+          checked ? 'bg-primary' : 'bg-fill',
         )}
       >
         <motion.span
-          className="size-3.5 rounded-full bg-panel shadow-[0_1px_2px_rgb(0_0_0/0.2)]"
+          className={clsx('size-3.5 rounded-full', checked ? 'bg-on-primary' : 'bg-mute')}
           initial={false}
           animate={{ x: checked ? 14 : 0 }}
           transition={MOVE}
@@ -163,13 +164,12 @@ export function Toggle({
 
 /**
  * Outer track of a segmented group (also the settings panel's tab bar). The
- * hairline is an inset ring rather than a border so 2px padding + 28px options
- * land exactly on 32px.
+ * 1px border and 1px of padding leave exactly 28px for the options.
  */
-export const segmentedClass = 'flex h-control rounded-control bg-sunken p-0.5 ring-1 ring-line ring-inset'
-/** One option inside it: 28px, split evenly, at least 48px wide. */
+export const segmentedClass = 'flex h-control rounded-control border border-line bg-field p-[1px]'
+/** One option inside it: 28px, sized by its label, then stretched to fill. */
 export const segmentClass =
-  'group relative h-inner min-w-12 flex-1 rounded-inner px-2 text-[13px] font-medium'
+  'group relative h-inner min-w-0 flex-auto rounded-inner px-2 text-[13px] whitespace-nowrap'
 
 export function Segmented<T extends string>({
   value,
@@ -198,7 +198,7 @@ export function Segmented<T extends string>({
         >
           {o.value === value && <ActivePill group={group} />}
           {/* The label recolors over the same 200ms the pill slides. */}
-          <span className={clsx('relative transition-colors duration-200 ease-in-out', o.value === value ? 'text-on-primary' : 'text-mute group-hover:text-ink')}>
+          <span className={clsx('relative transition-colors duration-200 ease-in-out', o.value === value ? 'text-ink' : 'text-mute group-hover:text-ink')}>
             {o.label}
           </span>
         </motion.button>
@@ -219,10 +219,10 @@ export function Button({
       type="button"
       {...rest}
       className={clsx(
-        'hit inline-flex h-control min-w-16 max-w-[200px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3 text-[13px] disabled:opacity-40',
-        variant === 'primary' && 'raised-primary bg-primary font-medium text-on-primary hover:bg-primary-hover',
-        variant === 'default' && 'raised border border-line bg-panel font-medium hover:bg-sunken',
-        variant === 'ghost' && 'text-mute hover:bg-sunken hover:text-ink',
+        'hit inline-flex h-control max-w-[200px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3 text-[13px] disabled:opacity-40',
+        variant === 'primary' && 'bg-primary font-medium text-on-primary hover:bg-primary-hover',
+        variant === 'default' && 'border border-line bg-field hover:border-line-strong hover:bg-hover',
+        variant === 'ghost' && 'text-mute hover:bg-hover hover:text-ink',
         className,
       )}
     />
@@ -243,7 +243,7 @@ export function IconButton({
       title={label}
       {...rest}
       className={clsx(
-        'hit inline-flex size-control shrink-0 items-center justify-center rounded-control text-mute hover:bg-sunken hover:text-ink disabled:opacity-40',
+        'hit inline-flex size-control shrink-0 items-center justify-center rounded-control text-mute hover:bg-hover hover:text-ink disabled:opacity-40',
         className,
       )}
     />
@@ -253,7 +253,7 @@ export function IconButton({
 /** Read-only key/value line for measurements in the Export section. */
 export function Readout({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="grid min-h-inner grid-cols-[96px_minmax(0,1fr)] items-center gap-2 text-[13px]">
+    <div className="grid min-h-inner grid-cols-[88px_minmax(0,1fr)] items-center gap-2 text-[13px]">
       <span className="text-mute">{label}</span>
       <span className="font-mono tabular-nums">{value}</span>
     </div>
@@ -286,25 +286,26 @@ export function Slider({
 }) {
   const pct = max === min ? 0 : ((value - min) / (max - min)) * 100
   return (
-    <div className="group relative h-control overflow-hidden rounded-control bg-sunken has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+    <div data-slider="" className="group relative h-control overflow-hidden rounded-control bg-field ring-1 ring-line ring-inset has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
       {/* The fill is a full-width layer slid left by the unfilled share, so value
           changes animate on transform only (a short, interruptible transition
-          that glides between steps while dragging). The marker rides its edge. */}
+          that glides between steps while dragging). The bright line stays on the
+          bottom edge, clear of the label. */}
       <motion.div
-        className="absolute inset-0 bg-fill"
+        className="absolute inset-0 bg-hover"
         initial={false}
         animate={{ x: `${pct - 100}%` }}
         transition={SLIDE}
       >
-        <div className="absolute inset-y-2 right-0 w-1 rounded-full bg-accent/40 opacity-0 transition-opacity duration-100 ease-out group-hover:opacity-100" />
+        <div className="absolute inset-x-0 bottom-0 h-0.5 bg-mute" />
       </motion.div>
       <label
         htmlFor={id}
-        className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[13px] text-mute"
+        className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-[13px] text-mute"
       >
         {label}
       </label>
-      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-[13px] tabular-nums">
+      <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center font-mono text-[12px] tabular-nums">
         {step < 1 ? value.toFixed(1) : value}
         {unit}
       </span>
@@ -323,9 +324,9 @@ export function Slider({
 }
 
 /**
- * Single-choice list, after sombra.design's layer list: 32px rows with a 16px
- * swatch and the name. The selected row gets a soft fill. Used for colors,
- * code themes and presets; rows stay one height whatever the name length.
+ * Single choice from presets. `list` (default): 28px rows with an optional
+ * 16px swatch, the name and a hint. `grid`: just the swatches, for colors that
+ * need no name beside them (the name is the tooltip and the accessible name).
  *
  * `actions` makes it a list of one-shot buttons instead of a radio group (e.g.
  * presets that apply several values at once, with no single "selected" one);
@@ -339,54 +340,59 @@ export function SwatchList<T extends string>({
   onChange,
   actions = false,
   swatches = true,
+  layout = 'list',
 }: {
   label: string
   value?: T | null
-  /** `swatch` replaces the default color square, e.g. a theme's colors. */
-  options: { value: T; name: string; swatch?: ReactNode; hint?: ReactNode; title?: string }[]
+  /** `swatch` replaces the default color square, e.g. a theme's colors. `css` is the grid swatch's background. */
+  options: { value: T; name: string; swatch?: ReactNode; css?: string; hint?: ReactNode; title?: string }[]
   onChange: (value: T) => void
   actions?: boolean
   swatches?: boolean
+  layout?: 'list' | 'grid'
 }) {
+  const grid = layout === 'grid'
   return (
-    // A list in a narrow panel; once the section is 448px wide (@md), a grid
-    // of cards with the swatch on top, the name and the hint under it.
-    <div className="@container">
-      <div
-        role={actions ? 'group' : 'radiogroup'}
-        aria-label={label}
-        className={clsx('-mx-2 flex flex-col', swatches && '@md:mx-0 @md:grid @md:grid-cols-3 @md:gap-2')}
-      >
-        {options.map((o) => {
-          const selected = o.value === value
+    <div role={actions ? 'group' : 'radiogroup'} aria-label={label} className={grid ? 'grid grid-cols-8 gap-1.5' : '-mx-2 flex flex-col'}>
+      {options.map((o) => {
+        const selected = o.value === value
+        const choice = actions ? {} : { role: 'radio', 'aria-checked': selected }
+        if (grid) {
           return (
-            <motion.button
-              whileTap={TAP}
-              transition={TAP_TRANSITION}
+            <button
               key={o.value}
               type="button"
-              title={o.title}
-              {...(actions ? {} : { role: 'radio', 'aria-checked': selected })}
+              title={o.name}
+              aria-label={o.name}
+              {...choice}
               onClick={() => onChange(o.value)}
               className={clsx(
-                'flex h-control shrink-0 items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium',
-                selected ? 'bg-sunken text-ink' : 'text-mute hover:bg-sunken/60 hover:text-ink',
-                swatches &&
-                  '@md:h-auto @md:flex-col @md:gap-1 @md:rounded-[8px] @md:px-2 @md:pt-4 @md:pb-2 @md:text-center @md:ring-1 @md:ring-line @md:ring-inset',
-                swatches && selected && '@md:ring-2 @md:ring-ink',
+                'aspect-square rounded-inner ring-1 ring-white/15 ring-inset hover:ring-white/50',
+                o.value === 'transparent' && 'checker',
+                selected && 'outline-2 outline-offset-2 outline-ink',
               )}
-            >
-              {swatches && (
-                <span className="flex shrink-0 @md:mb-1 @md:scale-150">
-                  {o.swatch ?? <span className="size-4 shrink-0 rounded-[4px] border border-black/10" style={{ background: o.value }} />}
-                </span>
-              )}
-              <span className={clsx('min-w-0 flex-1 truncate', swatches && '@md:w-full @md:flex-none')}>{o.name}</span>
-              {o.hint && <span className="shrink-0 font-mono text-[12px] text-mute tabular-nums">{o.hint}</span>}
-            </motion.button>
+              style={o.value === 'transparent' ? undefined : { background: o.css ?? o.value }}
+            />
           )
-        })}
-      </div>
+        }
+        return (
+          <button
+            key={o.value}
+            type="button"
+            title={o.title}
+            {...choice}
+            onClick={() => onChange(o.value)}
+            className={clsx(
+              'flex h-inner shrink-0 items-center gap-2.5 rounded-inner px-2 text-left text-[13px]',
+              selected ? 'bg-hover text-ink' : 'text-mute hover:bg-field hover:text-ink',
+            )}
+          >
+            {swatches && (o.swatch ?? <span className="size-4 shrink-0 rounded-[4px] ring-1 ring-white/15 ring-inset" style={{ background: o.value }} />)}
+            <span className="min-w-0 flex-1 truncate">{o.name}</span>
+            {o.hint && <span className="shrink-0 font-mono text-[12px] text-faint tabular-nums">{o.hint}</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -401,7 +407,7 @@ export function ActivePill({ group }: { group: string }) {
     <motion.span
       layoutId={`active-pill-${group}`}
       transition={MOVE}
-      className="raised-primary absolute inset-0 rounded-inner bg-primary"
+      className="absolute inset-0 rounded-inner bg-fill"
       aria-hidden="true"
     />
   )

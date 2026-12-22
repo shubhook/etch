@@ -5,7 +5,6 @@ import type { CronState } from '../../../core/types.ts'
 import { Row, Segmented, Slider, SwatchList, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
-import { Glyph } from '../text/kit.tsx'
 import { attempt, Help, LineInput, NumberedList } from '../data/kit.tsx'
 
 const FIELD_HELP = [
@@ -59,13 +58,13 @@ export function CronTool({ state, onChange }: ToolProps<'cron'>) {
   const runs = r?.runs.map((d) => fmt.format(d)) ?? []
 
   const input = (
-    <div className="flex min-h-64 flex-1 flex-col gap-4 bg-sunken p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-5 pt-1 pb-5">
       <LineInput label="Cron expression" value={state.expression} onChange={(v) => set('expression', v)} placeholder="*/15 * * * *" invalid={!!result.error} />
-      {r && <p className="m-0 text-[14px] leading-relaxed font-medium">{r.description}</p>}
+      {r && <p className="m-0 text-[18px] leading-7 font-medium tracking-[-0.01em]">{r.description}</p>}
       {r && (
         <div className={clsx('grid gap-2', r.parsed.hasSeconds ? 'grid-cols-3 @lg:grid-cols-6' : 'grid-cols-3 @lg:grid-cols-5')}>
           {r.parsed.fields.map((f) => (
-            <div key={f.field.name} className="flex min-w-0 flex-col gap-1 rounded-float border border-line bg-panel p-2">
+            <div key={f.field.name} className="flex min-w-0 flex-col gap-1 rounded-float bg-field p-3">
               <code className="truncate font-mono text-[14px]">{f.raw}</code>
               <span className="text-[12px] text-mute">{f.field.name}</span>
               <span className="text-[12px] [overflow-wrap:anywhere]">{explainField(f)}</span>
@@ -88,6 +87,7 @@ export function CronTool({ state, onChange }: ToolProps<'cron'>) {
       extension="txt"
       inputView={input}
       inputLabel="Expression"
+      stacked
       outputLabel="Next runs"
       outputMeta={r ? tz : undefined}
       outputText={r ? [r.description, '', ...runs].join('\n') : ''}
@@ -100,10 +100,11 @@ export function CronTool({ state, onChange }: ToolProps<'cron'>) {
           controls: 1,
           content: (
             <SwatchList
+              swatches={false}
               label="Presets"
               value={state.expression.trim()}
               onChange={(v) => set('expression', v)}
-              options={CRON_PRESETS.map((p) => ({ value: p.expression, name: p.name, swatch: <Glyph text="⏱" />, hint: p.expression }))}
+              options={CRON_PRESETS.map((p) => ({ value: p.expression, name: p.name, hint: p.expression }))}
             />
           ),
         },

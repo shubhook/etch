@@ -55,3 +55,12 @@ export function parseCsv(text: string, delimiter = detectDelimiter(text)): strin
   // Blank lines carry no data.
   return rows.filter((r) => r.length > 1 || r[0] !== '')
 }
+
+/** Rows as CSV. Fields with the delimiter, a quote or a line break are quoted. */
+export function toCsv(rows: unknown[][], delimiter = ','): string {
+  const field = (v: unknown) => {
+    const s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v)
+    return s.includes(delimiter) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  return rows.map((r) => r.map(field).join(delimiter)).join('\n')
+}

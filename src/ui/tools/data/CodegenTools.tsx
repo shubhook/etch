@@ -8,9 +8,9 @@ import type { ToolProps } from '../types.ts'
 import { optionSection } from '../text/kit.tsx'
 
 const DRAFT_INFO = {
-  '2020-12': { name: 'Draft 2020-12', glyph: '2020' },
-  '2019-09': { name: 'Draft 2019-09', glyph: '2019' },
-  '07': { name: 'Draft 7', glyph: 'd7' },
+  '2020-12': { name: 'Draft 2020-12'},
+  '2019-09': { name: 'Draft 2019-09'},
+  '07': { name: 'Draft 7'},
 } as const
 
 /** A JSON Schema inferred from a JSON sample. */
@@ -20,6 +20,8 @@ export function JsonSchemaTool({ state, onChange }: ToolProps<'jsonschema'>) {
   return (
     <TextTool
       toolId="jsonschema"
+      bar
+      language="json"
       docName={state.name}
       fallbackName={state.title || 'schema'}
       extension="schema.json"
@@ -79,6 +81,8 @@ export function JsonTsTool({ state, onChange }: ToolProps<'jsonts'>) {
   return (
     <TextTool
       toolId="jsonts"
+      bar
+      language="typescript"
       docName={state.name}
       fallbackName={state.rootName ? state.rootName.toLowerCase() : 'types'}
       extension="ts"
@@ -96,7 +100,7 @@ export function JsonTsTool({ state, onChange }: ToolProps<'jsonts'>) {
           id: 'style',
           title: 'Declare as',
           value: state.style,
-          options: TS_STYLES.map((s) => ({ value: s, name: s === 'interface' ? 'Interfaces' : 'Type aliases', glyph: s === 'interface' ? 'I' : 'T =' })),
+          options: TS_STYLES.map((s) => ({ value: s, name: s === 'interface' ? 'Interfaces' : 'Type aliases'})),
           onChange: (v) => set('style', v),
         }),
       ]}

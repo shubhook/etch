@@ -17,9 +17,6 @@ export interface Field {
   optional: boolean
 }
 
-/** String samples kept per field, for format detection. */
-const SAMPLE_LIMIT = 20
-
 export function inferShape(value: unknown): Shape {
   if (value === null) return { kind: 'null' }
   if (typeof value === 'boolean') return { kind: 'boolean' }
@@ -60,7 +57,10 @@ function sameKind(a: Shape, b: Shape): boolean {
 function mergeSame(a: Shape, b: Shape): Shape {
   if (a.kind === 'integer' && b.kind === 'integer') return a
   if ((a.kind === 'integer' || a.kind === 'number') && (b.kind === 'integer' || b.kind === 'number')) return { kind: 'number' }
-  if (a.kind === 'string' && b.kind === 'string') return { kind: 'string', samples: [...a.samples, ...b.samples].slice(0, SAMPLE_LIMIT) }
+  if (a.kind === 'string' && b.kind === 'string') {
+    b.samples.forEach((sample) => a.samples.push(sample))
+    return a
+  }
   if (a.kind === 'array' && b.kind === 'array') {
     return { kind: 'array', items: a.items && b.items ? mergeShapes(a.items, b.items) : (a.items ?? b.items) }
   }
@@ -88,5 +88,11 @@ export function detectFormat(samples: string[]): string | undefined {
     ['uri', /^[a-z][a-z0-9+.-]*:\/\/\S+$/i],
     ['ipv4', /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/],
   ]
-  return tests.find(([, re]) => samples.every((s) => re.test(s)))?.[0]
+  return tests.find(([format, re]) => samples.every((s) => {
+    if (!re.test(s)) return false
+    if (!format.startsWith('date')) return true
+    const day = s.slice(0, 10)
+    const date = new Date(day)
+    return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day)
+  }))?.[0]
 }

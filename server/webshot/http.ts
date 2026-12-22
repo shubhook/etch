@@ -21,6 +21,20 @@ import { limiterFor, limitsFor, visitorKey, type FreeKind, type Limiter } from '
 import { BLOCK_FIELDS, BlocksRequest, CAPTURE_FIELDS, CaptureRequest, PickRequest, VideoRequest } from './options.ts'
 import { startVideo } from './video.ts'
 
+/**
+ * Sent in pieces. Vercel refuses a plain function response over 4.5 MB, which
+ * a tall page or a sharp capture passes; a streamed one has no such limit.
+ */
+const streamed = (bytes: Uint8Array): ReadableStream<Uint8Array> => {
+  let at = 0
+  return new ReadableStream({
+    pull(c) {
+      if (at >= bytes.length) return c.close()
+      c.enqueue(bytes.subarray(at, (at += 256 * 1024)))
+    },
+  })
+}
+
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { 'content-type': 'application/json', ...headers } })
 
@@ -53,7 +67,7 @@ type Env = Record<string, string | undefined>
 export async function admit(
   req: Request,
   env: Env = process.env,
-  limiter: Limiter | null = limiterFor(env),
+  limiter: Limiter = limiterFor(env),
   kind: FreeKind = 'capture',
 ): Promise<Response | null> {
   const hasToken = /^Bearer\s+\S/i.test(req.headers.get('authorization') ?? '')
@@ -65,16 +79,13 @@ export async function admit(
   const { perHour, perDay } = limitsFor(env, kind)
   const noun = kind === 'video' ? 'videos' : 'captures'
   const prefix = kind === 'video' ? 'etch:free:video' : 'etch:free'
-  if (!limiter || perHour <= 0 || perDay <= 0) {
+  if (perHour <= 0 || perDay <= 0) {
     return json({ error: `Free ${noun} are off on this deployment. Add an access token in the Export tab.` }, 401)
   }
   try {
-    const [visitor, everyone] = await Promise.all([
-      limiter.hit(`${prefix}:v:${visitorKey(req)}`, perHour, 3600),
-      limiter.hit(`${prefix}:day`, perDay, 86400),
-    ])
-    const over = !visitor.ok ? visitor : !everyone.ok ? everyone : null
-    if (over) {
+    const visitor = await limiter.hit(`${prefix}:v:${visitorKey(req)}`, perHour, 3600)
+    const over = visitor.ok ? await limiter.hit(`${prefix}:day`, perDay, 86400) : visitor
+    if (!over.ok) {
       const wait = over.retryAfter < 120 ? `${over.retryAfter} seconds` : `${Math.ceil(over.retryAfter / 60)} minutes`
       const which = !visitor.ok ? `Free ${noun} are limited to ${perHour} an hour` : `Today's free ${noun} are used up`
       return json({ error: `${which}. Try again in ${wait}, or add an access token in the Export tab.` }, 429, { 'retry-after': String(over.retryAfter) })
@@ -100,8 +111,13 @@ async function readInput(req: Request): Promise<Record<string, unknown>> {
     if (k === 'token') continue
     if (/^(width|margin|scale)$/.test(k)) out[k] = Number(v)
     else if (/^hide/.test(k)) out[k] = v !== 'false' && v !== '0'
-    else if (k === 'style' && v.startsWith('{')) out[k] = JSON.parse(v)
-    else out[k] = v
+    else if (k === 'style' && v.startsWith('{')) {
+      try {
+        out[k] = JSON.parse(v)
+      } catch {
+        throw new InputError('The style parameter must be valid JSON.')
+      }
+    } else out[k] = v
   }
   return out
 }
@@ -129,7 +145,7 @@ export async function handleShot(req: Request): Promise<Response> {
   try {
     const opts = CaptureRequest.parse(await readInput(req))
     const shot = await capture(opts)
-    return new Response(shot.png as Uint8Array<ArrayBuffer>, {
+    return new Response(streamed(shot.png), {
       headers: {
         'content-type': 'image/png',
         'cache-control': 'no-store',
@@ -149,7 +165,8 @@ export async function handleBlocks(req: Request): Promise<Response> {
   const denied = await admit(req)
   if (denied) return denied
   try {
-    return json(await listBlocks(PickRequest.parse(await readInput(req))))
+    const found = await listBlocks(PickRequest.parse(await readInput(req)))
+    return new Response(streamed(new TextEncoder().encode(JSON.stringify(found))), { headers: { 'content-type': 'application/json' } })
   } catch (err) {
     return errorResponse(err)
   }

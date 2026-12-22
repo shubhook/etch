@@ -38,7 +38,7 @@ function toSchema(shape: Shape, o: SchemaOptions): Schema {
     case 'array':
       return shape.items ? { type: 'array', items: toSchema(shape.items, o) } : { type: 'array' }
     case 'object': {
-      const properties: Schema = {}
+      const properties: Schema = Object.create(null)
       const required: string[] = []
       for (const [k, f] of shape.fields) {
         properties[k] = toSchema(f.shape, o)

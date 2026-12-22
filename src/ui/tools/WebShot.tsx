@@ -4,16 +4,14 @@
 // along its own edges. The frame and export are the Screenshot tool's.
 
 import clsx from 'clsx'
-import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { copyTextToClipboard } from '../../core/export.ts'
-import type { ShotState, WebShotState } from '../../core/types.ts'
+import type { ShotState, ToolId, WebShotState } from '../../core/types.ts'
 import { BlockSkeleton, PageSkeleton } from '../components/PageSkeleton.tsx'
 import { Button, fieldClass, Readout, Row, Segmented, Slider, TextInput, Toggle } from '../components/controls.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
-import { ENTER, EXIT } from '../motion.ts'
-import { OVERLAY_CLEARANCE } from '../shell.ts'
+import { Engraving } from '../home/Engraving.tsx'
 import { areaBlock, findBlock, MIN_AREA } from './pageArea.ts'
 import { ShotEditor } from './Screenshot.tsx'
 import type { ToolProps } from './types.ts'
@@ -43,7 +41,20 @@ export interface LoadedPage {
   page: { width: number; height: number }
   blocks: PageBlock[]
   auto: { select: string; label: string } | null
+  /** What it was loaded with. */
+  options: PageOptions
 }
+
+export interface PageOptions {
+  url: string
+  width: number
+  theme: 'light' | 'dark'
+  hideSticky: boolean
+  hideBanners: boolean
+}
+
+/** True when the settings no longer match the loaded page. */
+export const isStale = (page: LoadedPage | null, options: PageOptions) => !!page && JSON.stringify(page.options) !== JSON.stringify(options)
 
 type Mode = 'pick' | 'preview'
 
@@ -57,13 +68,22 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
   const [mode, setMode] = useState<Mode>('pick')
+  // Captures take seconds; settings changed meanwhile must survive them.
+  const latest = useRef(state)
+  useEffect(() => {
+    latest.current = state
+  })
+
+  // Leaving the tool stops its requests, so a late answer can't change another document.
+  const leaving = useRef(new AbortController())
 
   const request = useCallback(
-    async (path: string, body: object) => {
+    async (path: string, body: object, signal: AbortSignal) => {
       const res = await fetch(path, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) },
         body: JSON.stringify(body),
+        signal,
       })
       if (res.ok) return res
       const data = (await res.json().catch(() => ({}))) as { error?: string }
@@ -82,51 +102,67 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
     hideBanners: state.hideBanners,
   }
 
+  /** Loads the page and returns the options it was loaded with, or null on failure. */
   async function load() {
-    if (!pageOptions.url) return
+    if (!pageOptions.url) return null
+    const { signal } = leaving.current
     setBusy('page')
     setError('')
     setMode('pick')
     try {
-      const res = await request('/api/blocks', { ...pageOptions, image: true })
-      setLoaded((await res.json()) as LoadedPage)
+      const res = await request('/api/blocks', { ...pageOptions, image: true }, signal)
+      const page = (await res.json()) as LoadedPage
+      if (signal.aborted) return null
+      setLoaded({ ...page, options: pageOptions })
+      return pageOptions
     } catch (err) {
-      setError(message(err))
+      if (!signal.aborted) setError(message(err))
+      return null
     } finally {
-      setBusy(null)
+      if (!signal.aborted) setBusy(null)
     }
   }
 
-  async function captureBlock(select: string) {
-    if (!pageOptions.url) return
+  /** Blocks and areas belong to the page as it was loaded, so the capture uses those options, not newer edits. */
+  async function captureBlock(select: string, options = loaded?.options ?? pageOptions) {
+    if (!options.url) return
+    const { signal } = leaving.current
     setBusy('shot')
     setPending(select)
     setError('')
     try {
-      const res = await request('/api/shot', { ...pageOptions, select, margin: state.margin, style: 'none', scale: Math.min(state.scale, 3) })
-      setImage(await res.blob())
-      const page = new URL(loaded?.url ?? pageOptions.url)
-      onChange({ ...state, select, url: state.url || `${page.host}${page.pathname === '/' ? '' : page.pathname}` })
+      const res = await request('/api/shot', { ...options, select, margin: state.margin, style: 'none', scale: Math.min(state.scale, 3) }, signal)
+      const blob = await res.blob()
+      if (signal.aborted) return
+      setImage(blob)
+      const page = new URL(options.url)
+      const now = latest.current
+      onChange({ ...now, select, url: now.url || `${page.host}${page.pathname === '/' ? '' : page.pathname}` })
       setMode('preview')
     } catch (err) {
-      setError(message(err))
+      if (!signal.aborted) setError(message(err))
     } finally {
-      setBusy(null)
-      setPending('')
+      if (!signal.aborted) {
+        setBusy(null)
+        setPending('')
+      }
     }
   }
 
   // A link with a page in it loads that page and captures its block again.
-  const opened = useRef(false)
   useEffect(() => {
-    if (opened.current || !state.page.trim()) return
-    opened.current = true
-    void load()
-    if (state.select !== 'auto') void captureBlock(state.select)
+    const controller = new AbortController()
+    leaving.current = controller
+    if (state.page.trim())
+      void load().then((options) => {
+        if (options && state.select !== 'auto') return captureBlock(state.select, options)
+      })
+    return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const selected = findBlock(loaded, state.select)
+  const stale = isStale(loaded, pageOptions)
 
   const capture: PanelSection[] = [
     {
@@ -173,9 +209,9 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
           </Row>
           <Toggle label="Hide sticky headers" checked={state.hideSticky} onChange={(v) => set('hideSticky', v)} />
           <Toggle label="Hide cookie banners" checked={state.hideBanners} onChange={(v) => set('hideBanners', v)} />
-          {loaded && (
+          {stale && (
             <Button onClick={() => void load()} disabled={busy !== null}>
-              Reload page
+              Reload with these settings
             </Button>
           )}
         </>
@@ -202,8 +238,8 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
                     onClick={() => void captureBlock(b.select)}
                     disabled={busy !== null}
                     className={clsx(
-                      'flex h-control w-full items-center gap-2 rounded-control px-2 text-left text-[13px] hover:bg-sunken',
-                      b === selected && 'bg-sunken font-medium',
+                      'flex h-control w-full items-center gap-2 rounded-control px-2 text-left text-[13px] hover:bg-hover',
+                      b === selected && 'bg-hover font-medium',
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate">{b.label}</span>
@@ -267,7 +303,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
       controls: 2,
       content: (
         <>
-          <pre className="m-0 overflow-x-auto rounded-control bg-sunken p-3 font-mono text-[12px] leading-5 whitespace-pre">{curl}</pre>
+          <pre className="m-0 overflow-x-auto rounded-control bg-field p-3 font-mono text-[12px] leading-5 whitespace-pre">{curl}</pre>
           <div className="flex gap-2">
             <Button onClick={() => void copy(curl, 'cURL copied')}>Copy cURL</Button>
             <Button onClick={() => void copy(JSON.stringify(call, null, 2), 'JSON copied')}>Copy JSON</Button>
@@ -280,33 +316,26 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
     },
   ]
 
-  const picker = (
-    <div className="relative min-h-full px-6 pb-6" style={{ paddingTop: OVERLAY_CLEARANCE + 44 }}>
-      {busy === 'page' ? (
+  const picker =
+    busy === 'page' ? (
+      <div className="p-6">
         <PageSkeleton />
-      ) : loaded ? (
+      </div>
+    ) : loaded ? (
+      <div className="px-6 pt-10 pb-20">
         <PagePicker page={loaded} selected={selected} pending={pending} busy={busy !== null} onPick={(b) => void captureBlock(b.select)} />
-      ) : (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
-          <p className="m-0 text-[14px] font-medium">Paste a public page to start</p>
-          <p className="m-0 max-w-[360px] text-[13px] text-mute">Enter a URL in the Page section, then click the block you want, or drag to draw any area. A block is captured along its own edges.</p>
-          {error && <p className="m-0 max-w-[420px] text-[13px] text-warn">{error}</p>}
-        </div>
-      )}
-      <AnimatePresence>
-        {loaded && error && !busy && (
-          <motion.div
-            className="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 rounded-pill bg-panel px-4 py-2 text-[13px] text-warn shadow-frame ring-1 ring-line"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0, transition: ENTER }}
-            exit={{ opacity: 0, y: 8, transition: EXIT }}
-          >
-            {error}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
+      </div>
+    ) : (
+      <PageStart
+        tool="webshot"
+        value={state.page}
+        onChange={(v) => set('page', v)}
+        onSubmit={() => void load()}
+        title="Which page do you want to capture?"
+        text="Load it, then click a block or drag over any area."
+        error={error}
+      />
+    )
 
   return (
     <ShotEditor
@@ -316,12 +345,13 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
       asset={image}
       onAssetChange={setImage}
       source={{
-        sections: capture,
+        sections: loaded || busy === 'page' ? capture : capture.filter((s) => s.id === 'browser'),
         after: api,
         startTab: 'Capture',
         canvas: mode === 'pick' ? picker : undefined,
-        canvasTop: (
-          <div className="w-56 rounded-control bg-panel shadow-panel">
+        toolbar: loaded && error && !busy ? <Notice>{error}</Notice> : undefined,
+        view: loaded ? (
+          <div className="w-56">
             <Segmented
               label="View"
               value={mode}
@@ -332,7 +362,7 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
               onChange={setMode}
             />
           </div>
-        ),
+        ) : undefined,
         empty: (
           <div className="flex size-full items-center justify-center p-6 text-center text-[13px] text-mute">
             {busy === 'shot' ? <BlockSkeleton /> : 'Pick a block of the page to frame it here.'}
@@ -340,6 +370,73 @@ export function WebShot({ state, onChange }: ToolProps<'webshot'>) {
         ),
       }}
     />
+  )
+}
+
+/** The first screen of a tool that starts from a public page: one large URL field in the middle of the work area. */
+export function PageStart({
+  tool,
+  value,
+  onChange,
+  onSubmit,
+  title,
+  text,
+  error,
+}: {
+  /** Whose object to show above the field. */
+  tool: ToolId
+  value: string
+  onChange: (v: string) => void
+  onSubmit: () => void
+  title: string
+  text: string
+  error?: string
+}) {
+  return (
+    <div className="flex h-full min-h-[480px] flex-col items-center justify-center px-6 pb-12">
+      <Engraving tool={tool} className="min-h-0 w-full max-w-[720px] flex-1 lg:max-h-[56%]" />
+      <form
+        className="mt-2 flex w-full max-w-[480px] flex-col text-center"
+        onSubmit={(e) => {
+          e.preventDefault()
+          onSubmit()
+        }}
+      >
+        <h2 className="m-0 text-[22px] leading-7 font-medium tracking-[-0.02em]">{title}</h2>
+        <p className="m-0 mt-1 mb-5 text-[14px] text-mute">{text}</p>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            inputMode="url"
+            aria-label="Page URL"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="example.com"
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            className="h-bar min-w-0 flex-1 rounded-control border border-line-strong bg-field px-3 font-mono text-[14px] outline-none focus:border-mute"
+          />
+          <Button type="submit" variant="primary" className="h-bar! px-4" disabled={!value.trim()}>
+            Load page
+          </Button>
+        </div>
+        {error && (
+          <p role="alert" className="m-0 mt-3 text-[13px] text-del-ink">
+            {error}
+          </p>
+        )}
+      </form>
+    </div>
+  )
+}
+
+/** An error over the work area that leaves the page visible. */
+export function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="m-0 max-w-[480px] rounded-float border border-line-strong bg-pop px-4 py-2 text-[13px] text-del-ink shadow-pop">
+      {children}
+    </p>
   )
 }
 
@@ -411,7 +508,7 @@ export function PagePicker({
   return (
     <div
       ref={box}
-      className={clsx('relative mx-auto overflow-hidden rounded-frame shadow-frame', busy ? 'cursor-progress' : 'cursor-pointer')}
+      className={clsx('relative mx-auto overflow-hidden rounded-frame', busy ? 'cursor-progress' : 'cursor-pointer')}
       style={{ maxWidth: page.page.width }}
       onPointerDown={(e) => {
         if (busy || e.button !== 0) return
@@ -467,7 +564,7 @@ export function PagePicker({
       )}
       {hover && hover !== selected && (
         <div className="pointer-events-none absolute rounded-[4px] bg-accent/8 outline-2 outline-accent/50 outline-dashed" style={place(hover)}>
-          <span className="absolute -top-6 left-0 rounded-[4px] bg-panel px-1.5 text-[11px] leading-5 whitespace-nowrap shadow-panel ring-1 ring-line">{hover.label}</span>
+          <span className="absolute -top-6 left-0 rounded-[4px] bg-field px-1.5 text-[11px] leading-5 whitespace-nowrap ring-1 ring-line">{hover.label}</span>
         </div>
       )}
     </div>

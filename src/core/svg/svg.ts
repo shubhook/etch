@@ -1,7 +1,7 @@
-// SVG helpers on top of the XML parser: sizing, inspection, nesting and data
+// SVG helpers on top of the XML parser: sizing, nesting and data
 // URIs. String in, string out; no DOM, so the same code runs in Node.
 
-import { escapeXml, parseXml, walk, XmlError, type XmlElement, type XmlNode } from './xml.ts'
+import { escapeXml, parseXml, XmlError, type XmlElement, type XmlNode } from './xml.ts'
 
 export const SVG_NS = 'http://www.w3.org/2000/svg'
 export const XLINK_NS = 'http://www.w3.org/1999/xlink'
@@ -127,114 +127,6 @@ export function nestedSvg(svg: ParsedSvg, box: { x: number; y: number; width: nu
   })
 }
 
-/** Attributes that only make sense on an outermost <svg>; the rest (fill, stroke…) carry over to a <symbol>. */
-const ROOT_ONLY = /^(xmlns(:.*)?|version|baseProfile|width|height|x|y|viewBox|id|xml:space|zoomAndPan|contentScriptType|contentStyleType|enable-background)$/
-
-/**
- * The SVG as a <symbol> for a sprite. Ids inside are prefixed with the symbol
- * id so icons in the same sprite can't clash.
- */
-export function toSymbol(svg: ParsedSvg, id: string): string {
-  const { root, source } = svg
-  const size = svgSize(root)
-  const viewBox = size.viewBox ? root.attrs.viewBox : `0 0 ${fmt(size.width)} ${fmt(size.height)}`
-  const attrs: Record<string, string> = { id, viewBox }
-  for (const [k, v] of Object.entries(root.attrs)) if (!ROOT_ONLY.test(k)) attrs[k] = v
-  let inner = source.slice(root.contentStart, root.contentEnd)
-  const ids = [...walk(root.children)].map((el) => el.attrs.id).filter((x): x is string => !!x)
-  for (const old of ids) {
-    const fresh = `${id}-${old}`
-    const re = escapeRe(old)
-    inner = inner
-      .replace(new RegExp(`(\\sid\\s*=\\s*["'])${re}(["'])`, 'g'), `$1${fresh}$2`)
-      .replace(new RegExp(`url\\(\\s*(["']?)#${re}\\1\\s*\\)`, 'g'), `url(#${fresh})`)
-      .replace(new RegExp(`((?:xlink:)?href\\s*=\\s*["'])#${re}(["'])`, 'g'), `$1#${fresh}$2`)
-  }
-  return `<symbol${Object.entries(attrs).map(([k, v]) => ` ${k}="${escapeXml(v)}"`).join('')}>${inner.trim()}</symbol>`
-}
-
-// ---- inspection ----
-
-export interface SvgInfo {
-  size: SvgSize
-  bytes: number
-  elements: number
-  depth: number
-  /** Element counts, most common first. */
-  tags: [string, number][]
-  ids: string[]
-  colors: string[]
-  fonts: string[]
-  title: string
-  /** Things that behave differently, or not at all, when the SVG is used as an image. */
-  warnings: string[]
-}
-
-const COLOR_ATTRS = ['fill', 'stroke', 'stop-color', 'flood-color', 'lighting-color', 'color']
-const NOT_COLORS = /^(none|inherit|currentcolor|transparent|context-fill|context-stroke|url\(.*)$/i
-
-export function inspectSvg(svg: ParsedSvg): SvgInfo {
-  const elements = [...walk([svg.root])]
-  const tags = new Map<string, number>()
-  const colors = new Set<string>()
-  const fonts = new Set<string>()
-  const ids: string[] = []
-  const warnings = new Set<string>()
-  for (const el of elements) {
-    const tag = localName(el.name)
-    tags.set(tag, (tags.get(tag) ?? 0) + 1)
-    if (el.attrs.id) ids.push(el.attrs.id)
-    const style = parseStyle(el.attrs.style ?? '')
-    for (const key of COLOR_ATTRS) {
-      const v = (style[key] ?? el.attrs[key])?.trim()
-      if (v && !NOT_COLORS.test(v)) colors.add(v.toLowerCase())
-    }
-    const font = style['font-family'] ?? el.attrs['font-family']
-    if (font) fonts.add(font.trim())
-    if (tag === 'script' || Object.keys(el.attrs).some((k) => /^on/i.test(k))) warnings.add('Has scripts or event handlers. They never run when the SVG is used as an image.')
-    if (tag === 'foreignObject') warnings.add('Has <foreignObject> (HTML inside SVG). Some renderers and editors skip it.')
-    if (tag === 'style') for (const m of textOf(el).matchAll(/font-family\s*:\s*([^;}]+)/g)) fonts.add(m[1].trim())
-    const href = el.attrs.href ?? el.attrs['xlink:href']
-    if (href && /^(https?:)?\/\//i.test(href)) warnings.add('Loads external files. Browsers block them when the SVG is used as an image.')
-  }
-  if (fonts.size && elements.some((el) => localName(el.name) === 'text')) warnings.add('Uses fonts for text. Other machines show a fallback unless the text is converted to paths.')
-  const size = svgSize(svg.root)
-  if (size.from === 'default') warnings.add('Has no width, height or viewBox, so browsers draw it at 300 × 150.')
-  if (!size.viewBox) warnings.add('Has no viewBox, so it can’t scale with CSS.')
-  const titleEl = svg.root.children.find((n): n is XmlElement => n.type === 'element' && localName(n.name) === 'title')
-  return {
-    size,
-    bytes: new TextEncoder().encode(svg.source).length,
-    elements: elements.length,
-    depth: depthOf(svg.root),
-    tags: [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
-    ids,
-    colors: [...colors],
-    fonts: [...fonts],
-    title: titleEl ? textOf(titleEl).trim() : '',
-    warnings: [...warnings],
-  }
-}
-
-function depthOf(el: XmlElement): number {
-  let max = 0
-  for (const c of el.children) if (c.type === 'element') max = Math.max(max, depthOf(c))
-  return max + 1
-}
-
-function textOf(el: XmlElement): string {
-  return el.children.map((c) => (c.type === 'text' ? c.value : c.type === 'element' ? textOf(c) : '')).join('')
-}
-
-function parseStyle(style: string): Record<string, string> {
-  const out: Record<string, string> = {}
-  for (const decl of style.split(';')) {
-    const i = decl.indexOf(':')
-    if (i > 0) out[decl.slice(0, i).trim().toLowerCase()] = decl.slice(i + 1).trim()
-  }
-  return out
-}
-
 // ---- misc ----
 
 /** A data: URI for CSS or <img src>, percent-encoding only what has to be. */
@@ -256,8 +148,4 @@ export function formatBytes(n: number): string {
 /** A number for an attribute: at most 3 decimals, no trailing zeros. */
 export function fmt(n: number): string {
   return String(Math.round(n * 1000) / 1000)
-}
-
-function escapeRe(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

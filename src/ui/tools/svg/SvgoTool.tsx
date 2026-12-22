@@ -7,7 +7,7 @@ import { Slider, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import { PreviewHeading } from '../design/kit.tsx'
 import type { ToolProps } from '../types.ts'
-import { backdropSection, PreviewBox, readTextFile, SvgImg } from './kit.tsx'
+import { backdropSection, PreviewBox, SvgImg } from './kit.tsx'
 
 type Svgo = typeof import('svgo/browser')
 
@@ -60,7 +60,6 @@ export function SvgoTool({ state, onChange }: ToolProps<'svgo'>) {
       mime="image/svg+xml"
       input={state.input}
       onInput={(v) => set('input', v)}
-      onDropFile={(f) => readTextFile(f, (t) => set('input', t))}
       inputLabel="SVG"
       inputPlaceholder="Paste SVG markup or drop an .svg file"
       inputMeta={input ? formatBytes(before) : null}
@@ -80,17 +79,17 @@ export function SvgoTool({ state, onChange }: ToolProps<'svgo'>) {
       ]}
       output={
         !lib ? (
-          <p className="m-0 px-4 py-3 text-[13px] text-mute">Loading the optimizer…</p>
+          <p className="m-0 px-5 py-3 text-[13px] text-mute">Loading the optimizer…</p>
         ) : !result ? (
-          <p className="m-0 px-4 py-3 text-[13px] text-mute">Paste SVG markup to optimize it.</p>
+          <p className="m-0 px-5 py-3 text-[13px] text-mute">Paste SVG markup to optimize it.</p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 p-4">
+            <div className="grid grid-cols-2 gap-3 p-5">
               <Figure label="Before" markup={input} bytes={before} backdrop={state.backdrop} />
               <Figure label="After" markup={ok ?? ''} bytes={after} backdrop={state.backdrop} />
             </div>
             <PreviewHeading meta={`${Math.max(1, Math.round(result.ms))} ms`}>Markup</PreviewHeading>
-            <pre className="m-0 px-4 py-3 font-mono text-[12px] leading-relaxed break-all whitespace-pre-wrap select-text">{result.text}</pre>
+            <pre className="m-0 px-5 py-3 font-mono text-[12px] leading-relaxed break-all whitespace-pre-wrap select-text">{result.text}</pre>
           </>
         )
       }

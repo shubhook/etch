@@ -1,5 +1,5 @@
-import clsx from 'clsx'
 import { useDeferredValue, useMemo, useRef } from 'react'
+import { toast } from 'sonner'
 import {
   computeDiff,
   diffToHtml,
@@ -16,7 +16,6 @@ import type { ExportAction } from '../components/ExportMenu.tsx'
 import { EdgeFades } from '../components/EdgeFade.tsx'
 import { SwapIcon } from '../components/icons.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
-import { NARROW_ACTIONS_CLEARANCE, OVERLAY_CLEARANCE, useNarrow } from '../shell.ts'
 import { useOverflowEdges } from '../useOverflowEdges.ts'
 import type { ToolProps } from './types.ts'
 
@@ -34,7 +33,6 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   const right = useDeferredValue(state.right)
   const result = useMemo(() => computeDiff(left, right, state.mode), [left, right, state.mode])
 
-  const narrow = useNarrow()
   const isJson = state.mode === 'json'
   const leftError = isJson ? jsonErrorOf(state.left) : undefined
   const rightError = isJson ? jsonErrorOf(state.right) : undefined
@@ -46,7 +44,7 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
 
   const diffFile = `${exportBaseName(state.name, 'changes')}.diff`
   const exports: ExportAction[] = [
-    { id: 'text', label: 'Copy as text', done: 'Diff copied as text', run: () => copyTextToClipboard(diffToText(result.rows)) },
+    { id: 'text', label: 'Copy as text', short: 'Copy', done: 'Diff copied as text', run: () => copyTextToClipboard(diffToText(result.rows)) },
     {
       id: 'html',
       label: 'Copy as HTML',
@@ -62,15 +60,32 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
   ]
 
   const canvas = (
-    // Narrow screens: tighter margins, and room for the controls row under the corner pills.
-    <div className="p-3 min-[960px]:p-8" style={{ paddingTop: OVERLAY_CLEARANCE + (narrow ? NARROW_ACTIONS_CLEARANCE : 0) }}>
-      <div className="mx-auto max-w-[1280px] overflow-hidden rounded-frame border border-line bg-panel shadow-frame">
-        <div className="flex min-h-bar flex-wrap items-center gap-2 border-b border-line px-3 py-1">
+    <div className="@container flex min-h-full flex-col gap-2">
+        <div className="grid shrink-0 grid-cols-1 gap-2 @2xl:grid-cols-2">
+          <Side
+            title="Original"
+            value={state.left}
+            onChange={(v) => set('left', v)}
+            error={leftError}
+            onFormat={isJson ? () => format('left') : undefined}
+          />
+          <Side
+            title="Changed"
+            value={state.right}
+            onChange={(v) => set('right', v)}
+            error={rightError}
+            onFormat={isJson ? () => format('right') : undefined}
+          />
+        </div>
+
+        <section aria-label="Differences" className="pane flex-1 overflow-hidden pb-4">
+        <div className="flex h-pane shrink-0 items-center gap-2 px-5">
+          <h2 className="m-0 text-[13px] font-medium">Differences</h2>
           <span className="text-[13px] text-mute">
             {isJson && result.effectiveMode === 'text' ? (
               <span className="text-warn">Invalid JSON, showing a plain text diff.</span>
             ) : isJson ? (
-              'Key order is ignored.'
+              <span className="max-sm:hidden">Key order is ignored.</span>
             ) : null}
           </span>
           <span className="ml-auto font-mono text-[13px] tabular-nums">
@@ -85,27 +100,8 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
             )}
           </span>
         </div>
-
-        <div className="grid grid-cols-2 border-b border-line">
-          <Side
-            title="Original"
-            value={state.left}
-            onChange={(v) => set('left', v)}
-            error={leftError}
-            onFormat={isJson ? () => format('left') : undefined}
-          />
-          <Side
-            title="Changed"
-            value={state.right}
-            onChange={(v) => set('right', v)}
-            error={rightError}
-            onFormat={isJson ? () => format('right') : undefined}
-            divider
-          />
-        </div>
-
-        <DiffTable rows={result.rows} />
-      </div>
+          <DiffTable rows={result.rows} />
+        </section>
     </div>
   )
 
@@ -117,6 +113,16 @@ export function DiffJson({ state, onChange }: ToolProps<'diff'>) {
       </div>
       <Button variant="ghost" onClick={() => onChange({ ...state, left: state.right, right: state.left })}>
         <SwapIcon /> Swap
+      </Button>
+      <Button
+        variant="ghost"
+        disabled={!state.left && !state.right}
+        onClick={() => {
+          onChange({ ...state, left: '', right: '' })
+          toast('Both sides cleared', { action: { label: 'Undo', onClick: () => onChange(state) } })
+        }}
+      >
+        Clear
       </Button>
     </>
   )
@@ -135,14 +141,12 @@ function Side({
   onChange,
   error,
   onFormat,
-  divider,
 }: {
   title: string
   value: string
   onChange: (value: string) => void
   error?: JsonError
   onFormat?: () => void
-  divider?: boolean
 }) {
   const input = useRef<HTMLTextAreaElement>(null)
   const edges = useOverflowEdges(input, value)
@@ -156,9 +160,9 @@ function Side({
   }
 
   return (
-    <div className={clsx('flex min-w-0 flex-col', divider && 'border-l border-line')}>
-      <div className="flex h-bar items-center justify-between pr-0.5 pl-3">
-        <span className="text-[13px] font-semibold">{title}</span>
+    <div className="pane flex min-w-0 flex-col overflow-hidden">
+      <div className="flex h-pane items-center justify-between pr-3 pl-5">
+        <span className="text-[13px] font-medium">{title}</span>
         {onFormat && (
           <Button variant="ghost" onClick={onFormat} disabled={!!error}>
             Format
@@ -172,7 +176,6 @@ function Side({
           aria-label={title}
           aria-invalid={error ? true : undefined}
           value={value}
-          rows={12}
           wrap="off"
           spellCheck={false}
           autoCorrect="off"
@@ -181,15 +184,12 @@ function Side({
           data-gramm="false"
           onKeyDown={onKeyDown}
           onChange={(e) => onChange(e.target.value)}
-          className={clsx(
-            'min-h-40 w-full resize-y bg-sunken px-3 py-2 font-mono text-[13px] leading-relaxed outline-none',
-            error ? 'shadow-[inset_2px_0_0_var(--del-ink)]' : 'focus:shadow-[inset_2px_0_0_var(--accent)]',
-          )}
+          className="h-44 min-h-40 w-full resize-y lg:h-72 bg-transparent px-5 py-2 font-mono text-[13px] leading-[22px] outline-none"
         />
-        <EdgeFades {...edges} color="var(--sunken)" bottom={14} />
+        <EdgeFades {...edges} color="var(--app)" bottom={14} />
       </div>
       {error && (
-        <p className="m-0 px-3 py-2 text-[12px] leading-4 text-del-ink">
+        <p className="m-0 px-5 py-2 text-[12px] leading-4 text-del-ink">
           {error.line !== undefined && `Line ${error.line}, col ${error.column}: `}
           {error.message}
         </p>
@@ -210,7 +210,7 @@ function DiffTable({ rows }: { rows: DiffRow[] }) {
   const scroller = useRef<HTMLDivElement>(null)
   const edges = useOverflowEdges(scroller, rows)
   if (rows.length === 0) {
-    return <p className="m-0 px-4 py-6 text-[13px] text-mute">Both sides are empty.</p>
+    return <p className="m-0 px-5 py-4 text-[13px] text-faint">Both sides are empty.</p>
   }
   return (
     <div className="relative">
@@ -228,7 +228,7 @@ function DiffTable({ rows }: { rows: DiffRow[] }) {
           </tbody>
         </table>
       </div>
-      <EdgeFades {...edges} color="var(--panel)" />
+      <EdgeFades {...edges} color="var(--app)" />
     </div>
   )
 }

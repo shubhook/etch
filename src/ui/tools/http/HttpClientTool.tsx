@@ -39,7 +39,7 @@ export function HttpClientTool({ state, onChange }: ToolProps<'httpclient'>) {
     const dropped = droppedHeaders(built.request.headers)
     if (dropped.length) notes.push(`The browser won't let a page set ${dropped.join(', ')}; ${dropped.length === 1 ? 'it is' : 'they are'} left out.`)
     if (built.request.body?.kind === 'multipart' && built.request.body.fields.some((f) => f.file)) {
-      notes.push('A page can\'t read files by path, so @file fields are left out. The cURL generator can send them.')
+      notes.push('A page can\'t read files by path, so @file fields are left out. Copy as cURL and add them there.')
     }
     return { request: built.request, warnings: notes }
   }, [state])
@@ -103,11 +103,11 @@ export function HttpClientTool({ state, onChange }: ToolProps<'httpclient'>) {
       output={
         <div className="flex min-h-full flex-col">
           {outcome.kind === 'idle' && <About />}
-          {outcome.kind === 'sending' && <p className="m-0 px-4 py-3 text-[13px] text-mute">Waiting for {safeHost(state.url)}…</p>}
+          {outcome.kind === 'sending' && <p className="m-0 px-5 py-3 text-[13px] text-mute">Waiting for {safeHost(state.url)}…</p>}
           {outcome.kind === 'failed' && <Failure failure={outcome.failure} />}
           {response && (
             <>
-              <div className="sticky top-0 z-10 border-b border-line bg-panel p-3">
+              <div className="sticky top-0 z-10 bg-app px-5 pt-1 pb-3">
                 <Segmented
                   label="Response view"
                   value={view}
@@ -141,22 +141,6 @@ export function HttpClientTool({ state, onChange }: ToolProps<'httpclient'>) {
             </>
           ),
         },
-        {
-          id: 'limits',
-          title: 'Where it works',
-          controls: 0,
-          content: (
-            <div className="flex flex-col gap-2 text-[12px] leading-relaxed text-mute">
-              <p className="m-0">Requests go straight from this browser, with no proxy. They work against:</p>
-              <ul className="m-0 flex list-disc flex-col gap-1 pl-4">
-                <li>this site's own origin ({location.origin})</li>
-                <li>APIs that allow cross-origin requests (CORS)</li>
-                <li>your local servers, if they allow CORS</li>
-              </ul>
-              <p className="m-0">Most third-party APIs don't allow it, and the browser blocks those requests. etch won't route around that. Use the cURL generator for those.</p>
-            </div>
-          ),
-        },
       ]}
     />
   )
@@ -165,7 +149,7 @@ export function HttpClientTool({ state, onChange }: ToolProps<'httpclient'>) {
 /** The first thing the response pane shows: what this tool can and can't reach. */
 function About() {
   return (
-    <div className="flex flex-col gap-3 px-4 py-4 text-[13px] leading-relaxed">
+    <div className="flex flex-col gap-3 px-5 py-4 text-[13px] leading-relaxed">
       <h3 className="m-0 text-[13px] font-semibold">Requests go out from this browser</h3>
       <p className="m-0 text-mute">
         Send works against this site's own origin and against APIs that allow cross-origin requests with CORS headers. Most third-party APIs don't, so the
@@ -181,7 +165,7 @@ function About() {
 
 function Failure({ failure }: { failure: SendFailure }) {
   return (
-    <div role="alert" className="m-3 flex flex-col gap-2 rounded-float border border-del-ink/30 bg-del-bg/40 px-4 py-3 text-[13px]">
+    <div role="alert" className="m-3 flex flex-col gap-2 rounded-float border border-del-ink/30 bg-del-bg/40 px-5 py-3 text-[13px]">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="m-0 text-[14px] font-semibold text-del-ink">{failure.title}</h3>
         {failure.kind === 'cors' && <span className="rounded-control bg-del-bg px-2 py-0 font-mono text-[11px] leading-5 text-del-ink">CORS</span>}
@@ -217,17 +201,17 @@ function StatusLine({ response: r }: { response: HttpResponse }) {
 function Body({ response, text }: { response: HttpResponse; text: string }) {
   if (response.text === null) {
     return (
-      <p className="m-0 px-4 py-3 text-[13px] text-mute">
+      <p className="m-0 px-5 py-3 text-[13px] text-mute">
         Binary response ({response.contentType || 'no Content-Type'}, {formatBytes(response.size)}). Download it from Export.
       </p>
     )
   }
-  if (!text) return <p className="m-0 px-4 py-3 text-[13px] text-mute">Empty body.</p>
+  if (!text) return <p className="m-0 px-5 py-3 text-[13px] text-mute">Empty body.</p>
   const cut = text.length > VIEW_LIMIT
   return (
     <>
-      <pre className="m-0 px-4 py-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] select-text">{cut ? text.slice(0, VIEW_LIMIT) : text}</pre>
-      {cut && <p className="m-0 border-t border-line px-4 py-2 text-[12px] text-mute">Showing the first {VIEW_LIMIT.toLocaleString()} characters. Copy or Download gets all of it.</p>}
+      <pre className="m-0 px-5 py-3 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] select-text">{cut ? text.slice(0, VIEW_LIMIT) : text}</pre>
+      {cut && <p className="m-0 px-5 py-2 text-[12px] text-mute">Showing the first {VIEW_LIMIT.toLocaleString()} characters. Copy or Download gets all of it.</p>}
     </>
   )
 }
@@ -236,13 +220,13 @@ function Headers({ response }: { response: HttpResponse }) {
   return (
     <>
       {response.redirected && (
-        <p className="m-0 border-b border-line px-4 py-2 text-[12px] text-mute">
+        <p className="m-0 px-5 py-2 text-[12px] text-mute">
           Redirected to <span className="font-mono">{response.url}</span>
         </p>
       )}
       <ValueRows rows={response.headers.map(([name, value]) => ({ label: name, value }))} />
       {response.crossOrigin && (
-        <p className="m-0 border-t border-line px-4 py-2 text-[12px] text-mute">
+        <p className="m-0 px-5 py-2 text-[12px] text-mute">
           Cross-origin responses only show the basic headers plus any the server lists in Access-Control-Expose-Headers. The server may have sent more.
         </p>
       )}

@@ -1,10 +1,19 @@
 # etch
 
-Developer and design tools: code-to-image, text/JSON diff, an SVG badge generator, a screenshot framer and about 70 smaller tools.
+25 developer and design tools on one dark screen. Related tools share a page as tabs, for example JSON, YAML, CSV, TypeScript and Schema.
+
+| Group | Tools |
+| --- | --- |
+| Create | Video studio, Webpage shot, Screenshot, Code image, Image tools, QR code, Badge, Icons |
+| Text and data | Diff, Markdown, JSON, Formatter, Encode / decode, Regex |
+| Web and security | HTTP, URL parser, JWT, Hash, ID generator, Timestamp, Cron |
+| Color and CSS | Color, Gradient, Shadow, SVG |
+
 Every tool runs in the browser. The one exception is the webpage capture API in `api/`, which runs headless Chromium on the server.
 
-- `src/core/` holds framework-free logic (permalinks, history, badge SVG, diff, export, highlighting, and the YAML, XML, JSONPath, regex, URL, SemVer and cron tools).
-- `src/ui/` holds the React shell and tool screens.
+- `src/core/` holds framework-free logic (permalinks, history, export, highlighting and the logic of each tool).
+- `src/ui/` holds the React shell and tool screens. `src/ui/tools/registry.ts` lists every tool with its name, group, icon and search words.
+- `src/ui/home/engraving.glsl.ts` draws the engraved object for each tool. A new tool needs a shape there.
 
 ```sh
 npm install
@@ -26,7 +35,7 @@ Files under `/assets/` have hashed names, so Vercel serves them with a one-year 
 
 ## Use with coding agents
 
-`mcp/server.ts` is an [MCP](https://modelcontextprotocol.io) server that gives coding agents the text tools (Group A) and crypto tools (Group C) as MCP tools. It speaks stdio, makes no network calls and sends no telemetry. Each tool calls the same `src/core/` function as the web UI.
+`mcp/server.ts` is an [MCP](https://modelcontextprotocol.io) server that gives coding agents text and crypto tools as MCP tools. It speaks stdio, makes no network calls and sends no telemetry. Each tool calls the same `src/core/` function as the web UI.
 
 It needs Node 22.18 or newer, which runs the TypeScript sources without a build step.
 
@@ -85,7 +94,7 @@ Every match except a CSS selector widens to the nearest box that draws its own b
 
 Requests with `Authorization: Bearer $ETCH_TOKEN` have no limits. Without it, `/api/shot` and `/api/blocks` still answer the etch site itself, so visitors can use the Webpage shot tool, within free limits: `ETCH_ANON_PER_HOUR` per visitor (default 20) and `ETCH_ANON_PER_DAY` in total (default 500). Set either to 0 to turn free captures off. Scripts, agents and MCP always need the token. Pages must be public: localhost and private addresses are refused, redirects included.
 
-The free limits count in Upstash Redis, because each function call may run on a fresh instance. Add Upstash Redis to the Vercel project from the Marketplace, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it, free captures stay off on Vercel. Visitors are counted by a hash of their IP address; the address itself is never stored. A spend limit in Vercel's billing settings caps the worst case.
+The free limits count in Upstash Redis, because each function call may run on a fresh instance. Add Upstash Redis to the Vercel project from the Marketplace, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it, each function instance counts in its own memory, so free captures work but the limits are looser. Visitors are counted by a hash of their IP address; the address itself is never stored. A spend limit in Vercel's billing settings caps the worst case.
 
 ```sh
 curl -H "Authorization: Bearer $ETCH_TOKEN" -o shot.png \

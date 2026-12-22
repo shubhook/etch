@@ -1,54 +1,39 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
+import type { ToolId, ToolStateMap } from '../core/types.ts'
 
-/** Layout constants, in CSS pixels, measured from sombra.design at 1280 × 800. */
-export const INSET = 12
-/**
- * The settings panel's width as a share of the window: 30% by default,
- * dragged up to 40%, never narrower than PANEL_MIN_WIDTH.
- */
-export const PANEL_SHARE = { max: 0.4, default: 0.3 }
-export const PANEL_MIN_WIDTH = 300
-export const MIN_CANVAS_WIDTH = 480
-/**
- * Room the back button and document name pill takes at the top of the canvas
- * (12px inset, a 36px pill, 12px gap). Canvases whose content starts at the
- * top pad by this much.
- */
-export const OVERLAY_CLEARANCE = 60
-/**
- * Extra top room on narrow screens for a panel-less tool's controls row
- * (a 36px pill and an 8px gap below the corner pills).
- */
-export const NARROW_ACTIONS_CLEARANCE = 44
-/** Below this viewport width the settings panel opens over the canvas. */
-export const NARROW_BELOW = 960
+/** The settings panel's width: dragged between min and max, remembered per browser. */
+export const PANEL_WIDTH = { min: 280, default: 300, max: 480 }
+/** Below this viewport width the tool menu fills the screen and settings are a bottom sheet. Matches Tailwind's `lg`. */
+export const NARROW_BELOW = 1024
 
 export interface ShellContextValue {
-  /** Whether dark mode is on, for the switch at the foot of the panel. */
-  dark: boolean
-  /** Switches the theme; the reveal grows from `from`. */
-  toggleTheme: (from: HTMLElement) => void
-  /** Copies the open document's share link (an item in the Export menu). */
+  /** Copies the open document's share link (an item in the export menu). */
   copyLink: () => void
-  /** Called after any export succeeds, so the shell can save the state to history. */
-  onExported: () => void
-  /** Name of the open tool, for the panel header. */
-  toolName: string
+  /**
+   * Call when an export starts. It takes the document as it is now and
+   * returns a function that saves it to history, for when the export succeeds.
+   */
+  beginExport: () => () => void
   /** The open document's editable name ('' = Untitled). */
   docName: string
   setDocName: (name: string) => void
   goHome: () => void
+  /** Opens a tool where you left it. `preset` changes some of its settings first. */
+  openTool: (tool: ToolId, preset?: Partial<ToolStateMap[ToolId]>) => void
+  /** Opens the Screenshot tool with this image. */
+  openImage: (image: Blob) => void
+  openHistory: () => void
 }
 
 export const ShellContext = createContext<ShellContextValue>({
-  dark: false,
-  toggleTheme: () => {},
   copyLink: () => {},
-  onExported: () => {},
-  toolName: '',
+  beginExport: () => () => {},
   docName: '',
   setDocName: () => {},
   goHome: () => {},
+  openTool: () => {},
+  openImage: () => {},
+  openHistory: () => {},
 })
 
 export function useShell(): ShellContextValue {

@@ -15,10 +15,10 @@ import { optionSection } from '../text/kit.tsx'
 import { backgroundStyle } from './kit.tsx'
 
 const KIND_INFO = {
-  linear: { name: 'Linear', glyph: 'lin' },
-  radial: { name: 'Radial', glyph: 'rad' },
-  conic: { name: 'Conic', glyph: 'con' },
-  mesh: { name: 'Mesh', glyph: 'mesh' },
+  linear: { name: 'Linear'},
+  radial: { name: 'Radial'},
+  conic: { name: 'Conic'},
+  mesh: { name: 'Mesh'},
 } as const
 
 const PRESETS: { name: string; stops: GradientStop[] }[] = [
@@ -64,7 +64,7 @@ export function GradientTool({ state, onChange }: ToolProps<'gradient'>) {
       ]}
       output={
         <>
-          <div className="p-4">
+          <div className="p-5">
             <div className="w-full rounded-float border border-line" style={{ aspectRatio: `${state.width} / ${state.height}`, ...backgroundStyle(bg) }} />
           </div>
           {/* Rendered off-screen at the export size, for the PNG. */}

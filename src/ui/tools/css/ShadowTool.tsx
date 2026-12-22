@@ -68,7 +68,7 @@ export function ShadowTool({ state, onChange }: ToolProps<'shadow'>) {
               <motion.div className="size-40" initial={false} animate={{ boxShadow: value.replace(/\n\s*/g, ' '), borderRadius: state.radius }} transition={SLIDE} style={{ background: surface }} />
             ) : (
               <motion.span
-                className="px-4 text-center text-[64px] leading-none font-bold"
+                className="px-5 text-center text-[64px] leading-none font-bold"
                 initial={false}
                 animate={{ textShadow: value.replace(/\n\s*/g, ' ') }}
                 transition={SLIDE}
@@ -86,7 +86,7 @@ export function ShadowTool({ state, onChange }: ToolProps<'shadow'>) {
           id: 'mode',
           title: 'Shadow',
           value: state.mode,
-          options: SHADOW_MODES.map((m) => ({ value: m, name: m === 'box' ? 'Box shadow' : 'Text shadow', glyph: m === 'box' ? '[ ]' : 'Aa' })),
+          options: SHADOW_MODES.map((m) => ({ value: m, name: m === 'box' ? 'Box shadow' : 'Text shadow'})),
           onChange: (mode) => onChange({ ...state, mode, layers: (mode === 'box' ? BOX_PRESETS : TEXT_PRESETS)[0].layers, surface: mode === 'box' ? '#ffffff' : '#111111' }),
         }),
         {
@@ -105,7 +105,7 @@ export function ShadowTool({ state, onChange }: ToolProps<'shadow'>) {
                 value: p.name,
                 name: p.name,
                 swatch: (
-                  <span className="size-4 shrink-0 rounded-[4px] bg-panel" style={{ boxShadow: isBox ? boxShadowCss(p.layers.map((l) => ({ ...l, x: l.x / 4, y: l.y / 4, blur: l.blur / 4, spread: l.spread / 4 }))).replace(/\n\s*/g, ' ') : undefined }}>
+                  <span className="size-4 shrink-0 rounded-[4px] bg-[#e8e8e8] text-[#111]" style={{ boxShadow: isBox ? boxShadowCss(p.layers.map((l) => ({ ...l, x: l.x / 4, y: l.y / 4, blur: l.blur / 4, spread: l.spread / 4 }))).replace(/\n\s*/g, ' ') : undefined }}>
                     {!isBox && <span className="block text-center text-[11px] leading-4 font-bold" style={{ textShadow: textShadowCss(p.layers.map((l) => ({ ...l, x: l.x / 3, y: l.y / 3, blur: l.blur / 3 }))).replace(/\n\s*/g, ' ') }}>A</span>}
                   </span>
                 ),
@@ -140,7 +140,7 @@ export function ShadowTool({ state, onChange }: ToolProps<'shadow'>) {
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto', transition: ENTER }}
                   exit={{ opacity: 0, height: 0, transition: EXIT }}
-                  className="flex flex-col gap-2 overflow-hidden border-b border-line pb-3 last:border-b-0"
+                  className="flex flex-col gap-2 overflow-hidden pb-4"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[12px] font-medium text-mute">Layer {i + 1}</span>

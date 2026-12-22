@@ -2,6 +2,7 @@
 // it as an image (code to image, screenshot): backdrop presets, aspect ratios,
 // and the measuring/aspect math.
 
+import { PlusIcon } from '../components/icons.tsx'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   CODE_ASPECTS,
@@ -11,7 +12,6 @@ import {
   type CodeGradient,
 } from '../../core/types.ts'
 import { IconButton, SwatchList } from '../components/controls.tsx'
-import { AspectIcon, FillIcon, GradientIcon, PlusIcon } from '../components/icons.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 
 export const BACKGROUNDS = [
@@ -77,7 +77,7 @@ export function aspectBox(card: { width: number; height: number }, padding: numb
   return w / h < ratio ? { width: Math.ceil(h * ratio), height: h } : { width: w, height: Math.ceil(w / ratio) }
 }
 
-/** 16px glyph: an outline rectangle in the ratio's proportions. */
+/** A 16px outline rectangle in the ratio's proportions. */
 function AspectGlyph({ aspect }: { aspect: CodeAspect }) {
   if (aspect === 'auto') {
     return <span className="size-4 shrink-0 rounded-[4px] border border-dashed border-mute/60" />
@@ -130,7 +130,7 @@ export function frameSections({
   fitLabel: string
   setAspect: (aspect: CodeAspect) => void
   setBackground: (background: string) => void
-}): { aspect: PanelSection; background: PanelSection; gradient: PanelSection } {
+}): { aspect: PanelSection; background: PanelSection } {
   const isHex = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(background)
   const isCustom = isHex && !BACKGROUNDS.some((bg) => bg.value === background)
   const customValue = /^#[0-9a-f]{6}$/i.test(background) ? background : '#000000'
@@ -138,8 +138,8 @@ export function frameSections({
   return {
     aspect: {
       id: 'aspect',
-      icon: AspectIcon,
       title: 'Aspect ratio',
+      tab: 'Frame',
       controls: 1,
       content: (
         <SwatchList
@@ -157,48 +157,29 @@ export function frameSections({
     },
     background: {
       id: 'background',
-      icon: FillIcon,
       title: 'Background',
+      tab: 'Frame',
       controls: 1,
       action: <CustomColorAction value={customValue} onChange={setBackground} />,
       content: (
-        <SwatchList
-          label="Background"
-          value={background}
-          onChange={setBackground}
-          options={[
-            {
-              value: 'transparent',
-              name: 'None',
-              swatch: <span className="checker size-4 shrink-0 rounded-[4px] border border-black/10" />,
-            },
-            ...BACKGROUNDS,
-            ...(isCustom ? [{ value: background, name: customValue.toUpperCase() }] : []),
-          ]}
-        />
-      ),
-    },
-    gradient: {
-      id: 'gradient',
-      icon: GradientIcon,
-      title: 'Gradient',
-      controls: 1,
-      content: (
-        <SwatchList
-          label="Gradient background"
-          value={background}
-          onChange={setBackground}
-          options={(Object.keys(CODE_GRADIENTS) as CodeGradient[]).map((g) => ({
-            value: `gradient:${g}`,
-            name: GRADIENT_NAMES[g],
-            swatch: (
-              <span
-                className="size-4 shrink-0 rounded-[4px] border border-black/10"
-                style={{ background: codeBackgroundCss(`gradient:${g}`) }}
-              />
-            ),
-          }))}
-        />
+        <div className="pb-1">
+          <SwatchList
+            label="Background"
+            layout="grid"
+            value={background}
+            onChange={setBackground}
+            options={[
+              { value: 'transparent', name: 'None' },
+              ...BACKGROUNDS,
+              ...(isCustom ? [{ value: background, name: customValue.toUpperCase() }] : []),
+              ...(Object.keys(CODE_GRADIENTS) as CodeGradient[]).map((g) => ({
+                value: `gradient:${g}`,
+                name: `${GRADIENT_NAMES[g]} gradient`,
+                css: codeBackgroundCss(`gradient:${g}`),
+              })),
+            ]}
+          />
+        </div>
       ),
     },
   }

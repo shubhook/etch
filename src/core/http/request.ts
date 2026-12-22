@@ -161,3 +161,28 @@ export function base64Utf8(text: string): string {
   for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b)
   return btoa(bin)
 }
+
+const SECRET_HEADER = /auth|cookie|token|secret|password|session|credential|signature|api[-_]?key|access[-_]?key|private[-_]?key/i
+
+/**
+ * "Name: value" lines with the value removed from every header that may hold
+ * a secret, so links and history never contain it.
+ */
+export function hideSecretHeaders(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => {
+      const colon = line.indexOf(':')
+      return colon > 0 && SECRET_HEADER.test(line.slice(0, colon)) ? line.slice(0, colon + 1) : line
+    })
+    .join('\n')
+}
+
+const SECRET_PARAM = /token|secret|passw|session|credential|signature|(api|access|private)[-_]?key|^(auth|authorization|key|sig|pwd|pass|jwt|sid)$/i
+
+/** The URL without its user and password, and with sensitive query parameters emptied. Works on half-typed URLs too. */
+export function hideSecretsInUrl(url: string): string {
+  return url
+    .replace(/^(\s*(?:[a-z][a-z\d+.-]*:)?\/\/)[^/?#]*@/i, '$1')
+    .replace(/([?&#])([^=&#]+)=[^&#]*/g, (all, start: string, name: string) => (SECRET_PARAM.test(name) ? `${start}${name}=` : all))
+}

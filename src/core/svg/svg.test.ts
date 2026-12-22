@@ -5,10 +5,9 @@ import { crc32, zip } from '../zip.ts'
 import * as svgo from 'svgo/browser'
 import { encodeIco } from './ico.ts'
 import { optimizeSvg } from './optimize.ts'
-import { iconSvg, placeholderSvg } from './icon.ts'
+import { iconSvg } from './icon.ts'
 import { androidColor, appIconFiles, faviconFiles, faviconHtml } from './iconsets.ts'
-import { sheetCss, sheetLayout, symbolSprite, uniqueSlugs } from './sprite.ts'
-import { forImage, inspectSvg, nestedSvg, parseLength, parseSvg, svgDataUri, svgSize, toSymbol, trySvg } from './svg.ts'
+import { forImage, nestedSvg, parseLength, parseSvg, svgDataUri, svgSize, trySvg } from './svg.ts'
 import { parseXml, XmlError } from './xml.ts'
 
 describe('xml parser', () => {
@@ -67,25 +66,6 @@ describe('svg helpers', () => {
     expect(out).toBe('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" x="4" y="4" width="16" height="16"><path d="M0 0"/></svg>')
   })
 
-  it('turns an SVG into a symbol with prefixed ids', () => {
-    const svg = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor"><defs><linearGradient id="g"/></defs><rect fill="url(#g)"/><use href="#g"/></svg>')
-    expect(toSymbol(svg, 'icon-a')).toBe(
-      '<symbol id="icon-a" viewBox="0 0 24 24" fill="none" stroke="currentColor"><defs><linearGradient id="icon-a-g"/></defs><rect fill="url(#icon-a-g)"/><use href="#icon-a-g"/></symbol>',
-    )
-  })
-
-  it('inspects structure, colors and pitfalls', () => {
-    const info = inspectSvg(parseSvg('<svg width="10" height="10"><title>Hi</title><g id="a"><rect fill="#F00" style="stroke: blue"/><text font-family="Inter">x</text></g><script/></svg>'))
-    expect(info.elements).toBe(6)
-    expect(info.depth).toBe(3)
-    expect(info.title).toBe('Hi')
-    expect(info.ids).toEqual(['a'])
-    expect(info.colors).toEqual(['#f00', 'blue'])
-    expect(info.fonts).toEqual(['Inter'])
-    expect(info.warnings.join(' ')).toMatch(/scripts/)
-    expect(info.warnings.join(' ')).toMatch(/viewBox/)
-  })
-
   it('rejects markup that is not an SVG', () => {
     expect(trySvg('<div/>').error?.message).toMatch(/not <svg>/)
     expect(trySvg('').error?.message).toMatch(/No <svg>/)
@@ -111,11 +91,6 @@ describe('icons', () => {
     expect(svg).toContain('x="30" y="30" width="40" height="40"')
   })
 
-  it('draws placeholders', () => {
-    const svg = placeholderSvg({ width: 300, height: 100, bg: '#eee', fg: '#999', text: '', font: 'sans', textSize: 100 })
-    expect(svg).toContain('300 × 100</text>')
-    expect(() => parseSvg(svg)).not.toThrow()
-  })
 
   it('plans favicon and app icon files', () => {
     expect(faviconFiles({ shape: 'rounded', vector: false, appName: '', bg: '#000' }).map((f) => f.path)).not.toContain('icon.svg')
@@ -127,27 +102,6 @@ describe('icons', () => {
     expect(appIconFiles({ ios: false, android: false, pwa: true, bg: '#fff' })).toHaveLength(4)
     expect(androidColor('#11223380')).toBe('#80112233')
     expect(androidColor('#abc')).toBe('#AABBCC')
-  })
-})
-
-describe('sprites', () => {
-  it('slugs names without collisions', () => {
-    expect(uniqueSlugs(['Arrow Left.svg', 'arrow-left.png', '1.svg'])).toEqual(['arrow-left', 'arrow-left-2', 'i-1'])
-  })
-
-  it('builds a symbol sprite', () => {
-    const out = symbolSprite([{ id: 'icon-a', svg: parseSvg('<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>') }])
-    expect(out).toContain('<symbol id="icon-a" viewBox="0 0 24 24"><path d="M0 0"/></symbol>')
-  })
-
-  it('lays out a sheet and its CSS', () => {
-    const layout = sheetLayout(['a', 'b', 'c', 'd', 'e'], { cell: 16, gap: 2, columns: 0 })
-    expect(layout).toMatchObject({ columns: 3, rows: 2, width: 52, height: 34 })
-    expect(layout.tiles[4]).toEqual({ id: 'e', x: 18, y: 18 })
-    const css = sheetCss(layout, { prefix: 'ic', cell: 16, file: 'sprite.png', retina: true })
-    expect(css).toContain('background-size: 52px 34px;')
-    expect(css).toContain('.ic-e { background-position: -18px -18px; }')
-    expect(css).toContain('.ic-a { background-position: 0 0; }')
   })
 })
 

@@ -22,12 +22,15 @@ export function LineInput({
   onChange,
   placeholder,
   invalid,
+  wide = false,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   placeholder?: string
   invalid?: boolean
+  /** Fills the pane, for long values. */
+  wide?: boolean
 }) {
   return (
     <input
@@ -42,14 +45,15 @@ export function LineInput({
       autoCorrect="off"
       className={clsx(
         mainFieldClass,
-        'outline-none focus:border-mute/50',
+        'outline-none hover:border-line-strong focus:border-mute',
         invalid ? 'border-del-ink/50' : 'border-line',
+        wide && 'max-w-none!',
       )}
     />
   )
 }
 
-/** A mono textarea that fills the rest of a form-style input pane. */
+/** A mono textarea that fills the rest of an input pane, edge to edge. */
 export function FillTextarea({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <textarea
@@ -62,7 +66,7 @@ export function FillTextarea({ label, value, onChange, placeholder }: { label: s
       autoCapitalize="off"
       autoComplete="off"
       wrap="off"
-      className="min-h-40 w-full flex-1 resize-none rounded-float border border-line bg-panel px-3 py-2 font-mono text-[13px] leading-relaxed outline-none placeholder:text-mute focus:border-mute/50"
+      className="min-h-40 w-full flex-1 resize-none bg-transparent px-5 py-3 font-mono text-[13px] leading-[22px] outline-none"
     />
   )
 }
@@ -80,12 +84,12 @@ export function Status({ empty, ok, label }: { empty: boolean; ok: boolean; labe
 
 /** A numbered list of short mono lines in an output pane. */
 export function NumberedList({ items, empty = 'Nothing to show yet.' }: { items: ReactNode[]; empty?: string }) {
-  if (!items.length) return <p className="m-0 px-4 py-3 text-[13px] text-mute">{empty}</p>
+  if (!items.length) return <p className="m-0 px-5 py-3 text-[13px] text-mute">{empty}</p>
   return (
     <ol className="m-0 list-none p-0 font-mono text-[13px] leading-relaxed">
       {items.map((item, i) => (
-        <li key={i} className="flex gap-4 border-b border-line px-4 py-2 last:border-b-0">
-          <span className="w-8 shrink-0 text-right text-mute tabular-nums select-none">{i + 1}</span>
+        <li key={i} className="flex gap-4 px-5 py-1.5">
+          <span className="w-6 shrink-0 text-right text-faint tabular-nums select-none">{i + 1}</span>
           <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] select-text">{item}</span>
         </li>
       ))}

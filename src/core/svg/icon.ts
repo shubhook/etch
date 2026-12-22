@@ -1,4 +1,4 @@
-// Icon and placeholder images as SVG strings, built the same way as the badge
+// Icons as SVG strings, built the same way as the badge
 // (core/badge.ts): a string template, no DOM or canvas. The UI rasterizes them
 // with svgToPngBlob from core/export.ts, the same path badge PNGs take.
 
@@ -70,36 +70,4 @@ export function iconSvg(content: IconContent, o: IconOptions): string {
     )
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">${parts.join('')}</svg>`
-}
-
-export interface PlaceholderOptions {
-  width: number
-  height: number
-  bg: string
-  fg: string
-  /** Empty shows the size. */
-  text: string
-  font: IconFont
-  /** % of the largest text size that fits. */
-  textSize: number
-}
-
-export function placeholderLabel(o: Pick<PlaceholderOptions, 'width' | 'height' | 'text'>): string {
-  return o.text.trim() || `${o.width} × ${o.height}`
-}
-
-/** A flat placeholder image with its size (or a custom label) in the middle. */
-export function placeholderSvg(o: PlaceholderOptions): string {
-  const { width: w, height: h } = o
-  const label = placeholderLabel(o)
-  const chars = Math.max(1, [...label].length)
-  // About 0.6em per character in a sans font; keep a margin on each side.
-  const fit = Math.min((w * 0.9) / (chars * 0.6), h * 0.6)
-  const fontSize = Math.max(1, (fit * o.textSize) / 100)
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`,
-    `<rect width="${w}" height="${h}" fill="${escapeXml(o.bg)}"/>`,
-    `<text x="${fmt(w / 2)}" y="${fmt(h / 2 + fontSize * 0.35)}" text-anchor="middle" font-family="${escapeXml(FONT_STACKS[o.font])}" font-weight="500" font-size="${fmt(fontSize)}" fill="${escapeXml(o.fg)}">${escapeXml(label)}</text>`,
-    `</svg>`,
-  ].join('')
 }

@@ -5,7 +5,6 @@
 // as it is put together.
 
 import clsx from 'clsx'
-import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { downloadBlob } from '../../core/export.ts'
 import { exportBaseName, type VideoState } from '../../core/types.ts'
@@ -15,12 +14,10 @@ import type { ExportAction } from '../components/ExportMenu.tsx'
 import { PageSkeleton } from '../components/PageSkeleton.tsx'
 import type { PanelSection } from '../components/SettingsPanel.tsx'
 import { ToolLayout } from '../components/ToolLayout.tsx'
-import { ENTER, EXIT } from '../motion.ts'
-import { OVERLAY_CLEARANCE } from '../shell.ts'
 import type { ToolProps } from './types.ts'
 import { canEncodeVideo, recordVideo } from './videoRecorder.ts'
 import { findBlock } from './pageArea.ts'
-import { PagePicker, useToken, type LoadedPage } from './WebShot.tsx'
+import { isStale, Notice, PagePicker, PageStart, useToken, type LoadedPage } from './WebShot.tsx'
 
 const VIEWPORTS = [
   { value: '1024', label: '1024' },
@@ -46,6 +43,8 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
   const [error, setError] = useState('')
   const [mode, setMode] = useState<Mode>('pick')
   const abort = useRef<AbortController | null>(null)
+  // Leaving the tool stops its page load; `abort` stops a recording.
+  const leaving = useRef(new AbortController())
   const busy = loading || rec.phase === 'starting' || rec.phase === 'recording'
 
   const request = useCallback(
@@ -74,16 +73,18 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
 
   async function load() {
     if (!pageOptions.url) return
+    const { signal } = leaving.current
     setLoading(true)
     setError('')
     setMode('pick')
     try {
-      const res = await request('/api/blocks', { ...pageOptions, image: true })
-      setLoaded((await res.json()) as LoadedPage)
+      const res = await request('/api/blocks', { ...pageOptions, image: true }, signal)
+      const page = (await res.json()) as LoadedPage
+      if (!signal.aborted) setLoaded({ ...page, options: pageOptions })
     } catch (err) {
-      setError(message(err))
+      if (!signal.aborted) setError(message(err))
     } finally {
-      setLoading(false)
+      if (!signal.aborted) setLoading(false)
     }
   }
 
@@ -99,7 +100,8 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
       if (!canEncodeVideo()) throw new Error("This browser can't encode video. Use a recent Chrome, Edge or Safari.")
       const res = await request(
         '/api/video',
-        { ...pageOptions, select: state.select, isolate: state.isolate, aspect: state.aspect, fill: state.fill, hover: state.hover, fps: state.fps },
+        // The block belongs to the page as it was loaded, not to newer edits.
+        { ...(loaded?.options ?? pageOptions), select: state.select, isolate: state.isolate, aspect: state.aspect, fill: state.fill, hover: state.hover, fps: state.fps },
         controller.signal,
       )
       let header: VideoHeader | null = null
@@ -128,16 +130,17 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
   useEffect(() => () => abort.current?.abort(), [])
 
   // A link with a page in it loads that page.
-  const opened = useRef(false)
   useEffect(() => {
-    if (opened.current || !state.page.trim()) return
-    opened.current = true
-    void load()
+    const controller = new AbortController()
+    leaving.current = controller
+    if (state.page.trim()) void load()
+    return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const selected = findBlock(loaded, state.select)
   const seconds = duration(state.hover)
+  const stale = isStale(loaded, pageOptions)
 
   const sections: PanelSection[] = [
     {
@@ -184,6 +187,11 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
           </Row>
           <Toggle label="Hide sticky headers" checked={state.hideSticky} onChange={(v) => set('hideSticky', v)} />
           <Toggle label="Hide cookie banners" checked={state.hideBanners} onChange={(v) => set('hideBanners', v)} />
+          {stale && (
+            <Button onClick={() => void load()} disabled={busy}>
+              Reload with these settings
+            </Button>
+          )}
         </>
       ),
     },
@@ -203,8 +211,8 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
                     type="button"
                     onClick={() => set('select', b.select)}
                     className={clsx(
-                      'flex h-control w-full items-center gap-2 rounded-control px-2 text-left text-[13px] hover:bg-sunken',
-                      b === selected && 'bg-sunken font-medium',
+                      'flex h-control w-full items-center gap-2 rounded-control px-2 text-left text-[13px] hover:bg-hover',
+                      b === selected && 'bg-hover font-medium',
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate">{b.label}</span>
@@ -319,39 +327,40 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
     },
   ]
 
-  const top = OVERLAY_CLEARANCE + 44
-  const picker = (
-    <div className="relative min-h-full px-6 pb-6" style={{ paddingTop: top }}>
-      {loading ? (
-        <PageSkeleton />
-      ) : loaded ? (
-        <PagePicker page={loaded} selected={selected} busy={busy} onPick={(b) => set('select', b.select)} />
-      ) : (
-        <Empty title="Paste a public page to start" text="Enter a URL in the Page section, click the block you want (or drag to draw an area), then press Record." error={error} />
-      )}
-      <AnimatePresence>
-        {loaded && selected && !loading && (
-          <motion.div
-            className="fixed bottom-6 left-1/2 z-10 -translate-x-1/2"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0, transition: ENTER }}
-            exit={{ opacity: 0, y: 8, transition: EXIT }}
-          >
-            <Button variant="primary" className="shadow-frame" onClick={() => void record()} disabled={busy}>
-              Record this block
-            </Button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+  const picker = loading ? (
+    <div className="p-6">
+      <PageSkeleton />
     </div>
+  ) : loaded ? (
+    <div className="px-6 pt-10 pb-20">
+      <PagePicker page={loaded} selected={selected} busy={busy} onPick={(b) => set('select', b.select)} />
+    </div>
+  ) : (
+    <PageStart
+      tool="video"
+      value={state.page}
+      onChange={(v) => set('page', v)}
+      onSubmit={() => void load()}
+      title="Which page do you want to record?"
+      text="Load it, pick a block, and get an MP4 of its hover animation."
+      error={error}
+    />
   )
+  const toolbar =
+    mode === 'pick' && loaded && selected && !loading ? (
+      <Button variant="primary" className="h-bar px-4 shadow-pop" onClick={() => void record()} disabled={busy}>
+        Record this block
+      </Button>
+    ) : loaded && error && !busy && mode === 'pick' ? (
+      <Notice>{error}</Notice>
+    ) : undefined
 
   const size = rec.phase === 'recording' || rec.phase === 'done' ? rec.header : VIDEO_SIZES[state.aspect]
   const ratio = size.width / size.height
   // The stage fits the window: as wide as the canvas allows, never taller than the space under the toolbar.
-  const stageStyle = { aspectRatio: `${size.width} / ${size.height}`, width: `min(100%, calc((100dvh - ${top + 72}px) * ${ratio}))` }
+  const stageStyle = { aspectRatio: `${size.width} / ${size.height}`, width: `min(100%, calc((100dvh - 160px) * ${ratio}))` }
   const video = (
-    <div className="flex min-h-full flex-col items-center justify-center gap-4 px-6 pb-6" style={{ paddingTop: top }}>
+    <div className="flex min-h-full flex-col items-center justify-center gap-4 p-6">
       {rec.phase === 'starting' && <div aria-busy="true" aria-label="Loading the page" className="skeleton rounded-frame" style={stageStyle} />}
       {rec.phase === 'recording' && (
         <>
@@ -360,7 +369,7 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
         </>
       )}
       {rec.phase === 'done' && (
-        <video key={rec.url} src={rec.url} className="rounded-frame bg-black shadow-frame" style={stageStyle} autoPlay loop muted playsInline controls />
+        <video key={rec.url} src={rec.url} className="rounded-frame bg-black" style={stageStyle} autoPlay loop muted playsInline controls />
       )}
       {rec.phase === 'idle' && (
         <Empty
@@ -383,8 +392,10 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
     <ToolLayout
       toolId="video"
       canvas={mode === 'pick' ? picker : video}
-      canvasTop={
-        <div className="w-56 rounded-control bg-panel shadow-panel">
+      toolbar={toolbar}
+      view={
+        loaded ? (
+        <div className="w-56">
           <Segmented
             label="View"
             value={mode}
@@ -395,10 +406,11 @@ export function VideoStudio({ state, onChange }: ToolProps<'video'>) {
             onChange={setMode}
           />
         </div>
+        ) : undefined
       }
       startTab="Capture"
       left={[]}
-      right={sections}
+      right={loaded || loading ? sections : sections.filter((s) => s.id !== 'page' && s.id !== 'block' && s.id !== 'record')}
       exports={exports}
     />
   )
@@ -413,13 +425,13 @@ function LiveCanvas({ canvas, style }: { canvas: HTMLCanvasElement; style: React
     el.append(canvas)
     return () => canvas.remove()
   }, [canvas])
-  return <div ref={box} aria-label="Recording" className="overflow-hidden rounded-frame bg-black shadow-frame" style={style} />
+  return <div ref={box} aria-label="Recording" className="overflow-hidden rounded-frame bg-black" style={style} />
 }
 
 /** A thin bar that fills as frames are encoded. */
 function Progress({ value, style }: { value: number; style: React.CSSProperties }) {
   return (
-    <div role="progressbar" aria-label="Recording" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} className="h-1 overflow-hidden rounded-full bg-sunken" style={style}>
+    <div role="progressbar" aria-label="Recording" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} className="h-1 overflow-hidden rounded-full bg-field" style={style}>
       <div className="h-full origin-left rounded-full bg-accent transition-transform duration-100 ease-out" style={{ transform: `scaleX(${value})` }} />
     </div>
   )
