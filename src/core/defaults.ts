@@ -1,4 +1,4 @@
-import { CSS_STARTERS, JS_STARTERS, WEB_STARTERS } from './playground/starters.ts'
+import { WEB_STARTERS } from './playground/starters.ts'
 import type {
   AppIconState,
   FaviconState,
@@ -7,8 +7,6 @@ import type {
   SvgPngState,
   SvgViewState,
   SvgoState,
-  CssPlaygroundState,
-  JsPlaygroundState,
   PlaygroundState,
   BadgeState,
   CaseState,
@@ -19,15 +17,10 @@ import type {
   HashToolState,
   IdsState,
   ChmodState,
-  BrowserState,
   CurlConvState,
-  CurlGenState,
   HttpClientState,
-  ButtonState,
   ClampState,
-  RadiusState,
   ShadowState,
-  SurfaceState,
   ColorState,
   ContrastState,
   GradientState,
@@ -35,13 +28,11 @@ import type {
   PaletteState,
   PatternState,
   FontsState,
-  PrintState,
   RatioState,
   SpacingState,
   TypeScaleState,
   UnitsState,
   GitignoreState,
-  GitState,
   HttpRefState,
   MockState,
   IpState,
@@ -63,7 +54,6 @@ import type {
   JsonSchemaState,
   JsonTsState,
   SqlInsertState,
-  SqlInState,
   JsonPathState,
   RegexState,
   SemverState,
@@ -347,37 +337,11 @@ export const DEFAULT_GITIGNORE: GitignoreState = {
   extra: '',
 }
 
-export const DEFAULT_GIT: GitState = {
-  schemaVersion: 1,
-  name: '',
-  mode: 'commit',
-  type: 'feat',
-  scope: 'auth',
-  description: 'add passkey sign-in',
-  body: '',
-  breaking: false,
-  breakingNote: '',
-  footer: 'Closes #128',
-  prefix: 'feature',
-  ticket: 'ABC-123',
-  title: 'Add passkey sign-in',
-  separator: '-',
-  maxLength: 60,
-  dropStopWords: true,
-}
-
 export const DEFAULT_HTTPREF: HttpRefState = {
   schemaVersion: 1,
   name: '',
   ref: 'status',
   query: '',
-}
-
-export const DEFAULT_BROWSER: BrowserState = {
-  schemaVersion: 1,
-  name: '',
-  mode: 'ua',
-  ua: '',
 }
 
 export const DEFAULT_CURLCONV: CurlConvState = {
@@ -388,30 +352,6 @@ export const DEFAULT_CURLCONV: CurlConvState = {
   -H 'Authorization: Bearer YOUR_TOKEN' \\
   -d '{"name":"Ada Lovelace","email":"ada@example.com","roles":["admin"]}'`,
   target: 'fetch',
-}
-
-export const DEFAULT_CURLGEN: CurlGenState = {
-  schemaVersion: 1,
-  name: '',
-  method: 'POST',
-  url: 'https://api.example.com/v1/users',
-  headers: 'Accept: application/json',
-  bodyType: 'json',
-  body: '{\n  "name": "Ada Lovelace",\n  "email": "ada@example.com"\n}',
-  auth: 'bearer',
-  token: 'YOUR_TOKEN',
-  username: '',
-  password: '',
-  followRedirects: true,
-  insecure: false,
-  compressed: false,
-  include: false,
-  silent: false,
-  fail: false,
-  verbose: false,
-  timeout: 0,
-  multiline: true,
-  longFlags: false,
 }
 
 export const DEFAULT_HTTPCLIENT: HttpClientState = {
@@ -482,14 +422,6 @@ export const DEFAULT_RATIO: RatioState = {
   target: 1280,
   targetSide: 'width',
   golden: 16,
-}
-
-export const DEFAULT_PRINT: PrintState = {
-  schemaVersion: 1,
-  name: '',
-  width: 3000,
-  height: 2000,
-  dpi: 300,
 }
 
 export const DEFAULT_FONTS: FontsState = {
@@ -578,59 +510,6 @@ export const DEFAULT_SHADOW: ShadowState = {
   backdrop: '#f1f2f4',
   text: 'Shadow',
   radius: 16,
-}
-
-export const DEFAULT_RADIUS: RadiusState = {
-  schemaVersion: 1,
-  name: '',
-  mode: 'corners',
-  tl: 24,
-  tr: 24,
-  br: 24,
-  bl: 24,
-  linked: true,
-  unit: 'px',
-  seed: 4,
-  wobble: 30,
-  color: '#6366f1',
-}
-
-export const DEFAULT_SURFACE: SurfaceState = {
-  schemaVersion: 1,
-  name: '',
-  style: 'glass',
-  radius: 20,
-  tint: '#ffffff',
-  opacity: 18,
-  blur: 16,
-  saturation: 160,
-  border: 35,
-  base: '#e0e5ec',
-  distance: 10,
-  softness: 20,
-  intensity: 35,
-  shape: 'flat',
-  fill: '#ffde59',
-  ink: '#111111',
-  borderWidth: 3,
-  offset: 6,
-}
-
-export const DEFAULT_BUTTON: ButtonState = {
-  schemaVersion: 1,
-  name: '',
-  label: 'Get started',
-  bg: '#2b2b2f',
-  fg: '#ffffff',
-  radius: 12,
-  padX: 20,
-  padY: 12,
-  fontSize: 15,
-  weight: 600,
-  border: 0,
-  borderColor: '#111111',
-  shadow: 'raised',
-  hover: 6,
 }
 
 export const DEFAULT_CLAMP: ClampState = {
@@ -722,18 +601,6 @@ export const DEFAULT_SQLINSERT: SqlInsertState = {
   batch: 0,
   createTable: false,
   detectTypes: true,
-}
-
-export const DEFAULT_SQLIN: SqlInState = {
-  schemaVersion: 1,
-  name: '',
-  input: 'ada@example.com\ngrace@example.com\nalan@example.com\nada@example.com',
-  column: 'email',
-  quote: 'auto',
-  negate: false,
-  dedupe: true,
-  chunk: 0,
-  multiline: false,
 }
 
 export const DEFAULT_JSONPATH: JsonPathState = {
@@ -938,22 +805,6 @@ export const DEFAULT_PLAYGROUND: PlaygroundState = {
   console: true,
 }
 
-export const DEFAULT_CSS_PLAYGROUND: CssPlaygroundState = {
-  schemaVersion: 1,
-  name: '',
-  css: CSS_STARTERS[0].css,
-  html: CSS_STARTERS[0].html,
-  tab: 'css',
-}
-
-export const DEFAULT_JS_PLAYGROUND: JsPlaygroundState = {
-  schemaVersion: 1,
-  name: '',
-  js: JS_STARTERS[0].js,
-  autoRun: true,
-  showPage: false,
-}
-
 export const DEFAULTS: ToolStateMap = {
   code: DEFAULT_CODE,
   diff: DEFAULT_DIFF,
@@ -980,17 +831,13 @@ export const DEFAULTS: ToolStateMap = {
   chmod: DEFAULT_CHMOD,
   mock: DEFAULT_MOCK,
   gitignore: DEFAULT_GITIGNORE,
-  git: DEFAULT_GIT,
   httpref: DEFAULT_HTTPREF,
-  browser: DEFAULT_BROWSER,
   curlconv: DEFAULT_CURLCONV,
-  curlgen: DEFAULT_CURLGEN,
   httpclient: DEFAULT_HTTPCLIENT,
   typescale: DEFAULT_TYPESCALE,
   units: DEFAULT_UNITS,
   spacing: DEFAULT_SPACING,
   ratio: DEFAULT_RATIO,
-  print: DEFAULT_PRINT,
   fonts: DEFAULT_FONTS,
   color: DEFAULT_COLOR,
   contrast: DEFAULT_CONTRAST,
@@ -999,22 +846,17 @@ export const DEFAULTS: ToolStateMap = {
   gradient: DEFAULT_GRADIENT,
   pattern: DEFAULT_PATTERN,
   shadow: DEFAULT_SHADOW,
-  radius: DEFAULT_RADIUS,
-  surface: DEFAULT_SURFACE,
-  button: DEFAULT_BUTTON,
   clamp: DEFAULT_CLAMP,
   yaml: DEFAULT_YAML,
   xml: DEFAULT_XML,
   jsonschema: DEFAULT_JSONSCHEMA,
   jsonts: DEFAULT_JSONTS,
   sqlinsert: DEFAULT_SQLINSERT,
-  sqlin: DEFAULT_SQLIN,
   jsonpath: DEFAULT_JSONPATH,
   regex: DEFAULT_REGEX,
   semver: DEFAULT_SEMVER,
   cron: DEFAULT_CRON,
   url: { schemaVersion: 1, name: '', input: 'https://user@例え.jp:8443/docs/getting%20started?lang=en&tab=api&tab=cli#install' },
-  github: { schemaVersion: 1, name: '', input: 'https://github.com/vitejs/vite/blob/main/packages/vite/package.json#L10-L24' },
   urlclean: DEFAULT_URLCLEAN,
   utm: DEFAULT_UTM,
   query: DEFAULT_QUERY,
@@ -1026,8 +868,6 @@ export const DEFAULTS: ToolStateMap = {
   placeholder: DEFAULT_PLACEHOLDER,
   sprite: DEFAULT_SPRITE,
   playground: DEFAULT_PLAYGROUND,
-  cssplayground: DEFAULT_CSS_PLAYGROUND,
-  jsplayground: DEFAULT_JS_PLAYGROUND,
 }
 
 export function defaultState<T extends ToolId>(tool: T): ToolStateMap[T] {

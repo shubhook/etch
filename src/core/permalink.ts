@@ -23,16 +23,11 @@ import {
   KEY_KINDS,
   OTP_ALGORITHMS,
   IP_TARGETS,
-  BRANCH_PREFIXES,
-  BRANCH_SEPARATORS,
-  BROWSER_MODES,
   AUTH_TYPES,
   BODY_TYPES,
   CODE_TARGETS,
   CREDENTIALS,
   HTTP_METHODS,
-  COMMIT_TYPES,
-  GIT_MODES,
   HTTP_REFS,
   MOCK_FORMATS,
   CSS_UNIT_IDS,
@@ -53,14 +48,8 @@ import {
   PATTERN_KIND_IDS,
   RADIAL_SHAPES,
   VISION_IDS,
-  BUTTON_SHADOW_IDS,
-  NEU_SHAPE_IDS,
-  RADIUS_MODES,
-  RADIUS_UNITS,
   SHADOW_MODES,
-  SURFACE_STYLES,
   PLAYGROUND_TABS,
-  CSS_PLAYGROUND_TABS,
   SUBNET_MODES,
   SECRET_ENCODINGS,
   DIRECTIONS,
@@ -74,7 +63,6 @@ import {
   ARRAY_FORMATS,
   CLEAN_MODES,
   ESCAPE_TARGETS,
-  IN_QUOTES,
   QUERY_MODES,
   REGEX_MODES,
   SCHEMA_DRAFTS,
@@ -134,17 +122,13 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   chmod: {},
   mock: {},
   gitignore: {},
-  git: {},
   httpref: {},
-  browser: {},
   curlconv: {},
-  curlgen: {},
   httpclient: {},
   typescale: {},
   units: {},
   spacing: {},
   ratio: {},
-  print: {},
   fonts: {},
   color: {},
   contrast: {},
@@ -153,22 +137,17 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   gradient: {},
   pattern: {},
   shadow: {},
-  radius: {},
-  surface: {},
-  button: {},
   clamp: {},
   yaml: {},
   xml: {},
   jsonschema: {},
   jsonts: {},
   sqlinsert: {},
-  sqlin: {},
   jsonpath: {},
   regex: {},
   semver: {},
   cron: {},
   url: {},
-  github: {},
   urlclean: {},
   utm: {},
   query: {},
@@ -180,8 +159,6 @@ const MIGRATIONS: { [K in ToolId]: Record<number, (s: RawState) => RawState> } =
   placeholder: {},
   sprite: {},
   playground: {},
-  cssplayground: {},
-  jsplayground: {},
 }
 
 /** Fields restricted to a fixed set of values. Anything else falls back to the default. */
@@ -211,17 +188,13 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   chmod: {},
   mock: { format: MOCK_FORMATS },
   gitignore: {},
-  git: { mode: GIT_MODES, type: COMMIT_TYPES, prefix: BRANCH_PREFIXES, separator: BRANCH_SEPARATORS },
   httpref: { ref: HTTP_REFS },
-  browser: { mode: BROWSER_MODES },
   curlconv: { target: CODE_TARGETS },
-  curlgen: { method: HTTP_METHODS, bodyType: BODY_TYPES, auth: AUTH_TYPES },
   httpclient: { method: HTTP_METHODS, bodyType: BODY_TYPES, auth: AUTH_TYPES, credentials: CREDENTIALS },
   typescale: { naming: SCALE_NAMINGS },
   units: { unit: CSS_UNIT_IDS },
   spacing: { style: SPACING_STYLE_IDS, unit: LENGTH_UNITS, format: TOKEN_FORMAT_IDS, snapMode: SNAP_MODE_IDS },
   ratio: { mode: RATIO_MODES, targetSide: RATIO_SIDES },
-  print: {},
   fonts: { mode: FONT_MODES, category: FONT_CATEGORY_IDS },
   color: {},
   contrast: {},
@@ -230,22 +203,17 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   gradient: { kind: GRADIENT_KIND_IDS, shape: RADIAL_SHAPES, interpolation: INTERPOLATION_IDS },
   pattern: { kind: PATTERN_KIND_IDS },
   shadow: { mode: SHADOW_MODES },
-  radius: { mode: RADIUS_MODES, unit: RADIUS_UNITS },
-  surface: { style: SURFACE_STYLES, shape: NEU_SHAPE_IDS },
-  button: { shadow: BUTTON_SHADOW_IDS },
   clamp: {},
   yaml: { mode: YAML_MODES, indent: YAML_INDENTS },
   xml: { mode: FORMAT_MODES, indent: INDENTS },
   jsonschema: { draft: SCHEMA_DRAFTS },
   jsonts: { style: TS_STYLES },
   sqlinsert: { source: SQL_SOURCES, dialect: SQL_DIALECTS },
-  sqlin: { quote: IN_QUOTES },
   jsonpath: {},
   regex: { mode: REGEX_MODES, escapeTarget: ESCAPE_TARGETS },
   semver: { mode: SEMVER_MODES },
   cron: {},
   url: {},
-  github: {},
   urlclean: { mode: CLEAN_MODES },
   utm: {},
   query: { mode: QUERY_MODES, arrayFormat: ARRAY_FORMATS },
@@ -257,8 +225,6 @@ const ENUM_FIELDS: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], readon
   placeholder: { font: ICON_FONTS },
   sprite: { mode: SPRITE_MODES },
   playground: { tab: PLAYGROUND_TABS },
-  cssplayground: { tab: CSS_PLAYGROUND_TABS },
-  jsplayground: {},
 }
 
 /** Numeric fields are clamped to these ranges; non-finite numbers fall back to the default. */
@@ -318,11 +284,8 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   chmod: { mode: [0, 0o7777] },
   mock: { count: [1, 1000], seed: [0, 2 ** 31] },
   gitignore: {},
-  git: { maxLength: [20, 120] },
   httpref: {},
-  browser: {},
   curlconv: {},
-  curlgen: { timeout: [0, 600] },
   httpclient: { timeout: [0, 600] },
   typescale: {
     base: [8, 32],
@@ -339,7 +302,6 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   units: { root: [1, 100], parent: [1, 200], viewportWidth: [1, 10000], viewportHeight: [1, 10000] },
   spacing: { base: [1, 64], count: [1, 24] },
   ratio: { width: [1, 100000], height: [1, 100000], target: [1, 100000], golden: [0.01, 100000] },
-  print: { width: [1, 100000], height: [1, 100000], dpi: [10, 2400] },
   fonts: { size: [8, 160], weight: [100, 900] },
   color: {},
   contrast: {},
@@ -348,22 +310,17 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   gradient: { angle: [0, 360], centerX: [0, 100], centerY: [0, 100], seed: [0, 2 ** 31], width: [16, 4096], height: [16, 4096] },
   pattern: { size: [4, 200], thickness: [1, 50], opacity: [0, 100], grain: [1, 10], width: [16, 4096], height: [16, 4096] },
   shadow: { radius: [0, 200] },
-  radius: { tl: [0, 500], tr: [0, 500], br: [0, 500], bl: [0, 500], seed: [0, 2 ** 31], wobble: [0, 45] },
-  surface: { radius: [0, 200], opacity: [0, 100], blur: [0, 64], saturation: [50, 300], border: [0, 100], distance: [0, 64], softness: [0, 128], intensity: [0, 100], borderWidth: [0, 16], offset: [0, 32] },
-  button: { radius: [0, 99], padX: [0, 64], padY: [0, 48], fontSize: [10, 32], weight: [100, 900], border: [0, 8], hover: [0, 30] },
   clamp: { minSize: [0, 1000], maxSize: [0, 1000], minViewport: [100, 4000], maxViewport: [100, 4000], root: [8, 32], previewViewport: [100, 4000] },
   yaml: {},
   xml: {},
   jsonschema: {},
   jsonts: {},
   sqlinsert: { batch: [0, 10000] },
-  sqlin: { chunk: [0, 100000] },
   jsonpath: {},
   regex: {},
   semver: {},
   cron: { count: [1, 50] },
   url: {},
-  github: {},
   urlclean: {},
   utm: {},
   query: {},
@@ -375,8 +332,6 @@ const NUMBER_RANGES: { [K in ToolId]: Partial<Record<keyof ToolStateMap[K], [num
   placeholder: { width: [1, 4096], height: [1, 4096], textSize: [5, 100] },
   sprite: { cell: [8, 512], gap: [0, 64], columns: [0, 64] },
   playground: {},
-  cssplayground: {},
-  jsplayground: {},
 }
 
 const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
@@ -427,9 +382,6 @@ const ARRAYS: Partial<Record<ToolId, (s: RawState) => RawState>> = {
       }))
     return { ...safeColors(s, 'shadow', ['surface', 'backdrop']), layers }
   },
-  radius: (s) => safeColors(s, 'radius', ['color']),
-  surface: (s) => safeColors(s, 'surface', ['tint', 'base', 'fill', 'ink']),
-  button: (s) => safeColors(s, 'button', ['bg', 'fg', 'borderColor']),
   clamp: (s) => ({ ...s, property: /^[a-z-]{1,40}$/.test(String(s.property)) ? s.property : DEFAULTS.clamp.property }),
   regex: (s) => ({ ...s, flags: [...new Set(String(s.flags).replace(/[^gimsuy]/g, ''))].join('') }),
   svgpng: (s) => safeColors(s, 'svgpng', ['background']),
@@ -441,6 +393,13 @@ const ARRAYS: Partial<Record<ToolId, (s: RawState) => RawState>> = {
 
 export function encodePermalink(link: Permalink): string {
   return LZString.compressToEncodedURIComponent(JSON.stringify(link))
+}
+
+/** Removed tools whose links another tool can still open. */
+const MOVED: Record<string, (state: unknown) => { tool: ToolId; state: unknown }> = {
+  curlgen: (state) => ({ tool: 'httpclient', state }),
+  cssplayground: (state) => ({ tool: 'playground', state: { ...(state as RawState), js: '' } }),
+  jsplayground: (state) => ({ tool: 'playground', state: { ...(state as RawState), html: '', css: '', tab: 'js' } }),
 }
 
 /** Returns null when the hash is empty or unreadable. */
@@ -458,7 +417,8 @@ export function decodePermalink(hash: string): Permalink | null {
   }
 
   if (!parsed || typeof parsed !== 'object') return null
-  const { tool, state } = parsed as { tool?: unknown; state?: unknown }
+  const link = parsed as { tool?: unknown; state?: unknown }
+  const { tool, state } = MOVED[link.tool as string]?.(link.state) ?? link
   if (!isToolId(tool)) return null
 
   return { tool, state: normalizeState(tool, state) } as Permalink

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blobRadius, boxShadowCss, brutalCss, buttonCss, clampAt, clampCss, glassCss, neuCss, radiusCss, smoothShadow, textShadowCss, withAlpha } from './generators.ts'
+import { boxShadowCss, clampAt, clampCss, smoothShadow, textShadowCss, withAlpha } from './generators.ts'
 
 describe('shadows', () => {
   it('writes layers', () => {
@@ -16,33 +16,7 @@ describe('shadows', () => {
   })
 })
 
-describe('radius and blobs', () => {
-  it('shortens radius values', () => {
-    expect(radiusCss({ tl: 8, tr: 8, br: 8, bl: 8 }, 'px')).toBe('8px')
-    expect(radiusCss({ tl: 8, tr: 16, br: 8, bl: 16 }, 'px')).toBe('8px 16px')
-    expect(radiusCss({ tl: 1, tr: 2, br: 3, bl: 4 }, '%')).toBe('1% 2% 3% 4%')
-  })
-  it('makes blobs whose opposite radii sum to 100', () => {
-    const b = blobRadius(7)
-    expect(blobRadius(7)).toBe(b)
-    const [h, v] = b.split(' / ').map((s) => s.split(' ').map((x) => parseInt(x)))
-    expect(h[0] + h[1]).toBe(100)
-    expect(v[1] + v[2]).toBe(100)
-  })
-})
-
-describe('surfaces, buttons, clamp', () => {
-  it('writes surfaces', () => {
-    expect(glassCss({ tint: '#fff', opacity: 20, blur: 12, saturation: 160, border: 30, radius: 16 })).toContain('backdrop-filter: blur(12px) saturate(160%);')
-    const neu = neuCss({ base: '#e0e5ec', distance: 8, blur: 16, intensity: 30, shape: 'pressed', radius: 24 })
-    expect(neu).toMatch(/inset 8px 8px 16px #[0-9a-f]{6},\n {4}inset -8px -8px 16px #[0-9a-f]{6}/)
-    expect(brutalCss({ fill: '#ffde59', ink: '#000', border: 3, offset: 6, radius: 0 })).toContain('box-shadow: 6px 6px 0 0 #000;')
-  })
-  it('darkens the hover state', () => {
-    const { hoverBg, activeBg } = buttonCss({ bg: '#3b82f6', fg: '#fff', radius: 8, padX: 16, padY: 10, fontSize: 14, weight: 600, border: 0, borderColor: '#000', shadow: 'soft', hover: 8 })
-    expect(hoverBg).not.toBe('#3b82f6')
-    expect(parseInt(activeBg.slice(1), 16)).toBeLessThan(parseInt(hoverBg.slice(1), 16))
-  })
+describe('clamp', () => {
   it('computes clamp()', () => {
     const c = { minSize: 16, maxSize: 24, minViewport: 320, maxViewport: 1280, root: 16 }
     expect(clampCss(c)).toBe('clamp(1rem, 0.8333rem + 0.8333vw, 1.5rem)')

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { parseCsv } from './csv.ts'
 import { queryJsonPath } from './jsonpath.ts'
 import { generateSchema, type SchemaOptions } from './schema.ts'
-import { buildInClause, splitValues } from './sql-in.ts'
 import { tableFromCsv, tableFromJson, tableToInserts } from './sql-insert.ts'
 import { generateTypeScript, type TsOptions } from './typescript.ts'
 import { formatXml, minifyXml, validateXml } from './xml.ts'
@@ -134,18 +133,6 @@ describe('sql insert', () => {
     const csv = 'zip,n,ok,note\n007,1.5,true,\n'
     expect(tableFromCsv(csv, true).rows).toEqual([['007', 1.5, true, null]])
     expect(tableFromCsv(csv, false).rows).toEqual([['007', '1.5', 'true', '']])
-  })
-})
-
-describe('sql in clause', () => {
-  it('splits on lines or commas and respects quotes', () => {
-    expect(splitValues("a\nb, c\n'd, e'\n\n")).toEqual(['a', 'b', 'c', 'd, e'])
-  })
-  it('quotes strings, leaves numbers and chunks long lists', () => {
-    const o = { column: 'id', quote: 'auto', negate: false, dedupe: true, chunk: 0, multiline: false } as const
-    expect(buildInClause('1\n2\n2\n3', o)).toEqual({ sql: 'id IN (1, 2, 3)', count: 3, duplicates: 1 })
-    expect(buildInClause("o'neil,smith", o).sql).toBe("id IN ('o''neil', 'smith')")
-    expect(buildInClause('1,2,3', { ...o, chunk: 2, negate: true }).sql).toBe('(id NOT IN (1, 2)\n  AND id NOT IN (3))')
   })
 })
 

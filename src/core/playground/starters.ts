@@ -10,22 +10,7 @@ export interface WebStarter {
   js: string
 }
 
-export interface CssStarter {
-  id: string
-  name: string
-  glyph: string
-  css: string
-  html: string
-}
-
-export interface JsStarter {
-  id: string
-  name: string
-  glyph: string
-  js: string
-}
-
-export const WEB_STARTERS: WebStarter[] = [
+const PAGES: WebStarter[] = [
   {
     id: 'counter',
     name: 'Counter',
@@ -164,7 +149,7 @@ requestAnimationFrame(frame)`,
   },
 ]
 
-export const CSS_STARTERS: CssStarter[] = [
+const STYLES: Omit<WebStarter, 'js'>[] = [
   {
     id: 'flex',
     name: 'Flexbox',
@@ -292,7 +277,7 @@ body {
   },
 ]
 
-export const JS_STARTERS: JsStarter[] = [
+const SCRIPTS: Pick<WebStarter, 'id' | 'name' | 'glyph' | 'js'>[] = [
   {
     id: 'basics',
     name: 'Basics',
@@ -377,4 +362,12 @@ console.log(list, list.children.length)`,
     glyph: '∅',
     js: '',
   },
+]
+
+/** Pages first, then CSS-only and script-only starters. */
+export const WEB_STARTERS: WebStarter[] = [
+  ...PAGES.filter((s) => s.id !== 'blank'),
+  ...STYLES.filter((s) => s.id !== 'blank').map((s) => ({ ...s, js: '' })),
+  ...SCRIPTS.filter((s) => s.id !== 'blank').map((s) => ({ ...s, html: '', css: '' })),
+  ...PAGES.filter((s) => s.id === 'blank'),
 ]

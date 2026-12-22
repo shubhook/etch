@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { githubKindLabel, parseGithubUrl } from '../../../core/url/github.ts'
 import { buildQuery, buildUtmUrl, cleanUrls, parseUrl, queryEntries, queryToObject, readUtm, UTM_FIELDS, type UtmField } from '../../../core/url/url.ts'
 import { ARRAY_FORMATS, CLEAN_MODES, QUERY_MODES, type ArrayFormat, type QueryState, type UrlCleanState, type UtmState } from '../../../core/types.ts'
 import { Button, Readout, Row, Segmented, SwatchList, TextInput, Toggle } from '../../components/controls.tsx'
@@ -107,78 +106,6 @@ export function UrlTool({ state, onChange }: ToolProps<'url'>) {
         )
       }
       left={[examplesSection('Examples', URL_EXAMPLES, state.input, (v) => onChange({ ...state, input: v }))]}
-    />
-  )
-}
-
-// ---- GitHub URL parser ----
-
-const GITHUB_EXAMPLES = [
-  { name: 'File with lines', value: 'https://github.com/vitejs/vite/blob/main/packages/vite/package.json#L10-L24' },
-  { name: 'Repository', value: 'https://github.com/facebook/react' },
-  { name: 'Directory', value: 'https://github.com/microsoft/TypeScript/tree/main/src/compiler' },
-  { name: 'Pull request', value: 'https://github.com/nodejs/node/pull/51234' },
-  { name: 'Issue', value: 'https://github.com/sveltejs/svelte/issues/9000' },
-  { name: 'Commit', value: 'https://github.com/torvalds/linux/commit/1da177e4c3f41524e886b7f1b8a0c1fc7321cac2' },
-  { name: 'SSH clone URL', value: 'git@github.com:rust-lang/rust.git' },
-  { name: 'Raw file', value: 'https://raw.githubusercontent.com/denoland/deno/main/README.md' },
-  { name: 'Shorthand', value: 'tailwindlabs/tailwindcss' },
-]
-
-export function GithubTool({ state, onChange }: ToolProps<'github'>) {
-  const result = useMemo(() => attempt(() => parseGithubUrl(state.input)), [state.input])
-  const g = result.value
-  const rows: ValueRow[] = g
-    ? [
-        { label: 'Points to', value: githubKindLabel(g.kind), noCopy: true },
-        { label: 'Owner', value: g.owner },
-        ...(g.repo ? [{ label: 'Repository', value: g.repo }] : []),
-        ...(g.repo ? [{ label: 'Full name', value: `${g.owner}/${g.repo}` }] : []),
-        ...(g.ref ? [{ label: 'Ref', value: g.ref }] : []),
-        ...(g.path ? [{ label: 'Path', value: g.path }] : []),
-        ...(g.lines ? [{ label: 'Lines', value: g.lines }] : []),
-        ...(g.number !== null ? [{ label: 'Number', value: String(g.number) }] : []),
-        ...(g.sha ? [{ label: 'SHA', value: g.sha }] : []),
-        ...(g.rest ? [{ label: 'Rest', value: g.rest }] : []),
-      ]
-    : []
-  const links: ValueRow[] = g?.links.map((l) => ({ label: l.label, value: l.url })) ?? []
-
-  const form = (
-    <FormPane>
-      <Field label="GitHub URL" htmlFor="github-input">
-        <LineInput label="GitHub URL" value={state.input} onChange={(v) => onChange({ ...state, input: v })} placeholder="https://github.com/owner/repo" invalid={!!result.error && !!state.input.trim()} />
-      </Field>
-      <Help>Takes web links, SSH and git clone URLs, raw.githubusercontent.com, api.github.com and owner/repo shorthand.</Help>
-    </FormPane>
-  )
-
-  return (
-    <TextTool
-      toolId="github"
-      docName={state.name}
-      fallbackName="github"
-      extension="txt"
-      inputView={form}
-      inputLabel="GitHub URL"
-      outputLabel="Parts"
-      outputText={g ? [rowsText(rows), ...(links.length ? ['', rowsText(links)] : [])].join('\n') : ''}
-      error={state.input.trim() ? result.error : null}
-      output={
-        g && (
-          <>
-            <ValueRows rows={rows} />
-            {links.length > 0 && (
-              <>
-                <GroupHeading>Links</GroupHeading>
-                <ValueRows rows={links} />
-              </>
-            )}
-            <Notes items={g.notes} tone="mute" />
-          </>
-        )
-      }
-      left={[examplesSection('Examples', GITHUB_EXAMPLES, state.input, (v) => onChange({ ...state, input: v }))]}
     />
   )
 }

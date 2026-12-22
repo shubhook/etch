@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveDpi, goldenSequence, mmForPx, nearestRatio, PHI, pxForMm, reduceRatio, resize } from './ratio.ts'
+import { goldenSequence, nearestRatio, PHI, reduceRatio, resize } from './ratio.ts'
 import { parseNumbers, snap, spacingScale, spacingTokens } from './spacing.ts'
 import { fluidClamp, scaleCss, stepName, typeScale } from './typescale.ts'
 import { convertUnit } from './units.ts'
@@ -50,7 +50,7 @@ describe('spacing', () => {
   })
 })
 
-describe('ratios and print', () => {
+describe('ratios', () => {
   it('reduces and resizes', () => {
     expect(reduceRatio(1920, 1080)).toBe('16:9')
     expect(reduceRatio(1200, 630)).toBe('40:21')
@@ -58,10 +58,5 @@ describe('ratios and print', () => {
     expect(resize(1920, 1080, 1280, 'width')).toBe(720)
     expect(goldenSequence(10, 1).map((x) => Math.round(x.value * 100) / 100)).toEqual([16.18, 10, 6.18])
     expect(PHI).toBeCloseTo(1.618034)
-  })
-  it('computes print sizes', () => {
-    expect(pxForMm(210, 300)).toBe(2480) // A4 width at 300 dpi
-    expect(mmForPx(2480, 300)).toBeCloseTo(209.97, 1)
-    expect(Math.round(effectiveDpi(3508, 2480, 210, 297))).toBe(300) // landscape A4 pixels fit A4
   })
 })

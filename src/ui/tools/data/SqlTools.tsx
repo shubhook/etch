@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { buildInClause } from '../../../core/data/sql-in.ts'
 import { tableFromCsv, tableFromJson, tableToInserts } from '../../../core/data/sql-insert.ts'
-import { IN_QUOTES, SQL_DIALECTS, SQL_SOURCES, type SqlInState, type SqlInsertState } from '../../../core/types.ts'
+import { SQL_DIALECTS, SQL_SOURCES, type SqlInsertState } from '../../../core/types.ts'
 import { NumberInput, Row, TextInput, Toggle } from '../../components/controls.tsx'
 import { TextTool } from '../../components/TextTool.tsx'
 import type { ToolProps } from '../types.ts'
@@ -76,68 +75,6 @@ export function SqlInsertTool({ state, onChange }: ToolProps<'sqlinsert'>) {
               <p className="m-0 text-[12px] text-mute">0 puts every row in one statement (SQL Server stops at 1,000).</p>
               <Toggle label="Add CREATE TABLE" checked={state.createTable} onChange={(v) => set('createTable', v)} />
               {csv && <Toggle label="Detect numbers and booleans" checked={state.detectTypes} onChange={(v) => set('detectTypes', v)} />}
-            </>
-          ),
-        },
-      ]}
-    />
-  )
-}
-
-const QUOTE_INFO = {
-  auto: { name: 'Auto', glyph: "'?'", hint: 'numbers bare' },
-  always: { name: 'Always quote', glyph: "'a'" },
-  never: { name: 'Never quote', glyph: 'a' },
-} as const
-
-/** A SQL IN (...) list from pasted values, one per line or comma separated. */
-export function SqlInTool({ state, onChange }: ToolProps<'sqlin'>) {
-  const set = <K extends keyof SqlInState>(k: K, v: SqlInState[K]) => onChange({ ...state, [k]: v })
-  const result = useMemo(() => buildInClause(state.input, state), [state])
-  return (
-    <TextTool
-      toolId="sqlin"
-      docName={state.name}
-      fallbackName="in-clause"
-      extension="sql"
-      mime="application/sql"
-      input={state.input}
-      onInput={(v) => set('input', v)}
-      inputLabel="Values"
-      inputPlaceholder={'One value per line,\nor separated by commas'}
-      outputLabel="IN clause"
-      outputText={result.sql}
-      outputMeta={
-        result.count
-          ? `${result.count.toLocaleString()} ${result.count === 1 ? 'value' : 'values'}${state.dedupe && result.duplicates ? ` · ${result.duplicates} duplicate${result.duplicates === 1 ? '' : 's'} removed` : ''}`
-          : undefined
-      }
-      left={[
-        optionSection({
-          id: 'quote',
-          title: 'Quoting',
-          value: state.quote,
-          options: IN_QUOTES.map((q) => ({ value: q, ...QUOTE_INFO[q] })),
-          onChange: (v) => set('quote', v),
-        }),
-      ]}
-      right={[
-        {
-          id: 'options',
-          title: 'Options',
-          controls: 5,
-          content: (
-            <>
-              <Row label="Column" htmlFor="in-column">
-                <TextInput id="in-column" value={state.column} onChange={(v) => set('column', v)} placeholder="optional" mono />
-              </Row>
-              <Toggle label="NOT IN" checked={state.negate} onChange={(v) => set('negate', v)} />
-              <Toggle label="Remove duplicates" checked={state.dedupe} onChange={(v) => set('dedupe', v)} />
-              <Toggle label="One value per line" checked={state.multiline} onChange={(v) => set('multiline', v)} />
-              <Row label="Split every" htmlFor="in-chunk">
-                <NumberInput id="in-chunk" value={state.chunk} onChange={(v) => set('chunk', Math.round(v))} min={0} max={100000} unit="values" />
-              </Row>
-              <p className="m-0 text-[12px] text-mute">Oracle allows 1,000 values per IN list. 0 keeps one list.</p>
             </>
           ),
         },

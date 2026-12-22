@@ -39,7 +39,7 @@ export function HttpClientTool({ state, onChange }: ToolProps<'httpclient'>) {
     const dropped = droppedHeaders(built.request.headers)
     if (dropped.length) notes.push(`The browser won't let a page set ${dropped.join(', ')}; ${dropped.length === 1 ? 'it is' : 'they are'} left out.`)
     if (built.request.body?.kind === 'multipart' && built.request.body.fields.some((f) => f.file)) {
-      notes.push('A page can\'t read files by path, so @file fields are left out. The cURL generator can send them.')
+      notes.push('A page can\'t read files by path, so @file fields are left out. Copy as cURL and add them there.')
     }
     return { request: built.request, warnings: notes }
   }, [state])
@@ -153,7 +153,7 @@ export function HttpClientTool({ state, onChange }: ToolProps<'httpclient'>) {
                 <li>APIs that allow cross-origin requests (CORS)</li>
                 <li>your local servers, if they allow CORS</li>
               </ul>
-              <p className="m-0">Most third-party APIs don't allow it, and the browser blocks those requests. etch won't route around that. Use the cURL generator for those.</p>
+              <p className="m-0">Most third-party APIs don't allow it, and the browser blocks those requests. etch won't route around that. Use Copy as cURL for those.</p>
             </div>
           ),
         },

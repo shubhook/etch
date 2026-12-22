@@ -1,4 +1,3 @@
-import { BRANCH_PREFIXES, COMMIT_TYPES } from './gen/git.ts'
 import { MOCK_FORMATS, type MockField } from './gen/mock.ts'
 import type { GradientStop } from './color/background.ts'
 import type { ShadowLayer } from './css/generators.ts'
@@ -41,19 +40,15 @@ export const TOOL_IDS = [
   // Developer catalog, group D (generators and references)
   'mock',
   'gitignore',
-  'git',
   'httpref',
-  'browser',
   // Developer catalog, group F (HTTP and APIs)
   'curlconv',
-  'curlgen',
   'httpclient',
   // Design catalog, group I (typography and layout)
   'typescale',
   'units',
   'spacing',
   'ratio',
-  'print',
   'fonts',
   // Design catalog, group G (color)
   'color',
@@ -64,9 +59,6 @@ export const TOOL_IDS = [
   'pattern',
   // Design catalog, group H (CSS generators)
   'shadow',
-  'radius',
-  'surface',
-  'button',
   'clamp',
   // Developer catalog, group B (parsers)
   'yaml',
@@ -74,13 +66,11 @@ export const TOOL_IDS = [
   'jsonschema',
   'jsonts',
   'sqlinsert',
-  'sqlin',
   'jsonpath',
   'regex',
   'semver',
   'cron',
   'url',
-  'github',
   'urlclean',
   'utm',
   'query',
@@ -94,8 +84,6 @@ export const TOOL_IDS = [
   'sprite',
   // Developer catalog, group K (playgrounds)
   'playground',
-  'cssplayground',
-  'jsplayground',
 ] as const
 export type ToolId = (typeof TOOL_IDS)[number]
 
@@ -514,11 +502,8 @@ export interface ChmodState {
 
 // ---- generators and references (group D) ----
 
-export { BRANCH_PREFIXES, COMMIT_TYPES, MOCK_FORMATS }
-export const GIT_MODES = ['commit', 'branch'] as const
-export const BRANCH_SEPARATORS = ['-', '_'] as const
+export { MOCK_FORMATS }
 export const HTTP_REFS = ['status', 'headers', 'mime'] as const
-export const BROWSER_MODES = ['ua', 'info', 'keyboard'] as const
 
 export interface MockState {
   schemaVersion: 1
@@ -540,38 +525,11 @@ export interface GitignoreState {
   extra: string
 }
 
-export interface GitState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof GIT_MODES)[number]
-  type: (typeof COMMIT_TYPES)[number]
-  scope: string
-  description: string
-  body: string
-  breaking: boolean
-  breakingNote: string
-  footer: string
-  prefix: (typeof BRANCH_PREFIXES)[number]
-  ticket: string
-  title: string
-  separator: (typeof BRANCH_SEPARATORS)[number]
-  maxLength: number
-  dropStopWords: boolean
-}
-
 export interface HttpRefState {
   schemaVersion: 1
   name: string
   ref: (typeof HTTP_REFS)[number]
   query: string
-}
-
-export interface BrowserState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof BROWSER_MODES)[number]
-  /** A pasted User-Agent; empty means this browser's. */
-  ua: string
 }
 
 // ---- typography and layout (group I) ----
@@ -640,14 +598,6 @@ export interface RatioState {
   target: number
   targetSide: (typeof RATIO_SIDES)[number]
   golden: number
-}
-
-export interface PrintState {
-  schemaVersion: 1
-  name: string
-  width: number
-  height: number
-  dpi: number
 }
 
 export interface FontsState {
@@ -741,11 +691,6 @@ export interface PatternState {
 // ---- CSS generators (group H) ----
 
 export const SHADOW_MODES = ['box', 'text'] as const
-export const RADIUS_MODES = ['corners', 'blob'] as const
-export const RADIUS_UNITS = ['px', '%'] as const
-export const SURFACE_STYLES = ['glass', 'neu', 'brutal'] as const
-export const NEU_SHAPE_IDS = ['flat', 'concave', 'convex', 'pressed'] as const
-export const BUTTON_SHADOW_IDS = ['none', 'soft', 'raised', 'hard'] as const
 
 export interface ShadowState {
   schemaVersion: 1
@@ -757,59 +702,6 @@ export interface ShadowState {
   backdrop: string
   text: string
   radius: number
-}
-
-export interface RadiusState {
-  schemaVersion: 1
-  name: string
-  mode: (typeof RADIUS_MODES)[number]
-  tl: number
-  tr: number
-  br: number
-  bl: number
-  linked: boolean
-  unit: (typeof RADIUS_UNITS)[number]
-  seed: number
-  wobble: number
-  color: string
-}
-
-export interface SurfaceState {
-  schemaVersion: 1
-  name: string
-  style: (typeof SURFACE_STYLES)[number]
-  radius: number
-  tint: string
-  opacity: number
-  blur: number
-  saturation: number
-  border: number
-  base: string
-  distance: number
-  softness: number
-  intensity: number
-  shape: (typeof NEU_SHAPE_IDS)[number]
-  fill: string
-  ink: string
-  borderWidth: number
-  offset: number
-}
-
-export interface ButtonState {
-  schemaVersion: 1
-  name: string
-  label: string
-  bg: string
-  fg: string
-  radius: number
-  padX: number
-  padY: number
-  fontSize: number
-  weight: number
-  border: number
-  borderColor: string
-  shadow: (typeof BUTTON_SHADOW_IDS)[number]
-  hover: number
 }
 
 export interface ClampState {
@@ -835,8 +727,6 @@ export type TsStyle = (typeof TS_STYLES)[number]
 export const SQL_SOURCES = ['json', 'csv'] as const
 export const SQL_DIALECTS = ['postgres', 'mysql', 'sqlite', 'sqlserver'] as const
 export type SqlDialect = (typeof SQL_DIALECTS)[number]
-export const IN_QUOTES = ['auto', 'always', 'never'] as const
-export type InQuote = (typeof IN_QUOTES)[number]
 export const REGEX_MODES = ['test', 'extract', 'split', 'escape', 'patterns'] as const
 export const ESCAPE_TARGETS = ['pattern', 'js', 'string'] as const
 export type EscapeTarget = (typeof ESCAPE_TARGETS)[number]
@@ -898,19 +788,6 @@ export interface SqlInsertState {
   createTable: boolean
   /** CSV only: numbers, booleans and empty cells as typed values. */
   detectTypes: boolean
-}
-
-export interface SqlInState {
-  schemaVersion: 1
-  name: string
-  input: string
-  column: string
-  quote: InQuote
-  negate: boolean
-  dedupe: boolean
-  /** Values per list; 0 = no limit. */
-  chunk: number
-  multiline: boolean
 }
 
 export interface JsonPathState {
@@ -1110,7 +987,6 @@ export interface SpriteState {
 // ---- playgrounds (group K) ----
 
 export const PLAYGROUND_TABS = ['html', 'css', 'js'] as const
-export const CSS_PLAYGROUND_TABS = ['css', 'html'] as const
 
 export interface PlaygroundState {
   schemaVersion: 1
@@ -1124,24 +1000,6 @@ export interface PlaygroundState {
   autoRun: boolean
   /** Show the console under the preview. */
   console: boolean
-}
-
-export interface CssPlaygroundState {
-  schemaVersion: 1
-  name: string
-  css: string
-  /** The markup the CSS styles. Scripts in it never run. */
-  html: string
-  tab: (typeof CSS_PLAYGROUND_TABS)[number]
-}
-
-export interface JsPlaygroundState {
-  schemaVersion: 1
-  name: string
-  js: string
-  autoRun: boolean
-  /** Show the page the script draws into, above the console. */
-  showPage: boolean
 }
 
 // ---- HTTP and APIs (group F) ----
@@ -1158,20 +1016,6 @@ export interface CurlConvState {
 
 /** The request form shared by the cURL generator and the HTTP client. token and password are transient. */
 type RequestState = RequestFields & { schemaVersion: 1; name: string }
-
-export interface CurlGenState extends RequestState {
-  followRedirects: boolean
-  insecure: boolean
-  compressed: boolean
-  include: boolean
-  silent: boolean
-  fail: boolean
-  verbose: boolean
-  /** Seconds for -m; 0 leaves it out. */
-  timeout: number
-  multiline: boolean
-  longFlags: boolean
-}
 
 export interface HttpClientState extends RequestState {
   credentials: (typeof CREDENTIALS)[number]
@@ -1207,17 +1051,13 @@ export interface ToolStateMap {
   chmod: ChmodState
   mock: MockState
   gitignore: GitignoreState
-  git: GitState
   httpref: HttpRefState
-  browser: BrowserState
   curlconv: CurlConvState
-  curlgen: CurlGenState
   httpclient: HttpClientState
   typescale: TypeScaleState
   units: UnitsState
   spacing: SpacingState
   ratio: RatioState
-  print: PrintState
   fonts: FontsState
   color: ColorState
   contrast: ContrastState
@@ -1226,22 +1066,17 @@ export interface ToolStateMap {
   gradient: GradientState
   pattern: PatternState
   shadow: ShadowState
-  radius: RadiusState
-  surface: SurfaceState
-  button: ButtonState
   clamp: ClampState
   yaml: YamlState
   xml: XmlState
   jsonschema: JsonSchemaState
   jsonts: JsonTsState
   sqlinsert: SqlInsertState
-  sqlin: SqlInState
   jsonpath: JsonPathState
   regex: RegexState
   semver: SemverState
   cron: CronState
   url: TextInputState
-  github: TextInputState
   urlclean: UrlCleanState
   utm: UtmState
   query: QueryState
@@ -1253,8 +1088,6 @@ export interface ToolStateMap {
   placeholder: PlaceholderState
   sprite: SpriteState
   playground: PlaygroundState
-  cssplayground: CssPlaygroundState
-  jsplayground: JsPlaygroundState
 }
 
 export type AnyToolState = ToolStateMap[ToolId]

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { parseGithubUrl } from './github.ts'
 import { buildQuery, buildUtmUrl, cleanUrl, parseUrl, queryEntries, queryToObject, readUtm } from './url.ts'
 
 describe('url parser', () => {
@@ -68,23 +67,5 @@ describe('query strings', () => {
     expect(buildQuery(v, { ...o, arrayFormat: 'brackets', plusSpaces: true, skipEmpty: true })).toBe('q=a+b&tags[]=x&tags[]=y&f[min]=1')
     expect(buildQuery(v, { ...o, arrayFormat: 'comma', sort: true })).toBe('e=&f[min]=1&q=a%20b&tags=x%2Cy')
     expect(() => buildQuery([1], o)).toThrow()
-  })
-})
-
-describe('github urls', () => {
-  it('reads blob links with lines', () => {
-    const g = parseGithubUrl('https://github.com/vitejs/vite/blob/main/packages/vite/package.json#L10-L20')
-    expect(g).toMatchObject({ kind: 'blob', owner: 'vitejs', repo: 'vite', ref: 'main', path: 'packages/vite/package.json', lines: '10–20' })
-    expect(g.links.find((l) => l.label === 'Raw')?.url).toBe('https://raw.githubusercontent.com/vitejs/vite/main/packages/vite/package.json')
-  })
-  it('reads clone URLs, shorthand, raw and PR links', () => {
-    expect(parseGithubUrl('git@github.com:owner/repo.git')).toMatchObject({ kind: 'repo', owner: 'owner', repo: 'repo' })
-    expect(parseGithubUrl('owner/repo')).toMatchObject({ kind: 'repo', owner: 'owner', repo: 'repo' })
-    expect(parseGithubUrl('https://raw.githubusercontent.com/o/r/refs/heads/dev/src/a.ts')).toMatchObject({ kind: 'raw', ref: 'dev', path: 'src/a.ts' })
-    expect(parseGithubUrl('https://github.com/o/r/pull/42/files')).toMatchObject({ kind: 'pull', number: 42, rest: 'files' })
-    expect(parseGithubUrl('https://github.com/o/r/commit/abc1234')).toMatchObject({ kind: 'commit', sha: 'abc1234' })
-    expect(parseGithubUrl('https://github.com/o/r/releases/tag/v1.2.0')).toMatchObject({ kind: 'release', ref: 'v1.2.0' })
-    expect(parseGithubUrl('https://api.github.com/repos/o/r/issues/5')).toMatchObject({ kind: 'issue', number: 5 })
-    expect(parseGithubUrl('github.com/octocat')).toMatchObject({ kind: 'user', owner: 'octocat', repo: null })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { HEADERS, MIME_TYPES, searchReference, STATUS_CODES } from '../ref/http.ts'
-import { parseUserAgent, SAMPLE_UAS } from '../ref/useragent.ts'
-import { branchName, commitCommand, commitMessage, commitWarnings, type CommitInput } from './git.ts'
 import { buildGitignore } from './gitignore.ts'
 import { formatMock, mockRows, type MockField } from './mock.ts'
 
@@ -36,23 +34,6 @@ describe('mock data', () => {
   })
 })
 
-describe('git', () => {
-  const c: CommitInput = { type: 'feat', scope: 'api', description: 'add dark mode', body: '', breaking: false, breakingNote: '', footer: 'Closes #12' }
-  it('builds conventional commits', () => {
-    expect(commitMessage(c)).toBe('feat(api): add dark mode\n\nCloses #12')
-    expect(commitMessage({ ...c, breaking: true, breakingNote: 'drops v1', footer: '' })).toBe('feat(api)!: add dark mode\n\nBREAKING CHANGE: drops v1')
-    expect(commitCommand("fix: it's\n\nbody")).toBe(`git commit -m 'fix: it'\\''s' -m 'body'`)
-    expect(commitWarnings({ ...c, description: 'Added thing.' })).toHaveLength(2)
-  })
-  it('builds branch names', () => {
-    const b = { prefix: 'feature' as const, ticket: 'ABC-123', title: 'Add the Dark Mode toggle to Settings!', separator: '-' as const, maxLength: 60, dropStopWords: true }
-    expect(branchName(b)).toBe('feature/ABC-123-add-dark-mode-toggle-settings')
-    expect(branchName({ ...b, maxLength: 30 })).toBe('feature/ABC-123-add-dark-mode')
-    expect(branchName({ ...b, prefix: 'none', ticket: '', separator: '_', title: 'Café ~ fix..it' })).toBe('cafe_fix_it')
-    expect(branchName({ ...b, title: 'Add passkey sign-in' })).toBe('feature/ABC-123-add-passkey-sign-in')
-  })
-})
-
 describe('gitignore', () => {
   it('merges templates without repeats', () => {
     const out = buildGitignore(['node', 'vite', 'macos'], 'secrets/\ndist/')
@@ -68,15 +49,5 @@ describe('references', () => {
     expect(searchReference(STATUS_CODES, '429')[0].title).toBe('Too Many Requests')
     expect(searchReference(MIME_TYPES, '.webp')[0].key).toBe('image/webp')
     expect(searchReference(HEADERS, 'cors credentials')[0].key).toBe('Access-Control-Allow-Credentials')
-  })
-  it('parses user agents', () => {
-    const [chrome, iphone, firefox, edge, samsung, google, curl] = SAMPLE_UAS.map((s) => parseUserAgent(s.ua))
-    expect([chrome.browser, chrome.os, chrome.device, chrome.engine]).toEqual(['Chrome', 'Windows', 'Desktop', 'Blink'])
-    expect([iphone.browser, iphone.os, iphone.osVersion, iphone.device]).toEqual(['Safari', 'iOS', '18.1', 'Mobile'])
-    expect([firefox.browser, firefox.engine, firefox.os]).toEqual(['Firefox', 'Gecko', 'Linux'])
-    expect(edge.browser).toBe('Microsoft Edge')
-    expect([samsung.browser, samsung.device]).toEqual(['Samsung Internet', 'Mobile'])
-    expect(google.bot).toBe('Googlebot')
-    expect(curl.bot).toBe('curl')
   })
 })

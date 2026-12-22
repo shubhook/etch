@@ -1,3 +1,4 @@
+import LZString from 'lz-string'
 import { describe, expect, it } from 'vitest'
 import { DEFAULTS } from '../defaults.ts'
 import { decodePermalink, encodePermalink, normalizeState } from '../permalink.ts'
@@ -13,7 +14,7 @@ import {
   SANDBOX_NO_SCRIPTS,
   SANDBOX_SCRIPTS,
 } from './sandbox.ts'
-import { CSS_STARTERS, JS_STARTERS, WEB_STARTERS } from './starters.ts'
+import { WEB_STARTERS } from './starters.ts'
 
 const lineOf = (doc: string, needle: string) => doc.slice(0, doc.indexOf(needle)).split('\n').length
 
@@ -174,14 +175,14 @@ describe('runtime', () => {
 describe('playground state', () => {
   it('defaults to the first starter of each tool', () => {
     expect(DEFAULTS.playground).toMatchObject({ html: WEB_STARTERS[0].html, css: WEB_STARTERS[0].css, js: WEB_STARTERS[0].js })
-    expect(DEFAULTS.cssplayground).toMatchObject({ css: CSS_STARTERS[0].css, html: CSS_STARTERS[0].html })
-    expect(DEFAULTS.jsplayground.js).toBe(JS_STARTERS[0].js)
   })
 
   it('round-trips through a link and rejects bad fields', () => {
     const state = { ...DEFAULTS.playground, js: 'console.log("</script>")', tab: 'js' as const }
     expect(decodePermalink(encodePermalink({ tool: 'playground', state }))).toEqual({ tool: 'playground', state })
     expect(normalizeState('playground', { ...state, tab: 'python', autoRun: 'yes' })).toMatchObject({ tab: 'html', autoRun: true })
-    expect(normalizeState('cssplayground', { css: 1, tab: 'js' })).toEqual(DEFAULTS.cssplayground)
+    // Links from the two single-language playgrounds open here now.
+    const old = LZString.compressToEncodedURIComponent(JSON.stringify({ tool: 'jsplayground', state: { schemaVersion: 1, name: 'x', js: 'let a' } }))
+    expect(decodePermalink(old)).toMatchObject({ tool: 'playground', state: { name: 'x', js: 'let a', tab: 'js', html: '', css: '' } })
   })
 })
